@@ -201,6 +201,26 @@ export type TDict = {
   stationsTimeoutCached: string;
   linkUnavailable: string;
   dataUnavailable: string;
+  // Home trip estimate (Living Road)
+  tripPlan: string;
+  tripPlanA11y: string;
+  tripKicker: string;
+  tripTitle: string;
+  tripIntro: string;
+  tripDistance: string;
+  tripConsumption: string;
+  tripPresets: string;
+  tripPresetA11y: (km: number) => string;
+  tripLitres: string;
+  tripCost: string;
+  tripBasis: string;
+  tripInvalid: string;
+  tripNoPrice: (fuel: string, country: string) => string;
+  tripNoData: string;
+  tripSchematic: string;
+  tripWeb: string;
+  tripWebA11y: string;
+  tripSceneA11y: (km: string) => string;
   // Home fuel deck
   journeyLiveRoute: string;
   journeyYourMarket: string;
@@ -572,6 +592,25 @@ export const i18n: Record<Lang, TDict> = {
     stationsTimeoutCached: "Live station search is taking longer than usual. Your saved results are ready.",
     linkUnavailable: "This link is unavailable right now.",
     dataUnavailable: "Data unavailable",
+    tripPlan: "Plan this trip",
+    tripPlanA11y: "Plan a trip: go to the fuel cost estimate",
+    tripKicker: "Trip estimate",
+    tripTitle: "Fuel for the drive ahead",
+    tripIntro: "Set the distance and your car's consumption. It uses the selected national reference price, not what one pump will charge.",
+    tripDistance: "Distance",
+    tripConsumption: "Consumption",
+    tripPresets: "Common distances",
+    tripPresetA11y: (km: number) => `Set distance to ${km} km`,
+    tripLitres: "Fuel needed",
+    tripCost: "Estimated fuel cost",
+    tripBasis: "Price used",
+    tripInvalid: "Enter a distance up to 10,000 km and a consumption up to 100 L/100 km, both above zero.",
+    tripNoPrice: (fuel: string, country: string) => `No ${fuel} reference price is reported for ${country}. Choose another fuel or market to see a cost.`,
+    tripNoData: "Reference prices are not available right now, so no cost is shown.",
+    tripSchematic: "Road positions are schematic, not a map.",
+    tripWeb: "Multi-stop and return trips on karburantisot.com",
+    tripWebA11y: "Open the full trip calculator on karburantisot.com with this trip",
+    tripSceneA11y: (km: string) => `Illustrated road. The car has driven a schematic ${km}.`,
     journeyLiveRoute: "Fuel route",
     journeyYourMarket: "Your market",
     monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -945,6 +984,25 @@ export const i18n: Record<Lang, TDict> = {
     stationsTimeoutCached: "Kërkimi i drejtpërdrejtë po zgjat më shumë se zakonisht. Rezultatet e ruajtura janë gati.",
     linkUnavailable: "Kjo lidhje nuk është e disponueshme tani.",
     dataUnavailable: "Të dhënat nuk disponohen",
+    tripPlan: "Planifiko udhëtimin",
+    tripPlanA11y: "Planifiko një udhëtim: shko te vlerësimi i kostos së karburantit",
+    tripKicker: "Vlerësim udhëtimi",
+    tripTitle: "Karburanti për rrugën përpara",
+    tripIntro: "Vendos distancën dhe konsumin e makinës. Përdoret çmimi orientues kombëtar i zgjedhur, jo ai që do të marrë një pompë e caktuar.",
+    tripDistance: "Distanca",
+    tripConsumption: "Konsumi",
+    tripPresets: "Distanca të zakonshme",
+    tripPresetA11y: (km: number) => `Vendos distancën ${km} km`,
+    tripLitres: "Karburanti i nevojshëm",
+    tripCost: "Kostoja e vlerësuar",
+    tripBasis: "Çmimi i përdorur",
+    tripInvalid: "Vendos një distancë deri në 10 000 km dhe një konsum deri në 100 L/100 km, të dyja mbi zero.",
+    tripNoPrice: (fuel: string, country: string) => `Nuk raportohet çmim orientues për ${fuel} në ${country}. Zgjidh një karburant ose treg tjetër për të parë koston.`,
+    tripNoData: "Çmimet orientuese nuk janë të disponueshme tani, prandaj nuk shfaqet kosto.",
+    tripSchematic: "Pozicionet në rrugë janë skematike, jo hartë.",
+    tripWeb: "Udhëtime me disa ndalesa dhe vajtje-ardhje në karburantisot.com",
+    tripWebA11y: "Hap llogaritësin e plotë të udhëtimit në karburantisot.com me këtë udhëtim",
+    tripSceneA11y: (km: string) => `Rrugë e ilustruar. Makina ka përshkuar skematikisht ${km}.`,
     journeyLiveRoute: "Rruga e karburantit",
     journeyYourMarket: "Tregu yt",
     monthsShort: ["jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"],

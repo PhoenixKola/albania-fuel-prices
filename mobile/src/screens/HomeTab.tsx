@@ -1,5 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  findNodeHandle,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  Text,
+  View,
+} from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 
@@ -16,7 +30,10 @@ import HomeActions, { type HomeAction } from "../components/home/HomeActions";
 import SavedMarketsRail from "../components/home/SavedMarketsRail";
 import MarketPulse from "../components/home/MarketPulse";
 import PriceAlertSheet from "../components/home/PriceAlertSheet";
-import { homePalette } from "../components/home/homePalette";
+import { homePalette, isCompactHome } from "../components/home/homePalette";
+import StationScene, { SignFrame, stationGeometry } from "../components/home/livingRoad/StationScene";
+import JourneyCard from "../components/home/livingRoad/JourneyCard";
+import { journeyProgress } from "../utils/roadPath";
 
 import { ADS_ENABLED } from "../constants/ads";
 import { PLAY_STORE_URL } from "../constants/urls";
@@ -42,6 +59,15 @@ export default function HomeTab() {
     homeOpeningPlayedThisSession = true;
     return play ? 1 : 0;
   });
+  const [tripKm, setTripKm] = useState(50);
+  const [tripConsumption, setTripConsumption] = useState(7);
+  const [carEngaged, setCarEngaged] = useState(false);
+  const [columnWidth, setColumnWidth] = useState(0);
+  const [journeySeen, setJourneySeen] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const journeyRef = useRef<View>(null);
+  const journeyY = useRef<number | null>(null);
+  const viewportH = useRef(0);
   const opening = useRef(new Animated.Value(introRun > 0 && !theme.motion.reduced && !theme.m.isLargeText ? 0 : 1)).current;
 
   useEffect(() => {
@@ -57,6 +83,60 @@ export default function HomeTab() {
       useNativeDriver: true,
     }).start();
   }, [introRun, opening, theme.m.isLargeText, theme.motion.reduced]);
+
+  const twoColumn = isTwoColumnHome(theme);
+  const compact = isCompactHome(theme);
+  const sceneTheme = theme.name === "light" ? "day" : "dusk";
+  const bandWidth = twoColumn ? columnWidth : columnWidth + theme.m.gutter * 2;
+  const signWidth = twoColumn ? columnWidth - 32 : columnWidth;
+  const frame = columnWidth > 0 ? stationGeometry({ bandWidth, signWidth, compact }).frame : 0;
+
+  const onColumnLayout = useCallback((e: LayoutChangeEvent) => {
+    const w = Math.round(e.nativeEvent.layout.width);
+    setColumnWidth((prev) => (prev === w ? prev : w));
+  }, []);
+
+  const checkJourneyVisible = useCallback((scrollY: number) => {
+    const y = journeyY.current;
+    if (y == null || viewportH.current === 0) return;
+    if (scrollY + viewportH.current > y + 120) setJourneySeen(true);
+  }, []);
+
+  const measureJourney = useCallback(() => {
+    // Present at runtime since RN 0.67; missing from the bundled typings.
+    const inner = (scrollRef.current as unknown as { getInnerViewRef?: () => View | null } | null)?.getInnerViewRef?.();
+    if (!inner || !journeyRef.current) return;
+    journeyRef.current.measureLayout(inner, (_x, y) => {
+      journeyY.current = y;
+      checkJourneyVisible(0);
+    });
+  }, [checkJourneyVisible]);
+
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      viewportH.current = e.nativeEvent.layoutMeasurement.height;
+      checkJourneyVisible(e.nativeEvent.contentOffset.y);
+    },
+    [checkJourneyVisible],
+  );
+
+  const updateKm = useCallback((km: number) => {
+    setTripKm(km);
+    setCarEngaged(true);
+  }, []);
+  const updateConsumption = useCallback((v: number) => {
+    setTripConsumption(v);
+    setCarEngaged(true);
+  }, []);
+
+  const planTrip = useCallback(() => {
+    setCarEngaged(true);
+    setJourneySeen(true);
+    const y = journeyY.current;
+    if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: !theme.motion.reduced });
+    const node = journeyRef.current ? findNodeHandle(journeyRef.current) : null;
+    if (node) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 450);
+  }, [theme.motion.reduced]);
 
   const fuelName = fuelLabel(ctx.fuelType, t);
   const flag = useMemo(() => getFlagForCountry(ctx.country), [ctx.country]);
@@ -130,10 +210,11 @@ export default function HomeTab() {
     </AnimatedPressable>
   ) : null;
 
-  const deck = ctx.data || ctx.loading ? (
+  const deckEl = (
     <FuelDeck
       theme={theme}
       t={t}
+      sign
       country={ctx.country}
       flag={flag}
       isFavorite={isFavorite}
@@ -153,12 +234,63 @@ export default function HomeTab() {
       onToggleFavorite={() => ctx.toggleFavorite(ctx.country)}
       onSelectFuel={ctx.setFuelType}
     />
+  );
+
+  const deck = ctx.data || ctx.loading ? (
+    columnWidth > 0 ? (
+      <View>
+        <View style={twoColumn ? s.bandTablet : s.bandPhone}>
+          <StationScene
+            theme={theme}
+            sceneTheme={sceneTheme}
+            bandWidth={bandWidth}
+            signWidth={signWidth}
+            compact={compact}
+            fuelType={ctx.fuelType}
+            carProgress={carEngaged ? journeyProgress(tripKm) : 0}
+            opening={introRun > 0}
+            planLabel={t.tripPlan}
+            planA11y={t.tripPlanA11y}
+            onPlan={planTrip}
+          />
+        </View>
+        <View style={twoColumn ? s.signTablet : null}>
+          <SignFrame frame={frame}>{deckEl}</SignFrame>
+        </View>
+      </View>
+    ) : null
   ) : (
     <ErrorCard theme={theme} title={t.couldntLoad} message={t.dataUnavailable} cta={t.tryAgain} onPress={ctx.refreshAll} />
   );
 
+  const journey = ctx.data && columnWidth > 0 ? (
+    <JourneyCard
+      ref={journeyRef}
+      theme={theme}
+      t={t}
+      sceneTheme={sceneTheme}
+      width={columnWidth}
+      country={ctx.country}
+      fuelType={ctx.fuelType}
+      prices={market.prices}
+      hasData={!!ctx.data}
+      dateText={market.freshness.kind === "fresh" || market.freshness.kind === "offline" ? market.freshness.asOf : null}
+      format={market.fmt}
+      mode={market.mode}
+      currency={market.currency}
+      fxRates={ctx.fxRates}
+      km={tripKm}
+      consumption={tripConsumption}
+      visible={journeySeen}
+      onKm={updateKm}
+      onConsumption={updateConsumption}
+      onSelectFuel={ctx.setFuelType}
+      onLayout={measureJourney}
+    />
+  ) : null;
+
   const primary = (
-    <View style={s.column}>
+    <View style={s.column} onLayout={onColumnLayout}>
       {deck}
       {ctx.data ? (
         <Animated.View style={{
@@ -168,6 +300,7 @@ export default function HomeTab() {
           <HomeActions theme={theme} actions={actions} />
         </Animated.View>
       ) : null}
+      {journey}
     </View>
   );
 
@@ -218,6 +351,13 @@ export default function HomeTab() {
   return (
     <View style={s.screen}>
       <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        onLayout={(e) => {
+          viewportH.current = e.nativeEvent.layout.height;
+          measureJourney();
+        }}
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={ctx.refreshing} onRefresh={ctx.refreshAll} tintColor={p.accent} colors={[p.accent]} />}
@@ -251,7 +391,7 @@ export default function HomeTab() {
           </Pressable>
         ) : null}
 
-        {isTwoColumnHome(theme) ? (
+        {twoColumn ? (
           <View style={s.columns}>
             <View style={s.columnSlot}>{primary}</View>
             <View style={s.columnSlot}>{secondary}</View>

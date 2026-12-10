@@ -36,13 +36,22 @@ type Props = {
   onOpenCountry: () => void;
   onToggleFavorite: () => void;
   onSelectFuel: (fuel: FuelType) => void;
+  /** Rendered as the station's lit price sign: dark face in both themes, no card chrome. */
+  sign?: boolean;
 };
 
+const SIGN_FACE = "#10181B";
+const SIGN_MODULE = "#17252B";
+
 export default function FuelDeck(props: Props) {
-  const { theme, t } = props;
-  const p = useMemo(() => homePalette(theme), [theme]);
+  const { theme: appTheme, t, sign = false } = props;
+  const theme = useMemo(() => (sign ? { ...appTheme, name: "dark" as const } : appTheme), [appTheme, sign]);
+  const p = useMemo(() => {
+    const base = homePalette(theme);
+    return sign ? { ...base, deck: SIGN_FACE, module: SIGN_MODULE, chip: SIGN_FACE } : base;
+  }, [theme, sign]);
   const compact = isCompactHome(theme);
-  const s = useMemo(() => makeStyles(theme, p, compact), [theme, p, compact]);
+  const s = useMemo(() => makeStyles(theme, p, compact, sign), [theme, p, compact, sign]);
   const reduce = theme.motion.reduced;
   const shouldIgnite = props.introRun > 0 && !reduce && !theme.m.isLargeText;
   const routeTravel = Math.min(330, Math.max(170, theme.m.width * 0.64));
@@ -333,20 +342,22 @@ const laneStyles = StyleSheet.create({
   dash: { width: 12, height: 1.5, borderRadius: 1 },
 });
 
-const makeStyles = (theme: Theme, p: HomePalette, compact: boolean) =>
+const makeStyles = (theme: Theme, p: HomePalette, compact: boolean, sign = false) =>
   StyleSheet.create({
-    deck: {
-      borderRadius: 24,
-      backgroundColor: p.deck,
-      borderWidth: theme.name === "light" ? 1.5 : 1,
-      borderColor: p.deckBorder,
-      padding: compact ? 6 : 8,
-      shadowColor: "#102033",
-      shadowOpacity: p.shadow,
-      shadowRadius: 14,
-      shadowOffset: { width: 0, height: 8 },
-      elevation: theme.name === "light" ? 2 : 0,
-    },
+    deck: sign
+      ? { backgroundColor: p.deck, padding: compact ? 6 : 8 }
+      : {
+          borderRadius: 24,
+          backgroundColor: p.deck,
+          borderWidth: theme.name === "light" ? 1.5 : 1,
+          borderColor: p.deckBorder,
+          padding: compact ? 6 : 8,
+          shadowColor: "#102033",
+          shadowOpacity: p.shadow,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: theme.name === "light" ? 2 : 0,
+        },
     ignition: {
       paddingHorizontal: compact ? 10 : 12,
       paddingTop: compact ? 9 : 11,

@@ -75,6 +75,9 @@ export const makeHomeStyles = (theme: Theme) => {
     columns: { flexDirection: "row", alignItems: "flex-start", gap: theme.m.s(18) },
     columnSlot: { flex: 1, minWidth: 0 },
     column: { gap },
+    bandPhone: { marginHorizontal: -theme.m.gutter },
+    bandTablet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: "hidden" },
+    signTablet: { paddingHorizontal: 16 },
     sourceNote: { gap: 2, paddingHorizontal: 4, paddingTop: 2 },
     sourceText: { color: p.inkFaint, fontSize: theme.m.f(11), fontWeight: "700" },
   });
