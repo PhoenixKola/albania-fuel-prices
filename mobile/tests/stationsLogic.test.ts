@@ -5,7 +5,7 @@ import { searchAlbaniaPlaces } from "../src/data/placeSearch";
 import { acquireLocation, permissionStep } from "../src/utils/locationAcquisition";
 import { shouldLocateOnFocus, validPosition } from "../src/utils/locationPolicy";
 import { readStationCache } from "../src/utils/stationCache";
-import { inAlbaniaSnapshotArea, requestStations } from "../src/utils/stationRequest";
+import { albaniaArea, inAlbaniaSnapshotArea, nominatimToElements, requestStations } from "../src/utils/stationRequest";
 import { parseStationSnapshot } from "../src/utils/stationSnapshot";
 
 const position = (lat: number, lon: number, timestamp = Date.now(), accuracy = 30) => ({ timestamp, coords: { latitude: lat, longitude: lon, accuracy } });
@@ -96,28 +96,73 @@ test("Albania snapshot and international GPS use appropriate endpoints", async (
   assert.ok(urls[1].startsWith("https://overpass.private.coffee/"));
 });
 
-test("station request surfaces HTTP, network and abort failures; immediate retry is allowed", async () => {
+test("coastal towns the coarse outline misses still use the Albania snapshot", async () => {
+  assert.equal(inAlbaniaSnapshotArea({ lat: 41.3129, lon: 19.4458 }), false); // Durrës port
+  for (const point of [{ lat: 41.3129, lon: 19.4458 }, { lat: 41.8167, lon: 19.6 }, { lat: 40.4661, lon: 19.4914 }]) {
+    assert.notEqual(albaniaArea(point), "outside");
+    let url = "";
+    const result = await requestStations(point, 5000, new AbortController().signal, (async (input: RequestInfo | URL) => { url = String(input); return { ok: true, json: async () => fixture } as Response; }) as typeof fetch);
+    assert.equal(result.source, "snapshot");
+    assert.match(url, /workers\.dev/);
+  }
+  assert.equal(albaniaArea({ lat: 52.52, lon: 13.405 }), "outside");
+});
+
+test("a failing snapshot falls back to the public lookups instead of erroring", async () => {
+  const urls: string[] = [];
+  const fetcher = (async (input: RequestInfo | URL) => {
+    urls.push(String(input));
+    return urls.length === 1 ? { ok: false, status: 503 } as Response : { ok: true, json: async () => fixture } as Response;
+  }) as typeof fetch;
+  const result = await requestStations(center, 5000, new AbortController().signal, fetcher);
+  assert.equal(result.source, "global");
+  assert.match(urls[0], /workers\.dev/);
+  assert.match(urls[1], /overpass\.private\.coffee/);
+});
+
+test("station request surfaces failure only when every provider fails; abort stops at once", async () => {
   let calls = 0;
-  const fetcher = (async () => { calls++; return calls === 1 ? { ok: false, status: 503 } as Response : { ok: true, json: async () => ({ elements: [] }) } as Response; }) as typeof fetch;
+  const failing = (async () => { calls++; return { ok: false, status: 503 } as Response; }) as typeof fetch;
   const signal = new AbortController().signal;
-  await assert.rejects(requestStations(center, 5000, signal, fetcher), /http-503/);
-  assert.equal((await requestStations(center, 5000, signal, fetcher)).source, "snapshot");
-  assert.equal(calls, 2);
+  await assert.rejects(requestStations(center, 5000, signal, failing), /http-503/);
+  assert.equal(calls, 3);
   await assert.rejects(requestStations(center, 5000, signal, (async () => { throw new Error("offline"); }) as typeof fetch), /offline/);
   const aborted = new AbortController(); aborted.abort();
   await assert.rejects(requestStations(center, 5000, aborted.signal, (async (_, init) => { if (init?.signal?.aborted) throw new Error("aborted"); return {} as Response; }) as typeof fetch), /aborted/);
 });
 
-test("international search tries a second global provider after a failed first request", async () => {
+test("a border town outside the snapshot moves on to the global lookups", async () => {
   const urls: string[] = [];
   const fetcher = (async (input: RequestInfo | URL) => {
     urls.push(String(input));
-    return urls.length === 1 ? { ok: false, status: 503 } as Response : { ok: true, json: async () => ({ elements: [] }) } as Response;
+    return { ok: true, json: async () => (urls.length === 1 ? { elements: [] } : fixture) } as Response;
   }) as typeof fetch;
-  const result = await requestStations({ lat: 52.52, lon: 13.405 }, 2000, new AbortController().signal, fetcher);
+  const result = await requestStations({ lat: 42.44, lon: 19.26 }, 5000, new AbortController().signal, fetcher); // Podgorica
   assert.equal(result.source, "global");
-  assert.match(urls[0], /overpass\.private\.coffee/);
-  assert.match(urls[1], /overpass-api\.de/);
+  assert.match(urls[0], /workers\.dev/);
+  assert.equal(urls.length, 2);
+});
+
+test("international search falls back to Nominatim when Overpass answers with an error page", async () => {
+  const urls: string[] = [];
+  const nominatim = [
+    { osm_type: "way", osm_id: 1, lat: "52.5210", lon: "13.4060", name: "Aral", extratags: { brand: "Aral", opening_hours: "24/7" } },
+    { osm_type: "node", osm_id: 2, lat: "53.5000", lon: "13.4000", name: "Far away" },
+  ];
+  const fetcher = (async (input: RequestInfo | URL) => {
+    urls.push(String(input));
+    if (urls.length === 1) return { ok: true, json: async () => { throw new Error("Unexpected token <"); } } as unknown as Response;
+    return { ok: true, json: async () => nominatim } as Response;
+  }) as typeof fetch;
+  const berlin = { lat: 52.52, lon: 13.405 };
+  const result = await requestStations(berlin, 2000, new AbortController().signal, fetcher);
+  assert.equal(result.source, "global");
+  assert.match(urls[1], /nominatim\.openstreetmap\.org/);
+  const parsed = parseStationSnapshot(result.json, berlin);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].brand, "Aral");
+  assert.equal(parsed[0].isOpen24Hours, true);
+  assert.equal(nominatimToElements("nope", berlin, 2000), null);
 });
 
 test("cache distinguishes current, stale and different centre/radius", () => {

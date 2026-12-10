@@ -3,7 +3,7 @@ import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_STATIONS_CACHE_KEY } from "../constants/storage";
 import { is24Hours, parseStationSnapshot, readHours } from "../utils/stationSnapshot";
-import { inAlbaniaSnapshotArea, requestStations, type StationSource } from "../utils/stationRequest";
+import { albaniaArea, requestStations, type StationSource } from "../utils/stationRequest";
 import { readStationCache, type CacheEnvelope } from "../utils/stationCache";
 
 export type Station = {
@@ -25,7 +25,8 @@ export type Station = {
 
 export type StationsError = "timeout" | "failed" | null;
 
-const FETCH_TIMEOUT_MS = 18 * 1000;
+// Covers the snapshot plus both public fallbacks; each provider has its own shorter timeout.
+const FETCH_TIMEOUT_MS = 30 * 1000;
 /** Placeholder older app versions wrote into the cache for unnamed stations. */
 const LEGACY_UNNAMED = "Fuel station";
 
@@ -133,7 +134,7 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
       setFromCache(false);
       setCacheSavedAtUtc(null);
       setError(null);
-      if (centerLat !== null && centerLon !== null) setSource((knownAlbanianPlace || inAlbaniaSnapshotArea({ lat: centerLat, lon: centerLon })) ? "snapshot" : "global");
+      if (centerLat !== null && centerLon !== null) setSource((knownAlbanianPlace || albaniaArea({ lat: centerLat, lon: centerLon }) !== "outside") ? "snapshot" : "global");
     }
     (async () => {
       await loadCache(true, requestId);

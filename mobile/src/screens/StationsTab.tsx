@@ -296,15 +296,27 @@ export default function StationsTab() {
         );
       case "loadError":
         return (
-          <StationsState
-            s={s}
-            p={p}
-            reduceMotion={reduce}
-            icon="cloud-offline-outline"
-            title={t.stationsLoadFailedTitle}
-            body={t.stationsLoadError}
-            primary={{ label: t.tryAgain, icon: "refresh", onPress: refreshStations, loading: busy }}
-          />
+          <View style={s.statusCard} accessibilityLiveRegion="polite">
+            <View style={s.statusIcon}>
+              <Ionicons name="cloud-offline-outline" size={20} color={p.warn} />
+            </View>
+            <View style={s.statusCopy}>
+              <Text style={s.statusTitle}>{t.stationsLoadFailedTitle}</Text>
+              <Text style={s.statusMeta}>{t.stationsLoadError}</Text>
+            </View>
+            <AnimatedPressable
+              onPress={refreshStations}
+              disabled={busy}
+              contentStyle={s.retryButton}
+              haptic={false}
+              reduceMotion={reduce}
+              accessibilityLabel={t.tryAgain}
+              accessibilityState={{ busy }}
+            >
+              {busy ? <ActivityIndicator size="small" color={p.accent} /> : <Ionicons name="refresh" size={17} color={p.accent} />}
+              <Text style={s.retryText}>{t.tryAgain}</Text>
+            </AnimatedPressable>
+          </View>
         );
       case "empty":
         return (
