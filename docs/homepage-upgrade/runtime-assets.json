@@ -1,0 +1,185 @@
+{
+  "version": "v1",
+  "files": [
+    {
+      "file": "lr-wide-day-1536.v1.avif",
+      "bytes": 113743,
+      "source": "plate-desktop-day.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-wide-day-1536.v1.webp",
+      "bytes": 185526,
+      "source": "plate-desktop-day.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-wide-day-1024.v1.avif",
+      "bytes": 57451,
+      "source": "plate-desktop-day.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-wide-day-1024.v1.webp",
+      "bytes": 95696,
+      "source": "plate-desktop-day.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-wide-dusk-1536.v1.avif",
+      "bytes": 92586,
+      "source": "plate-desktop-dusk.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-wide-dusk-1536.v1.webp",
+      "bytes": 130756,
+      "source": "plate-desktop-dusk.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-wide-dusk-1024.v1.avif",
+      "bytes": 45149,
+      "source": "plate-desktop-dusk.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-wide-dusk-1024.v1.webp",
+      "bytes": 64454,
+      "source": "plate-desktop-dusk.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-tall-day-1024.v1.avif",
+      "bytes": 81919,
+      "source": "plate-portrait-day.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-tall-day-1024.v1.webp",
+      "bytes": 138602,
+      "source": "plate-portrait-day.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-tall-day-720.v1.avif",
+      "bytes": 47638,
+      "source": "plate-portrait-day.png",
+      "width": 720
+    },
+    {
+      "file": "lr-tall-day-720.v1.webp",
+      "bytes": 79280,
+      "source": "plate-portrait-day.png",
+      "width": 720
+    },
+    {
+      "file": "lr-tall-dusk-1024.v1.avif",
+      "bytes": 67450,
+      "source": "plate-portrait-dusk.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-tall-dusk-1024.v1.webp",
+      "bytes": 95474,
+      "source": "plate-portrait-dusk.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-tall-dusk-720.v1.avif",
+      "bytes": 39316,
+      "source": "plate-portrait-dusk.png",
+      "width": 720
+    },
+    {
+      "file": "lr-tall-dusk-720.v1.webp",
+      "bytes": 55032,
+      "source": "plate-portrait-dusk.png",
+      "width": 720
+    },
+    {
+      "file": "lr-road-day-1536.v1.avif",
+      "bytes": 140098,
+      "source": "showcase-day.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-road-day-1536.v1.webp",
+      "bytes": 250216,
+      "source": "showcase-day.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-road-day-1024.v1.avif",
+      "bytes": 71217,
+      "source": "showcase-day.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-road-day-1024.v1.webp",
+      "bytes": 121258,
+      "source": "showcase-day.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-road-dusk-1536.v1.avif",
+      "bytes": 117322,
+      "source": "showcase-dusk.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-road-dusk-1536.v1.webp",
+      "bytes": 168320,
+      "source": "showcase-dusk.png",
+      "width": 1536
+    },
+    {
+      "file": "lr-road-dusk-1024.v1.avif",
+      "bytes": 58122,
+      "source": "showcase-dusk.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-road-dusk-1024.v1.webp",
+      "bytes": 83854,
+      "source": "showcase-dusk.png",
+      "width": 1024
+    },
+    {
+      "file": "lr-car-day-480.v1.avif",
+      "bytes": 14943,
+      "source": "car-day.png",
+      "width": 480,
+      "alpha": true
+    },
+    {
+      "file": "lr-car-day-480.v1.webp",
+      "bytes": 25854,
+      "source": "car-day.png",
+      "width": 480,
+      "alpha": true
+    },
+    {
+      "file": "lr-car-dusk-480.v1.avif",
+      "bytes": 15146,
+      "source": "car-dusk.png",
+      "width": 480,
+      "alpha": true
+    },
+    {
+      "file": "lr-car-dusk-480.v1.webp",
+      "bytes": 24594,
+      "source": "car-dusk.png",
+      "width": 480,
+      "alpha": true
+    }
+  ],
+  "placeholders": {
+    "wide-day": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAAAwBACdASoYABAAPu1kqU4ppaOiMAgBMB2JZACdMoAC8N96eVWl7TuJLYAA/usT1z5eA5o0nvp0nF2YjZRptiocgz/gPZWBRHgdDJsHZq/4i06kd8sd7/zRbzgsAngtDlgJ3OiaBXsW5OJ2XJ2XCL4oZZx47zFSEOwFCvizHZAAAA==",
+    "wide-dusk": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAACwBACdASoYABAAPu1kq04ppaQiMAgBMB2JZgCdLwGUCf/gJxnsTgYEiVEYyx8AAP6iLsAbEEAtJZfUuQF7Fti6ljJoy8vfnxNU3Be9VF/T8aNfbSxGe8JNG3FOHXD4AKMdc50egyCu/KFbAAA=",
+    "tall-day": "data:image/webp;base64,UklGRrQAAABXRUJQVlA4IKgAAABwBgCdASoYACQAPuFcp02opSOiNVgMARAcCWIAp0eIe5gnX91ZV3/pkp1oWHIs4YbOcDrS/p3BSZ55oQAA/sV4fV8WQ0tbTsZ14KPtrjTeQ7N5NC3Q+VuqDImfsGHaiDQINid8Et13XzyMgiYfrgjsJUGx6GxlEPxYrQTzrRfMOXc59obEJOrn//bNpFf5C1wCa1SEcMv8iy+4rvtHRFZX7IN8UQ6AAAA=",
+    "tall-dusk": "data:image/webp;base64,UklGRqQAAABXRUJQVlA4IJgAAADwBQCdASoYACQAPu1kqU6ppaOiKqwBMB2JQBahGxA/LCqqhIzaPLEcB7SOo09BJkIiaN2zo3mkAAD+zUt72gwJEyny6SECSDyOvvg9flvedBFHHb1i10hJwlQubcx8PAfghahNjIsKEhSsBe4Gg2ueA3QMhYbYqSNJNgMCpPkEm3UgXK8HK53ToO71miE1FbTjC7GT30mAAA==",
+    "road-day": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAQBACdASoYABAAPu1Ct1apoqakGAEwHYlqAJ0ygAL/UIf/sK4ytGKGiAD+6xMYWQCOa6/ZZFVAu8dYsepjh1A8QH5tSkFTkK/K9m6UgpLrb9KxfrLKBkzJrxdM+AgK59nldDAJAB3Y5dgAAAA=",
+    "road-dusk": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwBACdASoYABAAPu1iqU2ppaQiMAgBMB2JagCdMoADUhwe8vWq6fNoaAAA/iabP7XMVIkB8UunRQ4iZDDg7k5hQ8LeXcUD0+RK9a5HWIKDwkFa0XhfT80xRqO9oQS1wAA="
+  }
+}

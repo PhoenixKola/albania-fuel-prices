@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import type { Lang } from "../models/i18n";
 import type { Currency } from "../models/currency";
@@ -24,8 +24,13 @@ import { HOME_SUMMARY_HTML } from "../generated/homeSummary";
 import HeroIntro, { type HomeFreshness, type HomeHeroModel } from "../components/content/HeroIntro";
 import EditorialSummary from "../components/content/EditorialSummary";
 import MethodologySection from "../components/content/MethodologySection";
+import JourneyShowcase from "../components/home/livingRoad/JourneyShowcase";
+import { journeyProgress } from "../components/home/livingRoad/roadPath";
+import { estimateJourney } from "../components/home/livingRoad/journey";
+import { prefersReducedMotion } from "../components/home/livingRoad/roadMotion";
 import "../styles/home.css";
 import "../styles/home-signature.css";
+import "../components/home/livingRoad/livingRoad.css";
 
 const HomeEditorialDeepDive = lazy(() => import("../components/content/HomeEditorialDeepDive"));
 const HOME_RENDERED_AT = Date.now();
@@ -144,6 +149,28 @@ export default function HomePage({
     return typeof live === "number" && live > 0 ? Math.round(live * 10) / 10 : 100;
   }, [allPerEurStored, fxRates]);
 
+  // One trip shared by the journey showcase and the quick calculator's trip tab.
+  const [tripKm, setTripKm] = useState(50);
+  const [tripConsumption, setTripConsumption] = useState(7);
+  const [carEngaged, setCarEngaged] = useState(false);
+  const changeTripKm = useCallback((value: number) => { setTripKm(value); setCarEngaged(true); }, []);
+  const changeTripConsumption = useCallback((value: number) => { setTripConsumption(value); setCarEngaged(true); }, []);
+  const tripValid = estimateJourney(tripKm, tripConsumption, 1).status !== "invalid";
+  const heroCarProgress = carEngaged && tripValid ? journeyProgress(tripKm) : 0;
+
+  const startJourney = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    const target = document.getElementById("journey");
+    if (!target) return;
+    event.preventDefault();
+    setCarEngaged(true);
+    const reduced = prefersReducedMotion();
+    // Let the departure read for a moment before the page follows the road down.
+    window.setTimeout(() => {
+      target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      target.focus({ preventScroll: true });
+    }, reduced ? 0 : 480);
+  }, []);
+
   const heroModel = useMemo<HomeHeroModel>(() => {
     const selectedPrice = getEurPrice(selected, fuelType);
     const markets = data?.countries
@@ -235,21 +262,44 @@ export default function HomePage({
   return (
     <main className="homeExperience">
       <ToastHost message={toast} />
-      <HeroIntro
-        t={t}
-        lang={lang}
-        model={heroModel}
-        data={data}
-        selected={selected}
-        countries={countries}
-        currency={currency}
-        fxRates={fxRates}
-        freshness={freshness}
-        onSelectCountry={setCountry}
-        onSelectFuel={setFuelType}
-      />
+      {/* One continuous road: no section gap between the station and the drive. */}
+      <div className="lrRoadSequence">
+        <HeroIntro
+          t={t}
+          lang={lang}
+          model={heroModel}
+          data={data}
+          selected={selected}
+          countries={countries}
+          currency={currency}
+          fxRates={fxRates}
+          freshness={freshness}
+          loading={loading}
+          onSelectCountry={setCountry}
+          onSelectFuel={setFuelType}
+          carProgress={heroCarProgress}
+          onEstimate={startJourney}
+        />
 
-      {error ? <Notice t={t} message={error} onRetry={refresh} /> : null}
+        {error ? <Notice t={t} message={error} onRetry={refresh} /> : null}
+
+        <JourneyShowcase
+          t={t}
+          lang={lang}
+          data={data}
+          country={country}
+          selected={selected}
+          fuelType={fuelType}
+          setFuelType={setFuelType}
+          currency={currency}
+          fxRates={fxRates}
+          allPerEur={allPerEur}
+          km={tripKm}
+          consumption={tripConsumption}
+          onKmChange={changeTripKm}
+          onConsumptionChange={changeTripConsumption}
+        />
+      </div>
 
       <FuelPulse
         t={t}
@@ -286,6 +336,10 @@ export default function HomePage({
             allPerEur={allPerEur}
             setAllPerEur={setAllPerEur}
             priceEur={getEurPrice(selected, fuelType)}
+            tripKm={tripKm}
+            tripConsumption={tripConsumption}
+            onTripKmChange={changeTripKm}
+            onTripConsumptionChange={changeTripConsumption}
           />
         </div>
       </section>

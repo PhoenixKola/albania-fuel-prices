@@ -206,21 +206,6 @@ input {
   margin-left: auto;
 }
 
-html[data-home-intro="running"]:has(.homeJourneyHero.is-intro-running) .navbar {
-  animation: home-navbar-resolve 520ms 1780ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes home-navbar-resolve {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .navPrimaryLinks,
 .navDropdownLinks {
   display: flex;
@@ -662,11 +647,6 @@ html[data-home-intro="running"]:has(.homeJourneyHero.is-intro-running) .navbar {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html[data-home-intro="running"] .navbar {
-    animation: none;
-  }
-}
 
 /* Albanian labels need more room than their English counterparts. Keep the
    desktop bar compact where it fits, then use the existing drawer sooner. */

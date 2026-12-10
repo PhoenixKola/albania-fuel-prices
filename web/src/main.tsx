@@ -2,19 +2,15 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./app/App";
-import { prepareInitialHomeIntro } from "./utils/homeIntro";
 import "./styles/global.css";
 import "./styles/road.css";
-
-prepareInitialHomeIntro();
 
 function revealMountedHomepage() {
   if (window.location.pathname !== "/") return;
   let attempts = 0;
   const revealWhenReady = () => {
-    if (document.querySelector(".homeJourneyHero.is-intro-ready")) {
-      // Let the decoded artwork and the animation's initial compositor state
-      // settle together before exposing the first frame.
+    if (document.querySelector(".lrHero[data-ready]")) {
+      // The hero paints its scene placeholder on mount, so expose it on the next frame.
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => document.documentElement.classList.remove("home-app-booting"));
       });

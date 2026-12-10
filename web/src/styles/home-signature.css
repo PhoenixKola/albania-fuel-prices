@@ -1,142 +1,8 @@
-/* Signature hero: fuel becomes the road, and the road resolves into live market data. */
-.homeJourneyHero {
-  position: relative;
-  width: 100vw;
-  min-width: 0;
-  min-height: min(820px, calc(100svh - 76px));
-  margin: -8px calc(50% - 50vw) 0;
-  padding: clamp(62px, 7vw, 104px) max(18px, calc((100vw - var(--container)) / 2 + 18px)) clamp(82px, 8vw, 118px);
-  overflow: hidden;
-  isolation: isolate;
-  color: #f7f5ed;
-  border-bottom: 1px solid rgba(119, 236, 190, 0.16);
-  background: #07110f;
-}
-:root[data-theme="light"] .homeJourneyHero {
-  color: #10231d;
-  border-bottom-color: rgba(8, 91, 65, 0.16);
-  background: #ecefe9;
-}
-
-.homeHeroArt { position: absolute; z-index: -2; inset: 0; overflow: hidden; }
-.homeHeroArt::before,
-.homeHeroArt::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; }
-.homeHeroArt::before {
-  background:
-    linear-gradient(90deg, rgba(3, 10, 8, 0.94) 0%, rgba(3, 10, 8, 0.76) 30%, rgba(3, 10, 8, 0.16) 60%, rgba(3, 10, 8, 0.48) 100%),
-    linear-gradient(180deg, rgba(3, 10, 8, 0.26), rgba(3, 10, 8, 0.08) 52%, rgba(3, 10, 8, 0.82));
-}
-.homeHeroArt::after {
-  opacity: 0.3;
-  background-image: linear-gradient(rgba(117, 242, 193, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(117, 242, 193, 0.06) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: linear-gradient(to right, #000, transparent 48%);
-}
-:root[data-theme="light"] .homeHeroArt::before {
-  background:
-    linear-gradient(90deg, rgba(247, 247, 241, 0.96) 0%, rgba(247, 247, 241, 0.82) 31%, rgba(247, 247, 241, 0.08) 61%, rgba(236, 239, 233, 0.36) 100%),
-    linear-gradient(180deg, rgba(247, 247, 241, 0.16), transparent 50%, rgba(236, 239, 233, 0.9));
-}
-:root[data-theme="light"] .homeHeroArt::after { opacity: 0.2; background-image: linear-gradient(rgba(5, 92, 65, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(5, 92, 65, 0.08) 1px, transparent 1px); }
-.homeHeroArtImage {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 51% 50%;
-  filter: saturate(0.9) contrast(1.04);
-}
-:root[data-theme="light"] .homeHeroArtImage { filter: saturate(0.78) contrast(0.98); }
-
-.homeHeroFuelTrail {
-  --fuel-x: 44vw;
-  --fuel-y: 37%;
-  --fuel-dx: 18vw;
-  --fuel-dy: 35vh;
-  position: absolute;
-  z-index: 2;
-  left: var(--fuel-x);
-  top: var(--fuel-y);
-  width: min(31vw, 470px);
-  height: 5px;
-  border-radius: 99px;
-  opacity: 0;
-  transform: rotate(50deg) scaleX(0);
-  transform-origin: left center;
-  background: linear-gradient(90deg, rgba(255, 196, 98, 0.15), rgba(105, 245, 190, 0.86) 52%, rgba(255, 199, 110, 0.92));
-  box-shadow: 0 0 18px rgba(88, 238, 181, 0.28);
-}
-:root[data-theme="light"] .homeHeroFuelTrail {
-  --fuel-x: 57vw;
-  --fuel-y: 34%;
-  --fuel-dx: -10vw;
-  --fuel-dy: 39vh;
-  transform: rotate(116deg) scaleX(0);
-  background: linear-gradient(90deg, rgba(173, 112, 34, 0.12), rgba(8, 123, 88, 0.7) 55%, rgba(177, 103, 17, 0.82));
-}
-.homeHeroFuelTrail i {
-  position: absolute;
-  right: -7px;
-  top: 50%;
-  width: 15px;
-  height: 15px;
-  border: 1px solid rgba(255, 232, 188, 0.72);
-  border-radius: 50% 58% 48% 62%;
-  transform: translateY(-50%) rotate(35deg);
-  background: radial-gradient(circle at 35% 28%, #fff8d9, #f2b453 38%, #4ee3ad 76%);
-  box-shadow: 0 0 18px rgba(92, 241, 184, 0.52);
-}
-
-.homeJourneyHero.is-intro-running .homeHeroArtImage { animation: home-atmosphere-open 2050ms cubic-bezier(0.2, 0.75, 0.2, 1) both; }
-.homeJourneyHero.is-intro-running .homeHeroFuelTrail { animation: home-fuel-create-road 900ms 360ms cubic-bezier(0.3, 0.72, 0.2, 1) both; }
-.homeJourneyHero.is-intro-running :is(.homeHeroArtImage, .homeHeroFuelTrail) {
-  backface-visibility: hidden;
-  will-change: opacity, transform;
-}
-
-.homeJourneyHero.is-intro-running .homeHeroArt::after { animation: home-grid-resolve 1100ms 850ms ease-out both; }
-
-.homeHeroTitle span { display: block; }
-.homeJourneyHero.is-intro-running .homeHeroEyebrow { animation: home-copy-detail-in 430ms 1000ms ease-out both; }
-.homeJourneyHero.is-intro-running .homeHeroTitle span { animation: home-title-line-in 670ms 1030ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.homeJourneyHero.is-intro-running .homeHeroTitle span:nth-child(2) { animation-delay: 1160ms; }
-.homeJourneyHero.is-intro-running .homeHeroText { animation: home-copy-detail-in 520ms 1380ms ease-out both; }
-.homeJourneyHero.is-intro-running .homeHeroActions { animation: home-controls-in 520ms 1550ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.homeJourneyHero.is-intro-running :is(.homeHeroQuickLinks, .homeJourneySequence, .homeHeroScope) { animation: home-copy-detail-in 430ms 1680ms ease-out both; }
-
-.homeJourneyGrid {
-  position: relative;
-  z-index: 2;
-  max-width: var(--container);
-  min-height: 610px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(480px, 0.78fr);
-  align-items: center;
-  gap: clamp(46px, 6vw, 96px);
-}
-.homeHeroCopy { min-width: 0; }
-.homeHeroBoardDock { min-width: 0; display: flex; justify-content: flex-end; align-items: center; perspective: 1000px; }
-.homeJourneyHero .homeRoadBoard { width: min(100%, 520px); }
-.homeJourneyHero.is-intro-running .homeRoadBoard { animation: home-board-arrive 760ms 1300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.homeJourneyHero.is-intro-running .homeRoadBoard > * { animation: home-board-row-in 420ms 1510ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.homeJourneyHero.is-intro-running .homeRoadBoard > :nth-child(2) { animation-delay: 1570ms; }
-.homeJourneyHero.is-intro-running .homeRoadBoard > :nth-child(3) { animation-delay: 1630ms; }
-.homeJourneyHero.is-intro-running .homeRoadBoard > :nth-child(4) { animation-delay: 1690ms; }
-.homeJourneyHero.is-intro-running .homeRoadBoard > :nth-child(5) { animation-delay: 1750ms; }
-.homeBoardResolve { animation: home-value-resolve 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-
+/* Shared homepage primitives and the FuelPulse instrument. The Living Road hero lives in components/home/livingRoad/livingRoad.css. */
 .homeEyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--home-emerald); font-size: 11px; line-height: 1.2; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; }
-.homeHeroEyebrow { margin-bottom: 22px; }
-:root[data-theme="light"] .homeHeroEyebrow { color: #086f50; }
 .homeStatusDot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #6ceab9; box-shadow: 0 0 0 4px rgba(108, 234, 185, 0.11); }
 .homeStatusDot-stale { background: #ffb84d; box-shadow: 0 0 0 4px rgba(255, 184, 77, 0.12); }
 .homeStatusDot-unknown { background: #9ca9a3; box-shadow: none; }
-.homeHeroTitle { max-width: 700px; margin: 0; color: #faf7ef; font-size: clamp(54px, 6.5vw, 92px); line-height: 0.91; font-weight: 760; letter-spacing: -0.071em; text-wrap: balance; text-shadow: 0 4px 28px rgba(0, 0, 0, 0.25); }
-:root[data-theme="light"] .homeHeroTitle { color: #10231d; text-shadow: 0 3px 22px rgba(255, 255, 255, 0.5); }
-.homeHeroText { max-width: 590px; margin: 27px 0 0; color: rgba(236, 245, 240, 0.76); font-size: clamp(16px, 1.35vw, 19px); line-height: 1.7; letter-spacing: -0.015em; }
-:root[data-theme="light"] .homeHeroText { color: rgba(16, 43, 34, 0.76); }
-.homeHeroActions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 32px; }
 .homeButton { min-height: 50px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 7px; color: #eef8f3; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease; }
 .homeButtonPrimary { color: #07130f; border-color: #64efba; background: #64efba; box-shadow: 0 12px 26px rgba(34, 190, 137, 0.19); }
 .homeButtonGhost { background: rgba(4, 13, 10, 0.28); backdrop-filter: blur(8px); }
@@ -146,139 +12,6 @@
 .homeButton:active { transform: translateY(0); }
 .homeButton:focus-visible { outline: 3px solid #ffbd59; outline-offset: 4px; }
 :root[data-theme="light"] .homeButtonGhost { color: #15392f; border-color: rgba(10, 84, 63, 0.28); background: rgba(255, 255, 255, 0.42); }
-.homeHeroQuickLinks { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 9px 20px; }
-.homeHeroQuickLinks a { color: rgba(230, 244, 237, 0.72); font-size: 12px; font-weight: 700; text-decoration: underline; text-decoration-color: rgba(97, 239, 189, 0.34); text-underline-offset: 5px; }
-.homeHeroQuickLinks a:hover { color: #fff; text-decoration-color: #61efbd; }
-.homeHeroQuickLinks a:focus-visible { border-radius: 3px; outline: 3px solid #ffbd59; outline-offset: 4px; }
-:root[data-theme="light"] .homeHeroQuickLinks a { color: rgba(13, 58, 44, 0.74); }
-:root[data-theme="light"] .homeHeroQuickLinks a:hover { color: #075f46; }
-.homeJourneySequence { max-width: 470px; margin-top: 28px; display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 10px; color: rgba(225, 242, 234, 0.5); font-size: 8px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; }
-.homeJourneySequence i { height: 1px; overflow: hidden; background: linear-gradient(90deg, rgba(95, 239, 185, 0.28), rgba(95, 239, 185, 0.8)); }
-:root[data-theme="light"] .homeJourneySequence { color: rgba(11, 68, 50, 0.56); }
-:root[data-theme="light"] .homeJourneySequence i { background: linear-gradient(90deg, rgba(7, 112, 79, 0.18), rgba(7, 112, 79, 0.66)); }
-.homeHeroScope { max-width: 540px; margin: 15px 0 0; color: rgba(226, 239, 233, 0.52); font-size: 11px; line-height: 1.55; }
-:root[data-theme="light"] .homeHeroScope { color: rgba(15, 57, 44, 0.62); }
-.homeRoadBoard {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  padding: 25px 26px 22px;
-  border: 2px solid rgba(160, 235, 207, 0.28);
-  border-radius: 8px;
-  color: #f4f2e9;
-  background: #102720;
-  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.33), inset 0 0 0 5px rgba(5, 13, 11, 0.32);
-}
-.homeRoadBoard::after {
-  content: "";
-  position: absolute;
-  inset: 9px;
-  border: 1px solid rgba(170, 235, 211, 0.1);
-  border-radius: 3px;
-  pointer-events: none;
-}
-:root[data-theme="light"] .homeRoadBoard {
-  color: #123329;
-  border-color: rgba(6, 91, 65, 0.34);
-  background: #e5eee7;
-  box-shadow: 0 30px 62px rgba(34, 62, 52, 0.16), inset 0 0 0 5px rgba(255, 255, 255, 0.48);
-}
-:root[data-theme="light"] .homeRoadBoard::after { border-color: rgba(7, 91, 66, 0.12); }
-
-.homeRoadBoardHeader {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 5px 4px 18px;
-  border-bottom: 1px solid rgba(163, 226, 203, 0.14);
-}
-.homeBoardEyebrow { display: block; color: rgba(218, 239, 230, 0.52); font-size: 9px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.homeRoadBoardHeader strong { margin-top: 7px; display: flex; align-items: center; gap: 9px; font-size: clamp(24px, 2.8vw, 36px); line-height: 1; letter-spacing: -0.045em; }
-.homeRoadBoardHeader strong img { width: 28px; height: 20px; border-radius: 3px; object-fit: cover; }
-:root[data-theme="light"] .homeBoardEyebrow { color: rgba(12, 61, 46, 0.58); }
-
-.homeFreshnessBadge {
-  max-width: 170px;
-  padding: 7px 9px;
-  border: 1px solid rgba(105, 234, 184, 0.28);
-  border-radius: 4px;
-  color: #82edc5;
-  background: rgba(105, 234, 184, 0.07);
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.homeFreshnessBadge-stale { color: #ffc56e; border-color: rgba(255, 184, 77, 0.35); background: rgba(255, 184, 77, 0.08); }
-.homeFreshnessBadge-unknown { color: #c0cbc6; border-color: rgba(192, 203, 198, 0.2); }
-:root[data-theme="light"] .homeFreshnessBadge-current { color: #076d4d; border-color: rgba(7, 109, 77, 0.27); background: rgba(7, 109, 77, 0.07); }
-:root[data-theme="light"] .homeFreshnessBadge-stale { color: #8c4d00; }
-
-.homeBoardCountrySelect { position: relative; z-index: 3; margin-top: 16px; }
-.homeBoardCountrySelect .tripSelectField label { color: rgba(219, 239, 230, 0.58); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
-.homeBoardCountrySelect .tripSelectTrigger { min-height: 42px; border-radius: 4px; border-color: rgba(155, 226, 199, 0.18); background: rgba(2, 10, 8, 0.24); color: #f3f7f3; }
-:root[data-theme="light"] .homeBoardCountrySelect .tripSelectField label { color: rgba(13, 64, 48, 0.62); }
-:root[data-theme="light"] .homeBoardCountrySelect .tripSelectTrigger { color: #123329; border-color: rgba(7, 96, 69, 0.2); background: rgba(255, 255, 255, 0.55); }
-
-.homeBoardPrices { position: relative; z-index: 1; margin-top: 14px; border-top: 1px solid rgba(157, 224, 199, 0.14); }
-.homeBoardPrice {
-  width: 100%;
-  min-height: 72px;
-  padding: 0 4px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  border: 0;
-  border-bottom: 1px solid rgba(157, 224, 199, 0.14);
-  color: inherit;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition: padding 170ms ease, color 170ms ease, background 170ms ease;
-}
-.homeBoardPrice > span { display: flex; align-items: center; gap: 9px; min-width: 0; color: rgba(223, 239, 232, 0.72); font-size: 12px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
-.homeBoardPrice > span i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; }
-.homeBoardPrice > span small { padding: 3px 5px; border-radius: 3px; color: #07130f; background: #6ceab9; font-size: 7px; font-weight: 900; letter-spacing: 0.08em; }
-.homeBoardPrice strong { font-size: clamp(27px, 3vw, 38px); font-weight: 700; line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
-.homeBoardPrice:hover, .homeBoardPrice.is-selected { padding-inline: 12px; color: #7ff2c5; background: rgba(104, 237, 186, 0.065); }
-.homeBoardPrice:focus-visible { position: relative; outline: 3px solid #ffbd59; outline-offset: -3px; }
-:root[data-theme="light"] .homeBoardPrice { border-color: rgba(8, 93, 67, 0.14); }
-:root[data-theme="light"] .homeBoardPrice > span { color: rgba(15, 59, 45, 0.72); }
-:root[data-theme="light"] .homeBoardPrice:hover, :root[data-theme="light"] .homeBoardPrice.is-selected { color: #076f4f; background: rgba(7, 111, 79, 0.075); }
-
-.homeBoardSignals {
-  position: relative;
-  z-index: 1;
-  margin: 14px 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid rgba(152, 224, 197, 0.14);
-  border-radius: 5px;
-}
-.homeBoardSignals div { min-width: 0; padding: 11px; border-left: 1px solid rgba(152, 224, 197, 0.14); }
-.homeBoardSignals div:first-child { border-left: 0; }
-.homeBoardSignals dt { color: rgba(221, 238, 230, 0.45); font-size: 7px; font-weight: 800; line-height: 1.3; letter-spacing: 0.07em; text-transform: uppercase; }
-.homeBoardSignals dd { margin: 5px 0 0; overflow: hidden; color: #eef5f0; font-size: 10px; font-weight: 750; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.homeBoardSignals dd.is-good { color: #6ee9ba; }
-.homeBoardSignals dd.is-warm { color: #ffbf61; }
-:root[data-theme="light"] .homeBoardSignals, :root[data-theme="light"] .homeBoardSignals div { border-color: rgba(7, 93, 66, 0.14); }
-:root[data-theme="light"] .homeBoardSignals dt { color: rgba(12, 57, 44, 0.55); }
-:root[data-theme="light"] .homeBoardSignals dd { color: #15372d; }
-:root[data-theme="light"] .homeBoardSignals dd.is-good { color: #08704f; }
-:root[data-theme="light"] .homeBoardSignals dd.is-warm { color: #8d4d00; }
-
-.homeBoardProvenance { position: relative; z-index: 1; margin-top: 14px; display: flex; justify-content: space-between; gap: 18px; color: rgba(220, 238, 230, 0.57); font-size: 9px; line-height: 1.5; }
-.homeBoardProvenance span { min-width: 0; display: flex; gap: 6px; }
-.homeBoardProvenance b { color: rgba(235, 246, 240, 0.82); }
-.homeBoardProvenance a { color: #79e8bd; text-decoration: underline; text-underline-offset: 3px; }
-:root[data-theme="light"] .homeBoardProvenance { color: rgba(10, 55, 41, 0.66); }
-:root[data-theme="light"] .homeBoardProvenance b { color: #173b30; }
-:root[data-theme="light"] .homeBoardProvenance a { color: #086c4d; }
 
 /* Fuel pulse: one connected instrument rather than separate price and trend cards. */
 .homeFuelPulse { position: relative; scroll-margin-top: 110px; }
@@ -344,46 +77,10 @@
 .homePulseFooter a { color: var(--home-emerald); text-decoration: underline; text-underline-offset: 3px; }
 
 @keyframes home-value-resolve { from { opacity: 0.25; transform: translateY(5px); filter: blur(2px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
-@keyframes home-atmosphere-open {
-  0% { opacity: 0.2; transform: scale(1.055); }
-  46% { opacity: 0.48; }
-  100% { opacity: 1; transform: scale(1); }
-}
-@keyframes home-fuel-create-road {
-  0% { opacity: 0; transform: rotate(50deg) scaleX(0); }
-  18% { opacity: 1; }
-  76% { opacity: 0.94; }
-  100% { opacity: 0; transform: rotate(50deg) scaleX(1); }
-}
-:root[data-theme="light"] .homeJourneyHero.is-intro-running .homeHeroFuelTrail { animation-name: home-fuel-create-road-light; }
-@keyframes home-fuel-create-road-light {
-  0% { opacity: 0; transform: rotate(116deg) scaleX(0); }
-  18% { opacity: 1; }
-  76% { opacity: 0.88; }
-  100% { opacity: 0; transform: rotate(116deg) scaleX(1); }
-}
-@keyframes home-grid-resolve { from { opacity: 0; } to { opacity: 0.3; } }
-@keyframes home-title-line-in { from { opacity: 0; clip-path: inset(100% 0 0); transform: translateY(24px); } to { opacity: 1; clip-path: inset(0); transform: translateY(0); } }
-@keyframes home-copy-detail-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes home-controls-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes home-board-arrive { from { opacity: 0; transform: translateY(24px) rotateX(4deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
-@keyframes home-board-row-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 1080px) {
   .homePulseBody { grid-template-columns: minmax(300px, 0.68fr) minmax(0, 1.32fr); }
   .homePulsePriceRow { padding-inline: 18px; }
-}
-
-/* Tablet and below: the artwork becomes atmosphere and the board stays fully usable. */
-@media (max-width: 1024px) {
-  .homeJourneyHero { min-height: auto; padding-top: 64px; padding-bottom: 72px; }
-  .homeJourneyGrid { grid-template-columns: minmax(0, 1fr); gap: 44px; min-height: 0; }
-  .homeHeroCopy { max-width: 700px; }
-  .homeHeroBoardDock { width: min(100%, 680px); justify-self: center; }
-  .homeJourneyHero .homeRoadBoard { width: 100%; }
-  .homeHeroArtImage { object-position: 62% 50%; }
-  .homeHeroArt::before { background: linear-gradient(180deg, rgba(3, 10, 8, 0.76), rgba(3, 10, 8, 0.25) 38%, rgba(3, 10, 8, 0.88) 78%); }
-  :root[data-theme="light"] .homeHeroArt::before { background: linear-gradient(180deg, rgba(247, 247, 241, 0.86), rgba(247, 247, 241, 0.25) 36%, rgba(236, 239, 233, 0.92) 78%); }
 }
 
 @media (max-width: 820px) {
@@ -398,34 +95,6 @@
 }
 
 @media (max-width: 620px) {
-  .homeJourneyHero { width: 100vw; max-width: 100vw; margin-top: -8px; padding: 46px 16px 56px; }
-  .homeJourneyGrid { gap: 38px; }
-  .homeHeroArt { height: 590px; }
-  .homeHeroArtImage { object-position: 61% center; }
-  .homeHeroArt::after { display: none; }
-  .homeHeroFuelTrail { left: 39%; top: 36%; width: 56vw; }
-  :root[data-theme="light"] .homeHeroFuelTrail { left: 58%; top: 33%; width: 48vw; }
-  .homeJourneyHero .homeRoadBoard { margin-top: 0; }
-  .homeHeroEyebrow { margin-bottom: 17px; font-size: 9px; }
-  .homeHeroTitle { max-width: 540px; font-size: clamp(43px, 13.5vw, 58px); line-height: 0.96; }
-  .homeHeroText { margin-top: 20px; font-size: 15px; line-height: 1.62; }
-  .homeHeroActions { display: grid; margin-top: 27px; }
-  .homeButton { width: 100%; }
-  .homeHeroQuickLinks { gap: 9px 15px; }
-  .homeJourneySequence { margin-top: 23px; }
-  .homeHeroScope { margin-top: 13px; }
-  .homeRoadBoard { padding: 20px 17px 17px; }
-  .homeRoadBoardHeader { gap: 12px; }
-  .homeRoadBoardHeader strong { font-size: 27px; }
-  .homeFreshnessBadge { max-width: 126px; }
-  .homeBoardPrice { min-height: 65px; }
-  .homeBoardPrice strong { font-size: 28px; }
-  .homeBoardPrice > span small { display: none; }
-  .homeBoardSignals { grid-template-columns: 1fr; }
-  .homeBoardSignals div { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-left: 0; border-top: 1px solid rgba(152, 224, 197, 0.14); }
-  .homeBoardSignals div:first-child { border-top: 0; }
-  .homeBoardSignals dd { margin-top: 0; }
-  .homeBoardProvenance { display: grid; gap: 5px; }
   .homePulseIntro h2 { font-size: clamp(36px, 11vw, 47px); }
   .homePulseShell { margin-inline: -2px; border-radius: 8px; }
   .homePulseToolbar { align-items: stretch; flex-direction: column; padding: 20px 16px; }
@@ -447,13 +116,6 @@
 }
 
 @media (max-width: 390px) {
-  .homeJourneyHero { padding-inline: 14px; }
-  .homeHeroTitle { font-size: 43px; }
-  .homeHeroQuickLinks { font-size: 11px; }
-  .homeJourneySequence { gap: 7px; letter-spacing: 0.11em; }
-  .homeRoadBoard { padding-inline: 14px; }
-  .homeBoardPrice { gap: 10px; }
-  .homeBoardPrice strong { font-size: 25px; }
   .homePulsePriceRow { grid-template-columns: 21px minmax(80px, 1fr) auto; }
   .homePulsePriceIndex { font-size: 8px; }
   .homePulsePriceName { font-size: 11px; }
@@ -462,12 +124,9 @@
 
 @media (hover: none), (pointer: coarse) {
   .homeButton:hover { transform: none; }
-  .homeBoardPrice:hover { padding-inline: 4px; }
-  .homeBoardPrice.is-selected { padding-inline: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .homeHeroCopy, .homeRoadBoard, .homeBoardResolve, .homeHeroArtImage, .homeHeroRoutePulse, .navRefreshButton.is-refreshing svg { animation: none; }
-  .homeHeroRoutePulse { display: none; }
-  .homeButton, .homeBoardPrice, .homePulsePriceRow, .homeJourneyHero .homeRoadBoard, .homeJourneyHero .homeRoadBoard > *, .homeHeroCanvas, .homeHeroFallback { transition: none; }
+  .navRefreshButton.is-refreshing svg { animation: none; }
+  .homeButton, .homePulsePriceRow { transition: none; }
 }

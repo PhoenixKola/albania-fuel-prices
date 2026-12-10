@@ -14,6 +14,11 @@ type Props = {
   allPerEur: number;
   setAllPerEur: (v: number) => void;
   priceEur: number | null;
+  /** Optional shared trip inputs; without them the trip tab keeps its own state. */
+  tripKm?: number;
+  tripConsumption?: number;
+  onTripKmChange?: (v: number) => void;
+  onTripConsumptionChange?: (v: number) => void;
 };
 
 export default function QuickCalcCard({
@@ -25,12 +30,20 @@ export default function QuickCalcCard({
   allPerEur,
   setAllPerEur,
   priceEur,
+  tripKm,
+  tripConsumption,
+  onTripKmChange,
+  onTripConsumptionChange,
 }: Props) {
   const [tab, setTab] = useState<"fill" | "budget" | "trip">("fill");
   const [liters, setLiters] = useState(4);
   const [budget, setBudget] = useState(20);
-  const [km, setKm] = useState(50);
-  const [cons, setCons] = useState(7);
+  const [ownKm, setOwnKm] = useState(50);
+  const [ownCons, setOwnCons] = useState(7);
+  const km = tripKm ?? ownKm;
+  const cons = tripConsumption ?? ownCons;
+  const setKm = onTripKmChange ?? setOwnKm;
+  const setCons = onTripConsumptionChange ?? setOwnCons;
 
   const costEur = useMemo(() => (priceEur == null ? null : priceEur * liters), [priceEur, liters]);
   const costAll = useMemo(() => (costEur == null ? null : costEur * allPerEur), [costEur, allPerEur]);

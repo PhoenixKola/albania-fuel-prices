@@ -111,8 +111,8 @@ test("homepage search paths and price-tool anchor stay accessible and hash-aware
   await page.goto(origin);
   await expect(page).toHaveTitle("Fuel Prices Today in Albania & Europe | Petrol, Diesel & LPG");
   await expect(page.locator("html")).toHaveCSS("scroll-behavior", "smooth");
-  await expect(page.locator(".homeHeroQuickLinks")).toContainText("Albania fuel prices");
-  await page.locator(".homeHeroQuickLinks").getByRole("link", { name: "Albania fuel prices", exact: true }).click();
+  await expect(page.locator(".lrHeroLinks")).toContainText("Albania fuel prices");
+  await page.locator(".lrHeroLinks").getByRole("link", { name: "Albania fuel prices", exact: true }).click();
   await expect(page).toHaveURL(`${origin}/#price-tool`);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   const targetTop = await page.locator("#price-tool").evaluate((element) => element.getBoundingClientRect().top);

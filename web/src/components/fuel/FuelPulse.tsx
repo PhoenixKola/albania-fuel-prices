@@ -61,7 +61,7 @@ const copy = {
     history: "Historiku i regjistruar",
     low: "Minimumi i periudhës",
     high: "Maksimumi i periudhës",
-    current: "Leximi i fundit n? grafik",
+    current: "Leximi i fundit në grafik",
     rank: "Renditja në Evropë",
     source: "Burimi",
     copy: "Kopjo çmimet",

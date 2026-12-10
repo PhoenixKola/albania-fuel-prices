@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import heroDark from "../../assets/journey-hero-dark.webp";
-import heroLight from "../../assets/journey-hero-light.webp";
 import type { Lang } from "../../models/i18n";
-import { FUEL_TYPES, type CountryPrices, type FuelType, type LatestEurope } from "../../models/fuel";
+import type { CountryPrices, FuelType, LatestEurope } from "../../models/fuel";
 import type { TDict } from "../../locales";
 import type { Currency } from "../../models/currency";
 import type { FxRates } from "../../utils/currency";
-import { fuelLabel, getEurPrice } from "../../utils/fuel";
-import { formatFuelPrice } from "../../utils/priceDisplay";
-import { getFlagImgUrl, getIso2ForCountry } from "../../utils/countryFlag";
-import { claimHomeIntro, settleHomeIntro } from "../../utils/homeIntro";
-import { marketDate, describeMarketDate, marketSource } from "../../models/marketDate";
-import TripSelect from "./TripSelect";
+import { RoadCar, RouteTrail, ScenePlate } from "../home/livingRoad/SceneLayers";
+import { StationBoard, StationSignals } from "../home/livingRoad/StationBoard";
+import { boardDating } from "../home/livingRoad/boardModel";
+import { TALL_SCENE, WIDE_SCENE, pct, type Rect, type StationScene } from "../home/livingRoad/scenes";
+import { useSceneLayout, useSceneTheme } from "../home/livingRoad/useSceneEnvironment";
+import { prefersReducedMotion } from "../home/livingRoad/roadMotion";
+
+// Dev-only scene lab (?lab). The DEV constant lets the production build drop the chunk entirely.
+const LivingRoadLab = import.meta.env.DEV ? lazy(() => import("../home/livingRoad/LivingRoadLab")) : null;
+const labRequested = () => LivingRoadLab != null && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("lab");
 
 export type HomeHeroModel = {
   selectedPrice: number | null;
@@ -37,6 +39,7 @@ type HeroIntroProps = {
   lang: Lang;
   model: HomeHeroModel;
   data: LatestEurope | null;
+  loading: boolean;
   selected: CountryPrices | null;
   countries: string[];
   currency: Currency;
@@ -44,181 +47,145 @@ type HeroIntroProps = {
   freshness: HomeFreshness;
   onSelectCountry: (country: string) => void;
   onSelectFuel: (fuel: FuelType) => void;
+  /** Schematic position of the car on the hero road; 0 keeps it parked at the pump. */
+  carProgress: number;
+  onEstimate: (event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
 const copy = {
   en: {
-    board: "Live roadside price board",
-    national: "National reference prices",
-    dated: "Price date",
-    source: "Source",
-    scope: "Country-level reference prices. Individual stations may differ.",
-    selectMarket: "Destination market",
-    selected: "Selected",
-    marketPosition: "Europe rank",
-    versusAverage: "vs Europe",
-    week: "7-day move",
-    sourceStep: "Fuel",
-    routeStep: "Journey",
-    destinationStep: "Market",
     titleLines: ["Know the fuel cost", "before the road starts."],
+    estimate: "Estimate this trip",
+    tripCalculator: "Trip cost calculator",
+    scope: "Country-level reference prices. Individual stations may differ.",
   },
   sq: {
-    board: "Tabela e drejtpërdrejtë e çmimeve",
-    national: "Çmime orientuese kombëtare",
-    dated: "Data e çmimit",
-    source: "Burimi",
-    scope: "Çmime orientuese kombëtare. Çmimet në stacione të veçanta mund të ndryshojnë.",
-    selectMarket: "Tregu i destinacionit",
-    selected: "Zgjedhur",
-    marketPosition: "Renditja në Evropë",
-    versusAverage: "kundrejt Evropës",
-    week: "Lëvizja 7-ditore",
-    sourceStep: "Karburanti",
-    routeStep: "Udhëtimi",
-    destinationStep: "Tregu",
     titleLines: ["Njihe koston e karburantit", "para se të nisë rruga."],
+    estimate: "Vlerëso udhëtimin",
+    tripCalculator: "Llogaritësi i udhëtimit",
+    scope: "Çmime orientuese kombëtare. Çmimet në stacione të veçanta mund të ndryshojnë.",
   },
 } as const;
 
-function signed(value: number | null) {
-  if (value == null || !Number.isFinite(value)) return null;
-  if (Math.abs(value) < 0.0005) return "0.000";
-  return `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(3)}`;
-}
+const PUMP_CODE: Record<FuelType, string> = { gasoline95: "95", diesel: "D", lpg: "LPG" };
+const OPENING_KEY = "karburanti-living-road-opened";
 
-function useDocumentTheme() {
-  const read = () => (typeof document !== "undefined" && document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  const [theme, setTheme] = useState<"dark" | "light">(read);
-  useEffect(() => {
-    const observer = new MutationObserver(() => setTheme(read()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
-}
-
-export default function HeroIntro({
-  t, lang, model, data, selected, countries, currency, fxRates, freshness, onSelectCountry, onSelectFuel,
-}: HeroIntroProps) {
-  const c = copy[lang];
-  const theme = useDocumentTheme();
-  const [playIntro] = useState(claimHomeIntro);
-  const [introComplete, setIntroComplete] = useState(!playIntro);
-  const [readyTheme, setReadyTheme] = useState<"dark" | "light" | null>(null);
-  const iso2 = getIso2ForCountry(model.country);
-  const average = signed(model.averageDifference);
-  const week = signed(model.weeklyDelta);
-  const dated = describeMarketDate(marketDate(selected, data?.as_of), lang);
-  const source = marketSource(selected, data, lang);
-  const shown = data && dated.unverified ? { state: "stale" as const, shortLabel: dated.badge } : freshness;
-  const valueKey = `${model.country}|${model.fuelType}`;
-
-  const heroReady = readyTheme === theme;
-  const introRunning = playIntro && heroReady && !introComplete;
-
-  useEffect(() => {
-    if (!introRunning) return;
-    const timer = window.setTimeout(() => {
-      setIntroComplete(true);
-      settleHomeIntro();
-    }, 2380);
-    return () => window.clearTimeout(timer);
-  }, [introRunning]);
-
-  useEffect(() => {
-    return () => {
-      // Strict Mode performs a development-only setup/cleanup cycle. Defer the
-      // route-unmount check so that cycle does not settle the navbar early.
-      window.requestAnimationFrame(() => {
-        if (!document.querySelector(".homeJourneyHero")) settleHomeIntro();
-      });
-    };
-  }, []);
-
-  const heroImage = theme === "light" ? heroLight : heroDark;
-  const markHeroReady = () => {
-    const loadedTheme = theme;
-    window.requestAnimationFrame(() => setReadyTheme(loadedTheme));
+function rectVars(rect: Rect, scene: StationScene): CSSProperties {
+  return {
+    ["--rx" as string]: rect.x / scene.width,
+    ["--ry" as string]: rect.y / scene.height,
+    ["--rw" as string]: rect.w / scene.width,
+    ["--rh" as string]: rect.h / scene.height,
   };
+}
+
+function rectBox(rect: Rect, scene: StationScene): CSSProperties {
+  return { left: pct(rect.x, scene.width), top: pct(rect.y, scene.height), width: pct(rect.w, scene.width), height: pct(rect.h, scene.height) };
+}
+
+/** One opening per browser session; return visits and reduced motion get the settled scene. */
+function claimOpening() {
+  if (typeof window === "undefined" || prefersReducedMotion()) return false;
+  try {
+    if (window.sessionStorage.getItem(OPENING_KEY) === "1") return false;
+    window.sessionStorage.setItem(OPENING_KEY, "1");
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+export default function HeroIntro(props: HeroIntroProps) {
+  const { t, lang, model, data, loading, selected, freshness, carProgress, onEstimate } = props;
+  const c = copy[lang];
+  const theme = useSceneTheme();
+  const layout = useSceneLayout();
+  const scene = layout === "wide" ? WIDE_SCENE : TALL_SCENE;
+  const trailRef = useRef<SVGPathElement>(null);
+  const [opening] = useState(claimOpening);
+  const [ready, setReady] = useState(false);
+  const [lab] = useState(labRequested);
+  const [labProgress, setLabProgress] = useState<number | null>(null);
+  const { shown } = boardDating({ data, selected, lang, freshness });
+
+  useEffect(() => {
+    // The boot guard in index.html waits for this flag; the plate's own blurred
+    // placeholder means the first exposed frame already shows the scene.
+    const frame = window.requestAnimationFrame(() => setReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const plateSizes = layout === "wide" ? "max(100vw, 1100px)" : "100vw";
+  const pumpCode = PUMP_CODE[model.fuelType];
+
+  const head = (
+    <div className="lrHeroHead">
+      <div className="homeEyebrow lrHeroEyebrow">
+        <span className={`homeStatusDot homeStatusDot-${shown.state}`} aria-hidden="true" />
+        {t.homeCockpitKicker}
+      </div>
+      <h1 id="home-hero-title" className="lrHeroTitle" aria-label={t.homeCockpitTitle}>
+        {c.titleLines.map((line) => <span key={line} aria-hidden="true">{line}</span>)}
+      </h1>
+    </div>
+  );
+  const body = (
+    <div className="lrHeroBody">
+      <p className="lrHeroText">{t.homeCockpitSubtitle}</p>
+      <div className="lrHeroActions">
+        <a className="homeButton homeButtonPrimary" href="#journey" onClick={onEstimate}>{c.estimate}<span aria-hidden="true">↓</span></a>
+        <Link className="homeButton homeButtonGhost" to="/stations">{t.homeCockpitSecondaryCta}<span aria-hidden="true">→</span></Link>
+      </div>
+      <nav className="lrHeroLinks" aria-label={t.homeQuickLinksLabel}>
+        <a href="#price-tool">{t.homeAlbaniaPricesCta}</a>
+        <Link to="/trip-cost-calculator">{c.tripCalculator}</Link>
+        <Link to="/compare">{t.navCompare}</Link>
+        <Link to="/rankings">{t.homeEuropeRankingsCta}</Link>
+      </nav>
+      <p className="lrHeroScope">{c.scope}</p>
+    </div>
+  );
 
   return (
-    <section className={`homeJourneyHero${heroReady ? " is-intro-ready" : ""}${introRunning ? " is-intro-running" : ""}`} aria-labelledby="home-hero-title">
-      <div className="homeHeroArt" aria-hidden="true">
-        <img
-          key={theme}
-          className="homeHeroArtImage"
-          src={heroImage}
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-          onLoad={markHeroReady}
-          onError={markHeroReady}
-        />
-        {introRunning ? <span className="homeHeroFuelTrail"><i /></span> : null}
-      </div>
+    <section
+      className={`lrHero lrHero-${layout}${opening ? " is-opening" : ""}`}
+      data-ready={ready ? "true" : undefined}
+      data-theme-art={theme}
+      aria-labelledby="home-hero-title"
+    >
+      {layout === "wide" ? <div className="lrHeroCopy">{head}{body}</div> : head}
 
-      <div className="homeJourneyGrid">
-        <div className="homeHeroCopy">
-          <div className="homeEyebrow homeHeroEyebrow">
-            <span className={`homeStatusDot homeStatusDot-${shown.state}`} aria-hidden="true" />
-            {t.homeCockpitKicker}
-          </div>
-          <h1 id="home-hero-title" className="homeHeroTitle" aria-label={t.homeCockpitTitle}>
-            {c.titleLines.map((line) => <span key={line} aria-hidden="true">{line}</span>)}
-          </h1>
-          <p className="homeHeroText">{t.homeCockpitSubtitle}</p>
-          <div className="homeHeroActions">
-            <Link className="homeButton homeButtonPrimary" to="/trip-cost-calculator">{t.homeCockpitPrimaryCta}<span aria-hidden="true">↗</span></Link>
-            <Link className="homeButton homeButtonGhost" to="/stations">{t.homeCockpitSecondaryCta}<span aria-hidden="true">→</span></Link>
-          </div>
-          <nav className="homeHeroQuickLinks" aria-label={t.homeQuickLinksLabel}>
-            <a href="#price-tool">{t.homeAlbaniaPricesCta}</a>
-            <Link to="/compare">{t.navCompare}</Link>
-            <Link to="/rankings">{t.homeEuropeRankingsCta}</Link>
-          </nav>
-          <div className="homeJourneySequence" aria-hidden="true">
-            <span>{c.sourceStep}</span><i /><span>{c.routeStep}</span><i /><span>{c.destinationStep}</span>
-          </div>
-          <p className="homeHeroScope">{c.scope}</p>
-        </div>
-
-        <div className="homeHeroBoardDock">
-          <div className="homeRoadBoard" aria-label={`${model.country} ${c.board}`}>
-            <div className="homeRoadBoardHeader">
-              <div>
-                <span className="homeBoardEyebrow">{c.board}</span>
-                <strong key={model.country} className="homeBoardResolve">{iso2 ? <img src={getFlagImgUrl(iso2)} alt="" aria-hidden="true" /> : null}{model.country}</strong>
+      <div className="lrScene">
+        <div className="lrBand">
+          <div className="lrStage">
+            <ScenePlate art={scene.art} theme={theme} sizes={plateSizes} priority />
+            <RouteTrail road={scene.road} trailRef={trailRef} />
+            <RoadCar road={scene.road} carBase={scene.carBase} progress={labProgress ?? carProgress} theme={theme} trailRef={trailRef} />
+            {scene.occluder ? (
+              <div className="lrOccluder" style={{ clipPath: scene.occluder }} aria-hidden="true">
+                <ScenePlate art={scene.art} theme={theme} sizes={plateSizes} priority className="lrOccluderPlate" />
               </div>
-              <span className={`homeFreshnessBadge homeFreshnessBadge-${shown.state}`}>{shown.shortLabel}</span>
-            </div>
-            <div className="homeBoardCountrySelect">
-              <TripSelect label={c.selectMarket} value={model.country} options={countries.map((country) => ({ value: country, label: country }))} onChange={onSelectCountry} />
-            </div>
-            <div className="homeBoardPrices" aria-label={c.national}>
-              {FUEL_TYPES.map((fuel) => {
-                const value = getEurPrice(selected, fuel);
-                const active = fuel === model.fuelType;
-                return (
-                  <button key={fuel} type="button" className={`homeBoardPrice${active ? " is-selected" : ""}`} aria-pressed={active} onClick={() => onSelectFuel(fuel)}>
-                    <span><i aria-hidden="true" />{fuelLabel(t, fuel)}{active ? <small>{c.selected}</small> : null}</span>
-                    <strong key={`${model.country}|${fuel}`} className="homeBoardResolve">{value == null ? "—" : formatFuelPrice(model.country, value, currency, fxRates)}</strong>
-                  </button>
-                );
-              })}
-            </div>
-            <dl className="homeBoardSignals">
-              <div><dt>{c.marketPosition}</dt><dd key={valueKey} className="homeBoardResolve">{model.rank == null ? t.notAvailable : t.homeGaugeRankValue(model.rank, model.marketTotal)}</dd></div>
-              <div><dt>{c.versusAverage}</dt><dd key={valueKey} className={`homeBoardResolve ${model.averageDifference != null && model.averageDifference <= 0 ? "is-good" : "is-warm"}`}>{average == null ? t.notAvailable : `${average} EUR/L`}</dd></div>
-              <div><dt>{c.week}</dt><dd key={valueKey} className={`homeBoardResolve ${model.weeklyDelta != null && model.weeklyDelta <= 0 ? "is-good" : "is-warm"}`}>{week == null ? t.notAvailable : week === "0.000" ? t.homeGaugeWeekFlat : `${week} EUR/L`}</dd></div>
-            </dl>
-            <div className="homeBoardProvenance">
-              <span><b>{data ? dated.label : c.dated}</b>{data ? dated.value : t.notAvailable}</span>
-              <span><b>{c.source}</b>{source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name ?? t.notAvailable} ↗</a> : source.name ?? t.notAvailable}</span>
-            </div>
+            ) : null}
+            <span key={`${model.fuelType}-${theme}`} className="lrPumpLight" style={rectBox(scene.pump, scene)} aria-hidden="true">{pumpCode}</span>
           </div>
         </div>
+        <div className="lrSignSlot" style={rectVars(scene.sign, scene)}>
+          <StationBoard {...props} />
+          {scene.strip ? null : <StationSignals t={t} lang={lang} model={model} pending={loading && !data} />}
+        </div>
+        {scene.strip ? (
+          <div className="lrStripSlot" style={rectVars(scene.strip, scene)}>
+            <StationSignals t={t} lang={lang} model={model} pending={loading && !data} />
+          </div>
+        ) : null}
       </div>
+
+      {layout === "wide" ? null : body}
+      {lab && LivingRoadLab ? (
+        <Suspense fallback={null}>
+          <LivingRoadLab layout={layout} theme={theme} progress={labProgress ?? carProgress} onProgress={setLabProgress} />
+        </Suspense>
+      ) : null}
     </section>
   );
 }
