@@ -730,3 +730,20 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Market story: compact editorial lead + comparison tiles, rather than two unequal columns. */
+.homeStorySection { padding-block: clamp(42px, 5vw, 72px); }
+.homeStorySection > .homeSectionIntro { margin-bottom: 28px; }
+.homeStorySection .homeSectionIntro h2 { font-size: clamp(30px, 4vw, 54px); line-height: 1.04; }
+.homeStoryGrid { grid-template-columns: minmax(0, 1fr); gap: 18px; border: 0; }
+.homeMarketStory, .homeEditorialPanel { padding: 0; border: 1px solid var(--home-line); border-radius: 12px; background: color-mix(in srgb, var(--home-emerald) 3%, transparent); }
+.homeMarketStory { border-inline-start: 3px solid var(--home-emerald); }
+.homeMarketStory > .contentSection, .homeEditorialPanel > .contentSection { padding: clamp(18px, 3vw, 30px); height: auto; }
+.homeExperience .homeMarketStory .contentHeading, .homeExperience .homeEditorialPanel .contentHeading { font-size: clamp(21px, 2.2vw, 28px); margin: 0 0 12px; }
+.homeMarketStory .contentBody { max-width: 90ch; margin: 0; line-height: 1.7; }
+.homeEditorialPanel .contentList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.homeEditorialPanel .contentList li, .homeEditorialPanel .contentList li:last-child { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--home-line); border-radius: 8px; font-size: 12px; line-height: 1.4; color: var(--home-dim); }
+.homeEditorialPanel .contentList strong { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; color: var(--home-cream); font-size: clamp(15px, 1.5vw, 21px); font-weight: 750; }
+.homeEditorialPanel .contentList strong span { color: var(--home-emerald); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 680px) { .homeEditorialPanel .contentList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .homeEditorialPanel .contentList { grid-template-columns: minmax(0, 1fr); } }

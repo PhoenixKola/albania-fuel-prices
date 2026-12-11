@@ -6,6 +6,7 @@ import { validSourceDate } from "./sourceDate";
 import { KOSOVO_FUELO_URL, parseCargopediaEurope, parseKosovoFromFuelo, parseTollsEurope, type CountryPrices } from "./providers/europeTables";
 import { composeLegacy, validateHistory, type EuropeTable, type HistoryEurope, type LatestEurope } from "./streams/legacy";
 import { runAlbaniaDecisions, runKosovoRules } from "./streams/official";
+import { alNoticeHealth } from "./streams/regionalHealth";
 import { runEuWeekly } from "./streams/euWeekly";
 import { healthAlerts, nextStatus, publish, type StreamReport } from "./v2/publish";
 import { OFFICIAL_POLICY, validateCeiling, validateRule, type EuWeeklyFile, type MarginRule, type OfficialCeiling, type OfficialFile, type StatusFile } from "./v2/contracts";
@@ -158,7 +159,7 @@ export async function main(deps: Deps) {
 
     let kosovo: CountryPrices | null = null;
     if (runs("kosovo-reference") && !redistributable("fuelo-kosovo")) {
-      reports.push({ id: "kosovo-reference", status: "unavailable", detail: "Fuelo redistribution is not verified; last accepted observation retained.", sourceDate: null });
+      reports.push({ id: "kosovo-reference", status: "disabled", detail: "Retired: Fuelo redistribution is not verified; regional notices are separate.", sourceDate: null });
     } else if (runs("kosovo-reference")) {
       try {
         kosovo = parseKosovoFromFuelo(await fetchText(KOSOVO_FUELO_URL));
@@ -197,17 +198,15 @@ export async function main(deps: Deps) {
   for (const market of Object.values(nextOfficial.markets)) { market.ceilings.forEach(validateCeiling); market.rules.forEach(validateRule); }
   files["v2/official.json"] = json(nextOfficial);
 
-  const reviewedRegional = readJsonIn<unknown>(path.dirname(deps.reviewedDir), "regional.json");
+  const storedRegional = readJson<{ schema: string; notices: unknown; xkLead: { date: string; url: string; revision?: boolean } | null }>("v2/regional.json");
+  const reviewedRegional = readJsonIn<unknown>(path.dirname(deps.reviewedDir), "regional.json") ?? storedRegional?.notices;
   if (reviewedRegional !== undefined) {
     const today = now.toISOString().slice(0, 10);
     const notices = validateRegional(reviewedRegional, today);
-    const old = readJsonIn<{ xkLead: { date: string; url: string; revision?: boolean } | null }>(dataDir, "v2/regional.json");
-    let xkLead = old?.xkLead ?? null;
+    let xkLead = storedRegional?.xkLead ?? null;
     if (runs("regional-notices")) {
       const al = notices.find(notice => notice.market === "AL");
-      reports.push({ id: "al-notices", status: "quarantined", sourceDate: al?.date ?? null,
-        detail: "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible.",
-        alert: "Albania: verify the Transparency Board decision of 11 December 2026, reported effective at 14:00 in Tirana. The Finance Ministry page returned an access challenge." });
+      reports.push(alNoticeHealth(al, nextOfficial.markets.AL?.ceilings ?? [], reports.find(report => report.id === "al-decisions"), now));
       const xk = notices.find(notice => notice.market === "XK");
       try {
         const results = await Promise.allSettled([
@@ -268,7 +267,7 @@ export async function main(deps: Deps) {
   ]);
   output({
     // Legacy values drive the existing publication-date review issue.
-    status: europeStatus === "SOURCE_DATE_CONFLICT" ? "SOURCE_DATE_CONFLICT" : europeStatus === "UPDATED" ? "UPDATED" : "UNCHANGED",
+    status: reports.find(r => r.id === "europe")?.status === "disabled" ? "RETIRED" : europeStatus === "SOURCE_DATE_CONFLICT" ? "SOURCE_DATE_CONFLICT" : europeStatus === "UPDATED" ? "UPDATED" : "UNCHANGED",
     conflict_count: String(conflict.length),
     conflict_sample: JSON.stringify(conflict.slice(0, 12)),
     health_alerts: alerts.join("\n") || "none",

@@ -232,6 +232,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         <p class="heroTrustRow">Country-level reference values · Individual pump prices vary · Source and date shown with every reading</p>
       </header>
       ${renderToStaticMarkup(createElement(RegionalBrief, { market: "AL", lang: "en", compact: true }))}
+      ${renderToStaticMarkup(createElement(RegionalBrief, { market: "XK", lang: "en", compact: true }))}
       <article class="contentPage">
         ${freshnessNotice()}
         <section class="contentSection" id="price-tool">

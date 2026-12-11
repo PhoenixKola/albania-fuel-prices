@@ -201,7 +201,7 @@ export const en = {
   homeCalculatorSubtitle: "Model a fill-up, reverse a budget, or price an entire trip with the market currently selected above.",
   homeStoryKicker: "LATEST RECORDED MARKET STORY",
   homeStoryTitle: "The numbers, interpreted.",
-  homeStorySubtitle: "A generated daily reading of the market, followed by the extremes and spreads worth knowing.",
+  homeStorySubtitle: "The latest EU weekly reference, with the lowest and highest reported prices and their spreads.",
   homeTransparencyKicker: "OPEN INSTRUMENT PANEL",
   homeTransparencyTitle: "See exactly what sits behind the reading.",
   homeTransparencySubtitle: "Sources, update logic, methodology, and the long-form guide remain one tap away.",

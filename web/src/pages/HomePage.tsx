@@ -345,7 +345,7 @@ export default function HomePage({
         <SectionIntro kicker={t.homeStoryKicker} title={t.homeStoryTitle} text={t.homeStorySubtitle} id="home-story-title" />
         <div className="homeStoryGrid">
           {HOME_SUMMARY_HTML[lang] ? <div className="homeMarketStory" dangerouslySetInnerHTML={{ __html: HOME_SUMMARY_HTML[lang] }} /> : null}
-          <div className="homeEditorialPanel"><EditorialSummary t={t} items={editorialItems} /></div>
+          <div className="homeEditorialPanel"><EditorialSummary t={t} items={editorialItems} title={lang === "sq" ? "Krahasimi i çmimeve në BE" : "EU price comparison"} compact /></div>
         </div>
       </section>
 

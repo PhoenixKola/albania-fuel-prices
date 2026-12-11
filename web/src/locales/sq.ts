@@ -201,7 +201,7 @@ export const sq = {
   homeCalculatorSubtitle: "Llogarit një furnizim, kthe një buxhet në litra ose vlerëso të gjithë udhëtimin me tregun e zgjedhur sipër.",
   homeStoryKicker: "HISTORIA E FUNDIT E REGJISTRUAR E TREGUT",
   homeStoryTitle: "Shifrat, të interpretuara.",
-  homeStorySubtitle: "Një lexim i përditshëm i gjeneruar i tregut, i ndjekur nga ekstremet dhe diferencat që vlejnë të njihen.",
+  homeStorySubtitle: "Referenca më e fundit javore e BE-së, me çmimet minimale, maksimale dhe diferencat e tyre.",
   homeTransparencyKicker: "PANEL I HAPUR INSTRUMENTESH",
   homeTransparencyTitle: "Shiko saktësisht çfarë fshihet pas leximit.",
   homeTransparencySubtitle: "Burimet, logjika e përditësimit, metodologjia dhe udhëzuesi i plotë janë vetëm një prekje larg.",
