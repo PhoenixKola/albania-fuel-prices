@@ -13,8 +13,8 @@ const stamp = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "
 
 export function FranceStationsContent({ interactive, status }: { interactive: boolean; status?: Status | null }) {
   const [radius, setRadius] = useState(10_000);
-  return <main className="editorialExperience contentPage" id="fr-station-tool">
-    <header className="contentHero editorialHero">
+  return <main className="contentPage" id="fr-station-tool">
+    <header className="contentHero contentHeroSimple">
       <p className="contentHeroBadge">France métropolitaine · Prix déclarés en EUR/L</p>
       <h1 className="contentHeroTitle">Prix des carburants en France par station</h1>
       <p className="contentHeroText">{FRANCE_TOOL_DESCRIPTION}</p>

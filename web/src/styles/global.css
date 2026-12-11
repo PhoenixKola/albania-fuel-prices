@@ -4883,3 +4883,15 @@ input {
   --delta-up: #15803d;
   --delta-down: #b91c1c;
 }
+
+.contentHero.contentHeroSimple {
+  display: block;
+  min-height: 0;
+  margin-inline: 0;
+  max-width: none;
+  padding: clamp(28px, 4vw, 48px);
+  border: 1px solid rgba(45, 212, 191, 0.10);
+  border-radius: 24px;
+}
+.contentHeroSimple .contentHeroBadge { display: inline-block; width: auto; }
+.contentHeroSimple .contentHeroTitle { margin-top: 16px; }
