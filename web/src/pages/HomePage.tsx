@@ -9,6 +9,8 @@ import type { Trends } from "../models/trends";
 import { getWeeklyDeltaEur } from "../models/trends";
 import { getEurPrice } from "../utils/fuel";
 import { isEuropeanCountry } from "../utils/regions";
+import { isUnverifiedMarket } from "../models/marketDate";
+import { europeRank, marketAverage, rankableMarkets } from "../models/marketRanking";
 import { STORAGE_ALL_RATE_KEY } from "../config/constants";
 import { useLocalStorageState } from "../hooks/useLocalStorageState";
 
@@ -173,15 +175,10 @@ export default function HomePage({
 
   const heroModel = useMemo<HomeHeroModel>(() => {
     const selectedPrice = getEurPrice(selected, fuelType);
-    const markets = data?.countries
-      .filter((item) => isEuropeanCountry(item.country))
-      .map((item) => ({ country: item.country, price: getEurPrice(item, fuelType) }))
-      .filter((item): item is { country: string; price: number } => typeof item.price === "number" && Number.isFinite(item.price))
-      .sort((a, b) => a.price - b.price) ?? [];
-    const europeanAverage = markets.length ? markets.reduce((sum, item) => sum + item.price, 0) / markets.length : null;
-    const rank = selectedPrice != null && isEuropeanCountry(country)
-      ? markets.filter((item) => item.price < selectedPrice).length + 1
-      : null;
+    const markets = rankableMarkets(data, fuelType);
+    const europeanAverage = marketAverage(markets);
+    const rank = europeRank(markets, selected, fuelType);
+    const comparable = selectedPrice != null && !isUnverifiedMarket(selected);
 
     return {
       selectedPrice,
@@ -190,7 +187,7 @@ export default function HomePage({
       rank,
       marketTotal: markets.length,
       europeanAverage,
-      averageDifference: selectedPrice != null && europeanAverage != null ? selectedPrice - europeanAverage : null,
+      averageDifference: comparable && europeanAverage != null ? selectedPrice - europeanAverage : null,
       weeklyDelta: getWeeklyDeltaEur(trends, country, fuelType),
       updatedAt: data?.fetched_at_utc ?? null,
     };
@@ -220,7 +217,7 @@ export default function HomePage({
 
   const canShowAds = !loading && !error && !!data && data.countries.length > 0;
   const editorialItems = data?.countries
-    ?.filter((item) => isEuropeanCountry(item.country))
+    ?.filter((item) => isEuropeanCountry(item.country) && !isUnverifiedMarket(item))
     .map((item) => ({
       country: item.country,
       petrol: typeof item.gasoline95_eur === "number" ? item.gasoline95_eur : null,

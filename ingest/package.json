@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
     "run": "tsx run.ts",
+    "review": "tsx review.ts",
     "trends": "tsx trends.ts"
   },
   "keywords": [],

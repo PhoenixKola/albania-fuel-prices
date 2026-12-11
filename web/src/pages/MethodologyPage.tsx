@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import type { TDict } from "../locales";
+import { EUROPE_SOURCE } from "../config/europeSource";
 import { ANALYSIS_META } from "../generated/analysisMeta";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import AdsterraBannerAd from "../components/ads/AdsterraBannerAd";
@@ -24,8 +25,8 @@ export default function MethodologyPage({ t }: Props) {
       <section className="contentSection">
         <h2 className="contentHeading">{t.methodologyNamedSourceTitle}</h2>
         <p className="contentBody">
-          {t.methodologyNamedSourceP1}{" "}
-          <a href="https://www.cargopedia.net/europe-fuel-prices" target="_blank" rel="noopener noreferrer" className="inlineLink">cargopedia.net ↗</a>
+          {t.methodologyNamedSourceP1(EUROPE_SOURCE.name)}{" "}
+          {EUROPE_SOURCE.url ? <a href={EUROPE_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inlineLink">{new URL(EUROPE_SOURCE.url).hostname.replace(/^www\./, "")} ↗</a> : null}
         </p>
         <p className="contentBody">{t.methodologyNamedSourceP2}</p>
         <p className="contentBody">{t.methodologyNamedSourceP3}</p>

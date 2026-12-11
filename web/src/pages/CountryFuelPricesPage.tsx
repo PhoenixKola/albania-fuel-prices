@@ -19,11 +19,12 @@ import { ANALYSIS_META } from "../generated/analysisMeta";
 import { compareCountries } from "../models/countryComparison";
 import { getTrendSeries } from "../models/trends";
 import { fuelLabel, getEurPrice } from "../utils/fuel";
-import { isEuropeanCountry } from "../utils/regions";
 import { convertEur, getCurrencyForCountry, hasRate } from "../utils/currency";
 import { formatMoney } from "../utils/money";
-import { marketSource } from "../models/marketDate";
+import { isUnverifiedMarket, marketSource } from "../models/marketDate";
+import { europeRank, marketAverage, rankableMarkets } from "../models/marketRanking";
 import TrendCard from "../components/fuel/TrendCard";
+import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 import { EditorialCallout, EditorialMetrics, EditorialSection, EditorialShell } from "../components/content/EditorialLayout";
 
 type Props = {
@@ -92,13 +93,10 @@ export default function CountryFuelPricesPage({
   const row = data?.countries.find((item) => item.country === countryName) ?? null;
   const hasAnyPrice = !!row && FUELS.some((fuel) => typeof eurPrice(row, fuel) === "number");
   const selectedPrice = eurPrice(row, fuelType);
-  const markets = data?.countries
-    .filter((item) => isEuropeanCountry(item.country))
-    .map((item) => ({ country: item.country, price: eurPrice(item, fuelType) }))
-    .filter((item): item is { country: string; price: number } => typeof item.price === "number" && Number.isFinite(item.price))
-    .sort((a, b) => a.price - b.price) ?? [];
-  const average = markets.length ? markets.reduce((total, item) => total + item.price, 0) / markets.length : null;
-  const rank = selectedPrice == null ? null : markets.filter((item) => item.price < selectedPrice).length + 1;
+  const markets = rankableMarkets(data, fuelType);
+  const average = marketAverage(markets);
+  const rank = europeRank(markets, row, fuelType);
+  const comparable = selectedPrice != null && !isUnverifiedMarket(row);
   const delta30 = selectedPrice != null && getTrendSeries(trends, countryName, fuelType)?.filter(v => v != null).at(-1) === selectedPrice ? thirtyDayDelta(trends, countryName, fuelType) : null;
   const localCurrency = getCurrencyForCountry(countryName);
   const localValue = hasRate(localCurrency, fxRates) ? convertEur(selectedPrice, localCurrency, fxRates) : null;
@@ -169,7 +167,7 @@ export default function CountryFuelPricesPage({
           <div><small>{c.priceNow} · {fuelLabel(t, fuelType)}</small><strong>{userValue}</strong><span>{selectedPrice == null ? copy.unavailable : `${selectedPrice.toFixed(3)} EUR/L`}</span></div>
           <EditorialMetrics items={[
             { label: c.europeRank, value: rank == null ? "—" : `#${rank}/${markets.length}` },
-            { label: c.versusAverage, value: selectedPrice == null || average == null ? "—" : signed(selectedPrice - average, " €") },
+            { label: c.versusAverage, value: !comparable || average == null ? "—" : signed(selectedPrice - average, " €") },
             { label: c.thirtyDay, value: signed(delta30, " €") },
             { label: c.localEstimate, value: localValue == null ? "—" : formatMoney(localValue, localCurrency) },
           ]} />
@@ -195,6 +193,7 @@ export default function CountryFuelPricesPage({
             })}
           </div>
         ) : null}
+        {slug === "albania" || slug === "kosovo" ? <OfficialRegulationCard market={slug === "albania" ? "AL" : "XK"} lang={lang} /> : null}
       </EditorialSection>
 
       <AdsterraNativeAd location="country-after-current-prices" enabled={hasAnyPrice && !loading} />

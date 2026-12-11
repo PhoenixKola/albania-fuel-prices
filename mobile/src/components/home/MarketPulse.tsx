@@ -17,6 +17,7 @@ type Props = {
   europe: { rows: Array<{ country: string; price: number }>; total: number; average: number | null };
   current: number | null;
   rank: number | null;
+  unverified: boolean;
   format: (eur: number | null) => string;
 };
 
@@ -35,7 +36,7 @@ export default function MarketPulse(props: Props) {
   const low = rows[0]?.price ?? null;
   const high = rows[rows.length - 1]?.price ?? null;
   const positionSummary = [
-    props.rank && props.europe.total ? t.ordinalCheapest(props.rank, props.europe.total) : t.outsideEuropeRank,
+    props.rank && props.europe.total ? t.ordinalCheapest(props.rank, props.europe.total) : props.unverified ? t.notRankedUnverified : t.outsideEuropeRank,
     props.europe.average != null ? t.europeAverageIs(props.format(props.europe.average)) : null,
   ]
     .filter(Boolean)

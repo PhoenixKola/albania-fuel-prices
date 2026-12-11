@@ -40,11 +40,23 @@ export type TrendsFile = {
 // 30-day comparison plus seven-day gap tolerance.
 const TREND_POINTS = 38;
 
+/**
+ * Points after the newest provider change. Readings from different providers
+ * use different methodologies and precision, so a trend never spans a break.
+ */
+export function sameSourceRun<T extends { as_of: string; source: string }>(points: T[]): T[] {
+  const sorted = [...points].sort((a, b) => a.as_of.localeCompare(b.as_of));
+  const last = sorted.at(-1)?.source;
+  let start = sorted.length;
+  while (start > 0 && sorted[start - 1].source === last) start--;
+  return sorted.slice(start);
+}
+
 export function buildTrends(history: HistoryEurope): TrendsFile {
   // Legacy rows retain their collection date; independently dated markets use
   // their own publication date and never inherit Europe's date.
   const dated = new Map<string, Map<string, CountryPrices>>();
-  for (const point of [...history.series, ...(history.market_observations ?? [])]) {
+  for (const point of [...sameSourceRun(history.series), ...sameSourceRun(history.market_observations ?? [])]) {
     for (const row of point.countries) {
       if (row.provenance) continue;
       const date = row.source_as_of ?? (row.country === "Kosovo" ? row.last_observed_at : point.as_of);

@@ -41,10 +41,19 @@ export const FUEL_SHORT: Record<FuelKey, string> = {
 
 type HistoryEntry = {
   as_of: string;
+  source?: string;
   countries: { country: string; [k: string]: unknown }[];
 };
 
 export type Point = { date: string; value: number };
+
+export function sameSourceRun(points: HistoryEntry[]): HistoryEntry[] {
+  const sorted = [...points].sort((a, b) => a.as_of.localeCompare(b.as_of));
+  const last = sorted.at(-1)?.source;
+  let start = sorted.length;
+  while (start > 0 && sorted[start - 1].source === last) start--;
+  return sorted.slice(start);
+}
 
 export type FuelStats = {
   fuel: FuelKey;
@@ -99,7 +108,8 @@ export function loadHistory(): HistoryContext {
   let series: HistoryEntry[];
   try {
     const raw = JSON.parse(readFileSync(resolve(DATA_DIR, "history.json"), "utf-8"));
-    series = [...(raw?.series ?? []), ...(raw?.market_observations ?? [])];
+    // Like data/trends.json, analysis never spans a change of provider.
+    series = [...sameSourceRun(raw?.series ?? []), ...sameSourceRun(raw?.market_observations ?? [])];
     if (!Array.isArray(series) || series.length < 30) {
       console.warn("⚠ historyStats: history.json too short for analysis — skipping.");
       return empty;
@@ -241,6 +251,11 @@ function computeStreak(values: number[]): { direction: "up" | "down" | "flat"; d
 export type RankedCountry = { country: string; value: number };
 
 /** Today's ranking for a fuel, cheapest first, over the given countries. */
+/** A market not observed on the latest collection date is history, not a current ranking entry. */
+export function observedOnLatest(ctx: HistoryContext, s: FuelStats): boolean {
+  return s.points.at(-1)?.date === ctx.endDate;
+}
+
 export function rankToday(
   ctx: HistoryContext,
   fuel: FuelKey,
@@ -250,7 +265,7 @@ export function rankToday(
   for (const [name, cs] of ctx.byCountry) {
     if (!include(name)) continue;
     const s = cs.fuels[fuel];
-    if (s) out.push({ country: name, value: s.current });
+    if (s && observedOnLatest(ctx, s)) out.push({ country: name, value: s.current });
   }
   return out.sort((a, b) => a.value - b.value);
 }
@@ -266,7 +281,8 @@ export function biggestMovers(
   const rows: { country: string; changePct: number }[] = [];
   for (const [name, cs] of ctx.byCountry) {
     if (!include(name)) continue;
-    const c = cs.fuels[fuel]?.changePct.d30;
+    const s = cs.fuels[fuel];
+    const c = s && observedOnLatest(ctx, s) ? s.changePct.d30 : null;
     if (typeof c === "number") rows.push({ country: name, changePct: c });
   }
   rows.sort((a, b) => (dir === "up" ? b.changePct - a.changePct : a.changePct - b.changePct));

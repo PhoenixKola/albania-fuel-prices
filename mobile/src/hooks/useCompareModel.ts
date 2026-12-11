@@ -4,7 +4,7 @@ import { useApp } from "../context/AppContext";
 import { getFuelPrice } from "../utils/fuel";
 import { getCurrencyForCountry } from "../utils/currency";
 import { hasRate } from "../utils/money";
-import { isEuropeanCountry } from "../utils/regions";
+import { rankableEurope } from "../utils/ranking";
 import { getFlagForCountry } from "../utils/countryFlag";
 import { getWeeklyDeltaEur } from "./useTrends";
 import { formatAmount, formatSignedAmount } from "./useHomeMarket";
@@ -42,11 +42,7 @@ export function useCompareModel() {
   const hidden = useMemo(() => compareCountries.slice(maxCompare), [compareCountries, maxCompare]);
 
   const europe = useMemo(() => {
-    const rows = (data?.countries ?? [])
-      .filter((c) => isEuropeanCountry(c.country))
-      .map((c) => ({ country: c.country, price: getFuelPrice(c, fuelType) }))
-      .filter((r): r is { country: string; price: number } => typeof r.price === "number" && Number.isFinite(r.price))
-      .sort((a, b) => a.price - b.price);
+    const rows = rankableEurope(data?.countries ?? [], fuelType).sort((a, b) => a.eur - b.eur);
     return { total: rows.length, rank: new Map(rows.map((r, i) => [r.country, i + 1])) };
   }, [data, fuelType]);
 

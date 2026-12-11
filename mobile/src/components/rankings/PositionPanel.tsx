@@ -24,6 +24,7 @@ type Props = {
   average: number | null;
   fmt: (eur: number | null) => string;
   canJump: boolean;
+  unverified: boolean;
   onJump: () => void;
   onAddFavorite: () => void;
 };
@@ -43,6 +44,9 @@ export default function PositionPanel(props: Props) {
 
   if (!props.hasPrice) {
     label = t.notRanked(props.fuelName);
+    body = <Text style={s.moduleBody}>{label}</Text>;
+  } else if (props.unverified) {
+    label = t.notRankedUnverified;
     body = <Text style={s.moduleBody}>{label}</Text>;
   } else if (!props.inScope || !selected) {
     label = props.scope === "favorites" ? t.notInFavorites : t.outsideEuropeRank;

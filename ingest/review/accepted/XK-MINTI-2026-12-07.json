@@ -1,0 +1,35 @@
+{
+  "id": "XK-MINTI-2026-12-07",
+  "market": "XK",
+  "category": "margin-rule",
+  "authority": "Ministria e Industrisë, Ndërmarrësisë, Tregtisë dhe Inovacionit (MINTI), Republika e Kosovës",
+  "source_url": "https://minti.rks-gov.net/news/minti-vendos-cmimet-tavan-per-produktet-e-naftes-ne-mbrojtje-te-konsumatoreve/",
+  "published_at": "2026-12-07T15:18:59+01:00",
+  "effective_from": null,
+  "expires_at": null,
+  "temporary": true,
+  "scope_text": "Temporary price regulation for petroleum products used in transport. Maximum wholesale and retail prices are the average supply (import) price plus a fixed margin; the ministry does not publish the supply price.",
+  "margins": [
+    {
+      "scope": "wholesale",
+      "basis": "average supply price",
+      "amount": "0.02",
+      "currency": "EUR",
+      "unit": "L"
+    },
+    {
+      "scope": "retail",
+      "basis": "average supply price",
+      "amount": "0.12",
+      "currency": "EUR",
+      "unit": "L"
+    }
+  ],
+  "superseded_by": null,
+  "verification": {
+    "method": "reviewed-import",
+    "verified_at_utc": "2026-12-11T10:09:33.936Z",
+    "evidence_url": "https://minti.rks-gov.net/news/minti-vendos-cmimet-tavan-per-produktet-e-naftes-ne-mbrojtje-te-konsumatoreve/",
+    "reviewer": "Karburanti Sot team"
+  }
+}

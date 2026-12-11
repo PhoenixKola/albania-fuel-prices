@@ -29,6 +29,10 @@ import FuelDeck from "../components/home/FuelDeck";
 import HomeActions, { type HomeAction } from "../components/home/HomeActions";
 import SavedMarketsRail from "../components/home/SavedMarketsRail";
 import MarketPulse from "../components/home/MarketPulse";
+import OfficialModule from "../components/home/OfficialModule";
+import { useOfficial } from "../hooks/useOfficial";
+import { marketOfficial, OFFICIAL_MARKETS } from "../utils/official";
+import { isUnverifiedMarket } from "../utils/ranking";
 import PriceAlertSheet from "../components/home/PriceAlertSheet";
 import { homePalette, isCompactHome } from "../components/home/homePalette";
 import StationScene, { SignFrame, stationGeometry } from "../components/home/livingRoad/StationScene";
@@ -143,6 +147,9 @@ export default function HomeTab() {
   const isFavorite = ctx.favorites.includes(ctx.country);
   const alertRule = ctx.priceAlerts.getRule(ctx.country, ctx.fuelType) ?? null;
   const { signal, current } = market;
+  const officialMarket = OFFICIAL_MARKETS[ctx.country] ?? null;
+  const officialFile = useOfficial(officialMarket != null);
+  const officialView = useMemo(() => (officialMarket ? marketOfficial(officialMarket, new Date(), officialFile) : null), [officialMarket, officialFile]);
 
   const diff = useMemo(() => {
     if (signal.diffEur == null) return null;
@@ -334,9 +341,11 @@ export default function HomeTab() {
           europe={market.europe}
           current={current}
           rank={signal.rank}
+          unverified={isUnverifiedMarket(ctx.selected)}
           format={market.fmt}
         />
       </Animated.View>
+      {officialView ? <OfficialModule theme={theme} t={t} view={officialView} /> : null}
       <Animated.View style={[s.sourceNote, {
         opacity: opening.interpolate({ inputRange: [0, 0.91, 1], outputRange: [0, 0, 1], extrapolate: "clamp" }),
       }]}>

@@ -1,0 +1,30 @@
+{
+  "schema": "karburanti.manifest.v1",
+  "files": {
+    "eu-weekly": {
+      "path": "data/v2/eu-weekly.json",
+      "bytes": 3225,
+      "sha256": "3672a53e24a2f12badd90265948efe0411f137f11da7e0d1957c2be7a8aa11f0"
+    },
+    "official": {
+      "path": "data/v2/official.json",
+      "bytes": 8007,
+      "sha256": "858a71afc03ba3113e81082046a68b139476fc4921e8aef223346ee615bcfb98"
+    },
+    "sources": {
+      "path": "data/v2/sources.json",
+      "bytes": 14731,
+      "sha256": "4668a7181401dfc4babb058b89c05a4f8938c5ecf83f1a9be5ad384e4312c8b7"
+    },
+    "status": {
+      "path": "data/v2/status.json",
+      "bytes": 1034,
+      "sha256": "776de78838c5ef7d0a8d559837eb1d7a3a82a41d6aed79a3b84c2f8259ac2282"
+    }
+  },
+  "legacy": [
+    "data/latest.json",
+    "data/history.json",
+    "data/trends.json"
+  ]
+}

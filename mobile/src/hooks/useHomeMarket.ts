@@ -6,6 +6,7 @@ import type { TDict } from "../i18n";
 import { convertEur, getCurrencyForCountry } from "../utils/currency";
 import { getFuelPrice } from "../utils/fuel";
 import { isEuropeanCountry } from "../utils/regions";
+import { isUnverifiedMarket, rankableEurope } from "../utils/ranking";
 import { getTrendSeries, getWeeklyDeltaEur } from "./useTrends";
 
 export const FUEL_ORDER: FuelType[] = ["diesel", "gasoline95", "lpg"];
@@ -76,10 +77,8 @@ export function useHomeMarket() {
   const localRequestedButMissing = ctx.currencyMode === "local" && currency !== "EUR" && !ctx.canLocal;
 
   const europe = useMemo(() => {
-    const rows = (data?.countries ?? [])
-      .filter((c) => isEuropeanCountry(c.country))
-      .map((c) => ({ country: c.country, price: getFuelPrice(c, fuelType) }))
-      .filter((r): r is { country: string; price: number } => typeof r.price === "number" && Number.isFinite(r.price))
+    const rows = rankableEurope(data?.countries ?? [], fuelType)
+      .map((r) => ({ country: r.country, price: r.eur }))
       .sort((a, b) => a.price - b.price);
     const total = rows.length;
     const average = total ? rows.reduce((sum, r) => sum + r.price, 0) / total : null;
@@ -99,9 +98,10 @@ export function useHomeMarket() {
 
   const signal = useMemo(() => {
     const inEurope = isEuropeanCountry(country);
+    const comparable = current != null && !isUnverifiedMarket(selected);
     const rank =
-      current != null && europe.total && inEurope ? europe.rows.filter((r) => r.price < current).length + 1 : null;
-    const diffEur = current != null && europe.average != null ? current - europe.average : null;
+      comparable && europe.total && inEurope ? europe.rows.filter((r) => r.price < current).length + 1 : null;
+    const diffEur = comparable && europe.average != null ? current - europe.average : null;
 
     // Real 7-day change from trend history; falls back to the previous cached
     // fetch when trends are unavailable (same semantics as before the redesign).
@@ -110,7 +110,7 @@ export function useHomeMarket() {
     const deltaEur = weekly ?? (current != null && previous != null ? current - previous : null);
 
     return { rank, diffEur, deltaEur, inEurope };
-  }, [country, current, europe, trends, fuelType, prevSelected]);
+  }, [country, current, europe, trends, fuelType, prevSelected, selected]);
 
   const series = useMemo(() => {
     const raw = getTrendSeries(trends, country, fuelType);

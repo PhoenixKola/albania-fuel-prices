@@ -4,12 +4,12 @@ import type { TDict } from "../../locales";
 import type { Trends } from "../../models/trends";
 import { getTrendSeries, getWeeklyDeltaEur } from "../../models/trends";
 import { FUEL_TYPES } from "../../models/fuel";
-import { getEurPrice, fuelLabel } from "../../utils/fuel";
+import { fuelLabel } from "../../utils/fuel";
 import type { Currency } from "../../models/currency";
 import { formatFuelPrice } from "../../utils/priceDisplay";
 import type { FxRates } from "../../utils/currency";
 import { getIso2ForCountry, getFlagImgUrl } from "../../utils/countryFlag";
-import { isEuropeanCountry } from "../../utils/regions";
+import { excludedMarkets, marketAverage, rankableMarkets, type RankedMarket } from "../../models/marketRanking";
 import Sparkline from "./Sparkline";
 
 type Props = {
@@ -39,18 +39,17 @@ const COLLAPSED_ROWS = 12;
 export default function RankingCard({ t, data, fuelType, setFuelType, currency, fxRates, trends, onOpen, currentCountry }: Props) {
   const [expanded, setExpanded] = useState(false);
 
-  const { europe, global } = useMemo(() => {
-    const all =
-      data?.countries
-        ?.map((c) => ({ country: c.country, eur: getEurPrice(c, fuelType) }))
-        .filter((x): x is { country: string; eur: number } => x.eur != null) ?? [];
-
-    const europe = all.filter((x) => isEuropeanCountry(x.country)).sort((a, b) => a.eur - b.eur);
-    const global = all.filter((x) => !isEuropeanCountry(x.country)).sort((a, b) => a.eur - b.eur);
-    return { europe, global };
+  const { europe, global, excluded, average } = useMemo(() => {
+    const asRow = (m: RankedMarket) => ({ country: m.country, eur: m.price });
+    const europeMarkets = rankableMarkets(data, fuelType);
+    return {
+      europe: europeMarkets.map(asRow),
+      global: rankableMarkets(data, fuelType, "global").map(asRow),
+      excluded: excludedMarkets(data, fuelType),
+      average: marketAverage(europeMarkets),
+    };
   }, [data, fuelType]);
 
-  const average = europe.length ? europe.reduce((sum, x) => sum + x.eur, 0) / europe.length : null;
   const cheapest = europe[0] ?? null;
   const expensive = europe[europe.length - 1] ?? null;
 
@@ -151,6 +150,8 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
             {expanded ? t.rankingsShowLess : t.rankingsShowAll(europe.length)}
           </button>
         ) : null}
+
+        {excluded.length ? <p className="rankingGlobalNote rankingExcludedNote">{t.rankingsExcludedNote(excluded.join(", "))}</p> : null}
 
         {global.length ? (
           <>

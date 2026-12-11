@@ -26,6 +26,10 @@ jobs:
         working-directory: ingest
         run: npm ci
 
+      - name: Test ingest
+        working-directory: ingest
+        run: npm test
+
       - name: Run ingest
         id: ingest
         working-directory: ingest
@@ -64,12 +68,43 @@ jobs:
               await core.summary.addRaw('Issue notification unavailable; review the SOURCE_DATE_CONFLICT summary above.').write();
             }
 
+      - name: Reconcile stream health issue
+        if: always() && steps.ingest.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          HEALTH_ALERTS: ${{ steps.ingest.outputs.health_alerts }}
+        with:
+          script: |
+            const title = 'Fuel data stream health';
+            const { owner, repo } = context.repo;
+            const alerts = (process.env.HEALTH_ALERTS || 'none').trim();
+            try {
+              const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+              const existing = issues.find(item => !item.pull_request && item.title === title);
+              if (alerts === 'none') {
+                if (existing) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body: 'All data streams are healthy again.' });
+                  await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed', state_reason: 'completed' });
+                }
+                return;
+              }
+              const body = [
+                'One or more fuel data streams need attention. Published data that could not be verified was kept at its last accepted state.',
+                '', alerts,
+                '', `Latest [ingest run](${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}). Stream states are in \`data/v2/status.json\`.`,
+              ].join('\n');
+              if (!existing) await github.rest.issues.create({ owner, repo, title, body });
+              else if (existing.body !== body) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            } catch (error) {
+              core.warning(`Could not reconcile stream health issue: ${error.message}`);
+            }
+
       - name: Commit changes (if any)
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/latest.json data/history.json data/trends.json
+          git add data/latest.json data/history.json data/trends.json data/v2/*.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else

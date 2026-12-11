@@ -1,0 +1,217 @@
+{
+  "schema": "karburanti.official.v1",
+  "policy": {
+    "current_window_days": 30,
+    "recheck_max_age_days": 8
+  },
+  "markets": {
+    "AL": {
+      "index_url": "https://www.dogana.gov.al/c/172/njoftime",
+      "checked_on": "2026-12-11",
+      "ceilings": [
+        {
+          "id": "AL-BT-2026-10-10-006",
+          "market": "AL",
+          "category": "official-ceiling",
+          "authority": "Bordi i Transparencës dhe Kufizimit të Përkohshëm të Çmimeve të Nënprodukteve të Naftës dhe të Gazit",
+          "publisher": "Drejtoria e Përgjithshme e Doganave (Albanian Customs Administration)",
+          "decision_number": "6",
+          "decision_date": "2026-10-10",
+          "source_url": "https://www.dogana.gov.al/d/172/0/0/1747/vendim-i-bordit-te-transparences-date-10-tetor-2026",
+          "effective_from": "2026-10-10T12:30:00+02:00",
+          "expires_at": null,
+          "validity_text": "In force until a further notice adopted at the Board's next meeting.",
+          "superseded_by": null,
+          "prices": [
+            {
+              "fuel": "diesel",
+              "raw_label": "Gazoil",
+              "scope": "wholesale",
+              "amount": "199",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "gasoline",
+              "raw_label": "Benzinë",
+              "scope": "wholesale",
+              "amount": "183",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "diesel",
+              "raw_label": "Gazoil",
+              "scope": "retail",
+              "amount": "211",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "gasoline",
+              "raw_label": "Benzinë",
+              "scope": "retail",
+              "amount": "195",
+              "currency": "ALL",
+              "unit": "L"
+            }
+          ],
+          "verification": {
+            "method": "official-page-parser",
+            "verified_at_utc": "2026-12-11T10:09:38.548Z",
+            "evidence_url": "https://www.dogana.gov.al/d/172/0/0/1747/vendim-i-bordit-te-transparences-date-10-tetor-2026"
+          }
+        },
+        {
+          "id": "AL-BT-2026-10-09-005",
+          "market": "AL",
+          "category": "official-ceiling",
+          "authority": "Bordi i Transparencës dhe Kufizimit të Përkohshëm të Çmimeve të Nënprodukteve të Naftës dhe të Gazit",
+          "publisher": "Drejtoria e Përgjithshme e Doganave (Albanian Customs Administration)",
+          "decision_number": "5",
+          "decision_date": "2026-10-09",
+          "source_url": "https://www.dogana.gov.al/d/172/0/0/1744/vendim-i-bordit-te-transparences-date-09-tetor-2026",
+          "effective_from": "2026-10-09T13:00:00+02:00",
+          "expires_at": null,
+          "validity_text": "In force until a further notice adopted at the Board's next meeting.",
+          "superseded_by": "AL-BT-2026-10-10-006",
+          "prices": [
+            {
+              "fuel": "diesel",
+              "raw_label": "Gazoil",
+              "scope": "wholesale",
+              "amount": "201",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "gasoline",
+              "raw_label": "Benzinë",
+              "scope": "wholesale",
+              "amount": "182",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "diesel",
+              "raw_label": "Gazoil",
+              "scope": "retail",
+              "amount": "213",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "gasoline",
+              "raw_label": "Benzinë",
+              "scope": "retail",
+              "amount": "194",
+              "currency": "ALL",
+              "unit": "L"
+            }
+          ],
+          "verification": {
+            "method": "official-page-parser",
+            "verified_at_utc": "2026-12-11T10:09:38.548Z",
+            "evidence_url": "https://www.dogana.gov.al/d/172/0/0/1744/vendim-i-bordit-te-transparences-date-09-tetor-2026"
+          }
+        },
+        {
+          "id": "AL-BT-2026-10-08-004",
+          "market": "AL",
+          "category": "official-ceiling",
+          "authority": "Bordi i Transparencës dhe Kufizimit të Përkohshëm të Çmimeve të Nënprodukteve të Naftës dhe të Gazit",
+          "publisher": "Drejtoria e Përgjithshme e Doganave (Albanian Customs Administration)",
+          "decision_number": "4",
+          "decision_date": "2026-10-08",
+          "source_url": "https://www.dogana.gov.al/d/172/0/0/1741/vendim-i-bordit-te-transparences-date-08-tetor-2026",
+          "effective_from": "2026-10-08T12:00:00+02:00",
+          "expires_at": null,
+          "validity_text": "In force until a further notice adopted at the Board's next meeting.",
+          "superseded_by": "AL-BT-2026-10-09-005",
+          "prices": [
+            {
+              "fuel": "diesel",
+              "raw_label": "Gazoil",
+              "scope": "wholesale",
+              "amount": "205",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "gasoline",
+              "raw_label": "Benzinë",
+              "scope": "wholesale",
+              "amount": "181",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "diesel",
+              "raw_label": "Gazoil",
+              "scope": "retail",
+              "amount": "217",
+              "currency": "ALL",
+              "unit": "L"
+            },
+            {
+              "fuel": "gasoline",
+              "raw_label": "Benzinë",
+              "scope": "retail",
+              "amount": "193",
+              "currency": "ALL",
+              "unit": "L"
+            }
+          ],
+          "verification": {
+            "method": "official-page-parser",
+            "verified_at_utc": "2026-12-11T10:10:02.643Z",
+            "evidence_url": "https://www.dogana.gov.al/d/172/0/0/1741/vendim-i-bordit-te-transparences-date-08-tetor-2026"
+          }
+        }
+      ],
+      "rules": []
+    },
+    "XK": {
+      "index_url": "https://minti.rks-gov.net/sitemap_index.xml",
+      "checked_on": "2026-12-11",
+      "ceilings": [],
+      "rules": [
+        {
+          "id": "XK-MINTI-2026-12-07",
+          "market": "XK",
+          "category": "margin-rule",
+          "authority": "Ministria e Industrisë, Ndërmarrësisë, Tregtisë dhe Inovacionit (MINTI), Republika e Kosovës",
+          "source_url": "https://minti.rks-gov.net/news/minti-vendos-cmimet-tavan-per-produktet-e-naftes-ne-mbrojtje-te-konsumatoreve/",
+          "published_at": "2026-12-07T15:18:59+01:00",
+          "effective_from": null,
+          "expires_at": null,
+          "temporary": true,
+          "scope_text": "Temporary price regulation for petroleum products used in transport. Maximum wholesale and retail prices are the average supply (import) price plus a fixed margin; the ministry does not publish the supply price.",
+          "margins": [
+            {
+              "scope": "wholesale",
+              "basis": "average supply price",
+              "amount": "0.02",
+              "currency": "EUR",
+              "unit": "L"
+            },
+            {
+              "scope": "retail",
+              "basis": "average supply price",
+              "amount": "0.12",
+              "currency": "EUR",
+              "unit": "L"
+            }
+          ],
+          "superseded_by": null,
+          "verification": {
+            "method": "reviewed-import",
+            "verified_at_utc": "2026-12-11T10:09:33.936Z",
+            "evidence_url": "https://minti.rks-gov.net/news/minti-vendos-cmimet-tavan-per-produktet-e-naftes-ne-mbrojtje-te-konsumatoreve/",
+            "reviewer": "Karburanti Sot team"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -108,6 +108,7 @@ export default function RankingsTab() {
 
   const statusNotes = ctx.data ? [
     ctx.data.countries.filter((row) => (row.provenance || (row.source_as_of && row.source_as_of !== ctx.data?.as_of)) && model.rows.some((ranked) => ranked.country === row.country)).map((row) => `${row.country}: ${row.provenance ? t.sourceDateUnverified : t.pricesOf(formatShortDate(row.source_as_of, t))}`).join(", ") || null,
+    model.excluded.length ? t.excludedFromRanking(model.excluded.join(", ")) : null,
     ctx.error ? t.refreshFailed : null,
   ].filter(Boolean).join(" · ") : "";
   const status = ctx.data ? (
@@ -204,6 +205,7 @@ export default function RankingsTab() {
       selected={model.selected}
       hasPrice={model.selectedHasPrice}
       inScope={model.selectedInScope}
+      unverified={model.selectedUnverified}
       rows={model.rows}
       total={model.total}
       average={model.average}

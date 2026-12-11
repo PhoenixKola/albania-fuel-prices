@@ -40,6 +40,7 @@ export const sq = {
   mostExpensive: "Më të shtrenjtat",
   fuelType: "Karburanti",
   rankingsYou: "Ju",
+  rankingsExcludedNote: (markets: string) => `Jashtë renditjes: ${markets}. Vlera e fundit nuk u konfirmua si aktuale, prandaj nuk krahasohet me leximet e kësaj jave.`,
   rankingsTableNote:
     "Të gjitha shtetet europiane në bazën e të dhënave, të renditura nga më e lira te më e shtrenjta. Vlerat duhen lexuar si udhëzim tregu publik, jo si çmim i saktë për çdo pikë karburanti.",
   rankingsEuropeAverage: "Mesatarja e Europës",
@@ -470,12 +471,12 @@ export const sq = {
   methodologySourcesP2:
     "Burimet specifike mund të ndryshojnë me kohën ndërsa ofruesit përditësojnë formatet. Qëllimi është të ruhet një feed transparent, i përditësuar dhe i krahasueshëm.",
   methodologyNamedSourceTitle: "Burimi i emërtuar evropian",
-  methodologyNamedSourceP1:
-    "Pjesa më e madhe e leximeve evropiane në këtë faqe vijnë nga tabela e çmimeve të karburantit në Evropë e Cargopedia, një agregator i palës së tretë për çmime orientuese kombëtare. Cargopedia nuk është rregullator apo autoritet i karburanteve dhe nuk publikon shifër për çdo treg. Faqja e burimit:",
+  methodologyNamedSourceP1: (source: string) =>
+    `Pjesa më e madhe e leximeve evropiane në këtë faqe vijnë nga tabela e çmimeve të karburantit në Evropë e ${source}, një agregator i palës së tretë për çmime orientuese kombëtare. Ai nuk është rregullator apo autoritet i karburanteve dhe nuk publikon shifër për çdo treg. Kur ndërrojmë burimin, linjat e trendit nisin nga leximi i parë i burimit të ri, pa bashkuar dy metoda. Faqja e burimit:`,
   methodologyNamedSourceP2:
-    "Këto janë vlera orientuese kombëtare. Nuk janë kufij maksimalë zyrtarë, si tavanet e Bordit të Transparencës në Shqipëri, të cilat kjo faqe nuk i publikon, dhe nuk janë çmime në një pompë të caktuar. Koha kur sistemi ynë mori skedarin nuk është data e publikimit të shifrës, ndaj çdo faqe tregon datën e burimit që mund të verifikohet.",
+    "Këto janë vlera orientuese kombëtare. Nuk janë kufij maksimalë zyrtarë, si tavanet e Bordit të Transparencës në Shqipëri, të cilat i shfaqim veçmas me datën e vendimit dhe burimin, pa i përzier me këto vlera, dhe nuk janë çmime në një pompë të caktuar. Koha kur sistemi ynë mori skedarin nuk është data e publikimit të shifrës, ndaj çdo faqe tregon datën e burimit që mund të verifikohet.",
   methodologyNamedSourceP3:
-    "Një treg që feed-i nuk e mbulon, ose data e të cilit nuk verifikohet, nuk merr datën e Cargopedia. Shfaqet me datën e vet të vëzhgimit ose të shënuar si i paverifikuar, dhe vlera e mbledhur më parë mbetet e dukshme si rezervë. Kosova është një shembull i tregut që mund të shfaqet kështu.",
+    "Një treg që feed-i nuk e mbulon, ose data e të cilit nuk verifikohet, nuk merr datën e feed-it. Shfaqet me datën e vet të vëzhgimit ose të shënuar si i paverifikuar, dhe vlera e mbledhur më parë mbetet e dukshme si rezervë. Kosova është një shembull i tregut që mund të shfaqet kështu.",
 
   methodologyProcessTitle: "Përpunimi i të dhënave",
   methodologyProcessP1:

@@ -44,6 +44,7 @@ export type TDict = {
   mostExpensive: string;
   fuelType: string;
   rankingsYou: string;
+  rankingsExcludedNote: (markets: string) => string;
   rankingsTableNote: string;
   rankingsEuropeAverage: string;
   rankingsCountryCol: string;
@@ -404,7 +405,7 @@ export type TDict = {
   methodologySourcesP1: string;
   methodologySourcesP2: string;
   methodologyNamedSourceTitle: string;
-  methodologyNamedSourceP1: string;
+  methodologyNamedSourceP1: (source: string) => string;
   methodologyNamedSourceP2: string;
   methodologyNamedSourceP3: string;
   methodologyProcessTitle: string;

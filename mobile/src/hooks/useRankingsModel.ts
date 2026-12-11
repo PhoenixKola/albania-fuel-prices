@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 
 import { useApp } from "../context/AppContext";
+import { excludedFromRanking, isUnverifiedMarket, rankableEurope } from "../utils/ranking";
 import { getFuelPrice } from "../utils/fuel";
 import { isEuropeanCountry } from "../utils/regions";
 import { getFlagForCountry } from "../utils/countryFlag";
@@ -41,10 +42,7 @@ export function useRankingsModel(scope: RankScope, order: RankOrder) {
   const fmtSigned = useCallback((eur: number) => formatSignedAmount(eur, effectiveCurrencyMode, currency, fxRates), [effectiveCurrencyMode, currency, fxRates]);
 
   const europe = useMemo(() => {
-    const rows = (data?.countries ?? [])
-      .filter((c) => isEuropeanCountry(c.country))
-      .map((c) => ({ country: c.country, eur: getFuelPrice(c, fuelType) }))
-      .filter((r): r is { country: string; eur: number } => typeof r.eur === "number" && Number.isFinite(r.eur))
+    const rows = rankableEurope(data?.countries ?? [], fuelType)
       .map((r) => ({ ...r, flag: getFlagForCountry(r.country), weekEur: getWeeklyDeltaEur(trends, r.country, fuelType) }));
     return rankRows(rows);
   }, [data, fuelType, trends]);
@@ -86,6 +84,8 @@ export function useRankingsModel(scope: RankScope, order: RankOrder) {
     selectedIndex,
     selectedHasPrice: typeof selectedPrice === "number" && Number.isFinite(selectedPrice),
     selectedInScope: scope === "europe" ? isEuropeanCountry(country) : favoriteSet.has(country),
+    selectedUnverified: isUnverifiedMarket(selectedData),
+    excluded: excludedFromRanking(data?.countries ?? [], fuelType),
     favoriteSet,
     fmt,
     fmtSigned,

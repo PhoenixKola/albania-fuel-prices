@@ -1,6 +1,6 @@
 import { validSourceDate } from "./sourceDate";
 
-export type PriceRow = { country: string; gasoline95_eur: number | null; diesel_eur: number | null; lpg_eur: number | null };
+export type PriceRow = { country: string; gasoline95_eur: number | null; diesel_eur: number | null; lpg_eur: number | null; provenance?: string };
 export const FUELS = ["gasoline95_eur", "diesel_eur", "lpg_eur"] as const;
 export type PriceChange = { country: string; fuel: string; previous: number | null | "missing"; incoming: number | null | "missing" };
 
@@ -22,8 +22,10 @@ export function canonicalEurope(rows: PriceRow[]) {
     if (!row || typeof row.country !== "string") throw new Error("Malformed country row");
     const key = countryKey(row.country);
     if (!key || table.has(key)) throw new Error(`Invalid or duplicate country: ${row.country}`);
+    // Kosovo and carried-forward historical rows are not part of the provider's own table.
+    if (key === "kosovo" || row.provenance) continue;
     const values = FUELS.map((fuel) => milliEuro(row[fuel]));
-    if (key !== "kosovo") table.set(key, { country: row.country.replace(/\s+/g, " ").trim(), values });
+    table.set(key, { country: row.country.replace(/\s+/g, " ").trim(), values });
   }
   if (table.size < 20 || !table.has("albania")) throw new Error("Source table lacks sufficient valid European prices");
   if ([...table.values()].filter((row) => row.values[0] !== null || row.values[1] !== null).length < 20 ||
@@ -64,16 +66,52 @@ export function hasNewerKosovoReading(
   return !!nextDate && validSourceDate(nextDate, now) && nextDate > (previous?.source_as_of ?? previous?.last_observed_at ?? "0000-00-00");
 }
 
-/** Each provider must pass the same gates before it can win selection. */
-export async function selectSource<T extends { as_of: string; countries: PriceRow[] }>(candidates: Array<{ name: string; load: () => Promise<T> }>, previous?: { as_of: string; countries: PriceRow[] }) {
+type Table = { source: string; as_of: string; countries: PriceRow[] };
+
+export type EuropeSelection<T extends Table> =
+  | { status: "UPDATED"; table: T; sourceBreak: boolean; notes: string[] }
+  | { status: "SOURCE_DATE_CONFLICT"; table: T; changes: PriceChange[]; notes: string[] }
+  | { status: "UNCHANGED"; notes: string[] }
+  | { status: "UNAVAILABLE"; notes: string[] };
+
+/**
+ * Picks the first provider that passes every gate. It never throws: an
+ * unusable Europe table is a stream status, not a reason to stop unrelated
+ * streams. The same-date conflict guard applies within one provider only;
+ * a different provider must publish a strictly newer date to replace the
+ * accepted table, and that change is reported as a source break.
+ */
+export async function selectEurope<T extends Table>(
+  candidates: Array<{ name: string; load: () => Promise<T> }>,
+  previous: Table | undefined,
+  now = new Date(),
+): Promise<EuropeSelection<T>> {
+  const notes: string[] = [];
+  let sawUnchanged = false;
   for (const candidate of candidates) {
     try {
-      const result = await candidate.load();
-      if (!validSourceDate(result.as_of)) throw new Error("Invalid publication date");
-      canonicalEurope(result.countries);
-      if (previous) classifyEurope(previous, result);
-      return result;
-    } catch (error) { console.warn(`${candidate.name} unavailable or invalid: ${error instanceof Error ? error.message : String(error)}`); }
+      const table = await candidate.load();
+      if (!validSourceDate(table.as_of, now)) throw new Error("Invalid publication date");
+      canonicalEurope(table.countries);
+      if (!previous) return { status: "UPDATED", table, sourceBreak: false, notes };
+      if (table.source === previous.source) {
+        const decision = classifyEurope(previous, table, now);
+        if (decision.status === "UPDATED") return { status: "UPDATED", table, sourceBreak: false, notes };
+        if (decision.status === "SOURCE_DATE_CONFLICT") return { status: "SOURCE_DATE_CONFLICT", table, changes: decision.changes, notes };
+        // The accepted provider is healthy and current: never flip to a backup.
+        notes.push(`${candidate.name}: publication ${table.as_of} unchanged`);
+        return { status: "UNCHANGED", notes };
+      }
+      if (table.as_of <= previous.as_of) {
+        sawUnchanged = true;
+        notes.push(`${candidate.name}: publication ${table.as_of} is not newer than accepted ${previous.source} ${previous.as_of}`);
+        continue;
+      }
+      if (canonicalEurope(table.countries).size < canonicalEurope(previous.countries).size - 2) throw new Error("Source table lost too many countries; manual review required");
+      return { status: "UPDATED", table, sourceBreak: true, notes };
+    } catch (error) {
+      notes.push(`${candidate.name} unavailable or invalid: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
-  throw new Error("All sources failed validation");
+  return { status: sawUnchanged ? "UNCHANGED" : "UNAVAILABLE", notes };
 }

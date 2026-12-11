@@ -20,6 +20,8 @@ import { execFileSync } from "node:child_process";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
+import OfficialRegulationCard from "../src/components/fuel/OfficialRegulationCard";
+import { EUROPE_SOURCE } from "../src/config/europeSource";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_UPDATED, albaniaAlternates, sqAlbaniaSchema } from "../src/config/localizedAlbania";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -509,7 +511,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">${escapeHtml(i18n.en.methodologyNamedSourceTitle)}</h2>
-          <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP1)} <a href="https://www.cargopedia.net/europe-fuel-prices" target="_blank" rel="noopener noreferrer" class="inlineLink">cargopedia.net ↗</a></p>
+          <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP1(EUROPE_SOURCE.name))}${EUROPE_SOURCE.url ? ` <a href="${escapeHtml(EUROPE_SOURCE.url)}" target="_blank" rel="noopener noreferrer" class="inlineLink">${escapeHtml(new URL(EUROPE_SOURCE.url).hostname.replace(/^www\./, ""))} ↗</a>` : ""}</p>
           <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP2)}</p>
           <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP3)}</p>
         </section>
@@ -748,7 +750,7 @@ function buildCountryRoutes(ctx: PriceContext): RouteEntry[] {
           ${c.slug === "albania" ? `<p class="contentBody"><a href="${SQ_ALBANIA_PATH}" lang="sq" hreflang="sq">Në shqip: çmimet e karburanteve në Shqipëri →</a></p>` : ""}
         </header>
         ${freshnessNotice()}
-        <section id="country-prices">${renderCountryPriceSection(ctx, c)}</section>
+        <section id="country-prices">${renderCountryPriceSection(ctx, c)}${c.slug === "albania" || c.slug === "kosovo" ? renderToStaticMarkup(createElement(OfficialRegulationCard, { market: c.slug === "albania" ? "AL" : "XK", lang: "en" })) : ""}</section>
         ${c.dataCountryName === "Albania" ? renderAlbaniaDecisionSupport(ctx) : ""}
         <section id="country-history">${getCountryAnalysis(c.slug)}</section>
         <section class="contentSection editorialSection" id="country-market">

@@ -378,6 +378,26 @@ export type TDict = {
   marketSet: (country: string) => string;
   addedToCompare: (country: string) => string;
   favoritesRankNote: string;
+  notRankedUnverified: string;
+  officialCeilingTitle: string;
+  officialRuleTitle: string;
+  officialInForce: (checked: string) => string;
+  officialUnconfirmed: (kind: "ceiling" | "rule") => string;
+  officialExpired: string;
+  officialDiesel: string;
+  officialPetrol: string;
+  officialAll: (n: number) => string;
+  officialEurPerLitre: (amount: string) => string;
+  officialMeaning: string;
+  officialDecision: (nr: string, date: string, from: string) => string;
+  officialHistoricalNote: string;
+  officialFill: (parts: string) => string;
+  officialCeilingSource: string;
+  officialRule: (date: string, retail: string, wholesale: string | null) => string;
+  officialRuleMeaning: string;
+  officialTemporary: string;
+  officialRuleSource: string;
+  excludedFromRanking: (markets: string) => string;
   // System messages
   alertSavedTitle: string;
   alertSavedBody: (fuel: string, country: string, direction: "below" | "above", amount: string) => string;
@@ -771,6 +791,26 @@ export const i18n: Record<Lang, TDict> = {
     marketSet: (country: string) => `${country} is now your market`,
     addedToCompare: (country: string) => `${country} added to compare`,
     favoritesRankNote: "Ranked only among your favorites, not all of Europe.",
+    officialCeilingTitle: "Official price ceiling",
+    officialRuleTitle: "Official margin rule",
+    officialInForce: (checked: string) => `In force · checked ${checked}`,
+    officialUnconfirmed: (kind: "ceiling" | "rule") => kind === "rule" ? "Last published rule · validity not confirmed" : "Last published decision · validity not confirmed",
+    officialExpired: "Expired",
+    officialDiesel: "Diesel",
+    officialPetrol: "Petrol",
+    officialAll: (n: number) => `${n.toLocaleString("en-US")} ALL`,
+    officialEurPerLitre: (amount: string) => `€${Number(amount).toFixed(2)}/L`,
+    officialMeaning: "Maximum allowed retail price, not a guaranteed station price.",
+    officialDecision: (nr: string, date: string, from: string) => `Transparency Board decision no. ${nr} of ${date}, effective ${from}.`,
+    officialHistoricalNote: "We found no newer decision but could not confirm this one is still in force, so it is shown as a dated record.",
+    officialFill: (parts: string) => `A 50 L fill at the ceiling costs at most ${parts}.`,
+    officialCeilingSource: "Albanian Customs notice",
+    officialRule: (date: string, retail: string, wholesale: string | null) => `Since ${date}, MINTI limits margins on transport fuels: retail prices may be at most ${retail} above the average supply price${wholesale ? `, wholesale at most ${wholesale}` : ""}.`,
+    officialRuleMeaning: "That supply price is not published, so this rule is not a pump price and we do not turn it into one.",
+    officialTemporary: "Announced as a temporary measure.",
+    officialRuleSource: "MINTI announcement",
+    notRankedUnverified: "Not ranked: the latest value could not be confirmed as current, so it is not compared with this week's readings.",
+    excludedFromRanking: (markets: string) => `Not ranked: ${markets} (latest value not confirmed as current)`,
     alertSavedTitle: "Price alert saved",
     alertSavedBody: (fuel: string, country: string, direction: "below" | "above", amount: string) =>
       `${fuel} in ${country}: we’ll notify you when it is ${direction === "below" ? "at or below" : "at or above"} ${amount}/L.`,
@@ -1160,6 +1200,26 @@ export const i18n: Record<Lang, TDict> = {
     marketSet: (country: string) => `${country} është tani tregu yt`,
     addedToCompare: (country: string) => `${country} u shtua te krahasimi`,
     favoritesRankNote: "Renditur vetëm mes të preferuarave, jo në gjithë Europën.",
+    officialCeilingTitle: "Çmimi tavan zyrtar",
+    officialRuleTitle: "Rregulli zyrtar i marzhit",
+    officialInForce: (checked: string) => `Në fuqi · kontrolluar më ${checked}`,
+    officialUnconfirmed: (kind: "ceiling" | "rule") => kind === "rule" ? "Rregulli i fundit i publikuar · vlefshmëria e pakonfirmuar" : "Vendimi i fundit i publikuar · vlefshmëria e pakonfirmuar",
+    officialExpired: "I skaduar",
+    officialDiesel: "Nafta",
+    officialPetrol: "Benzina",
+    officialAll: (n: number) => `${n.toLocaleString("en-US").replace(/,/g, "\u00a0")} lekë`,
+    officialEurPerLitre: (amount: string) => `${Number(amount).toFixed(2).replace(".", ",")} €/L`,
+    officialMeaning: "Çmimi maksimal i lejuar me pakicë, jo çmim i garantuar në stacion.",
+    officialDecision: (nr: string, date: string, from: string) => `Vendimi nr. ${nr} i Bordit të Transparencës, datë ${date}, në fuqi nga ${from}.`,
+    officialHistoricalNote: "Nuk gjetëm vendim më të ri, por nuk mund të konfirmojmë që ky është ende në fuqi, prandaj paraqitet si regjistrim i datuar.",
+    officialFill: (parts: string) => `Një furnizim prej 50 L me çmimin tavan kushton jo më shumë se ${parts}.`,
+    officialCeilingSource: "Njoftimi i Doganave",
+    officialRule: (date: string, retail: string, wholesale: string | null) => `Që nga ${date}, MINTI kufizon marzhin për karburantet e transportit: çmimi me pakicë mund të jetë deri në ${retail} mbi çmimin mesatar të furnizimit${wholesale ? `, me shumicë deri në ${wholesale}` : ""}.`,
+    officialRuleMeaning: "Ky çmim furnizimi nuk publikohet, prandaj rregulli nuk është çmim në pompë dhe nuk e kthejmë në një të tillë.",
+    officialTemporary: "Shpallur si masë e përkohshme.",
+    officialRuleSource: "Njoftimi i MINTI",
+    notRankedUnverified: "Jashtë renditjes: vlera e fundit nuk u konfirmua si aktuale, prandaj nuk krahasohet me leximet e kësaj jave.",
+    excludedFromRanking: (markets: string) => `Jashtë renditjes: ${markets} (vlera e fundit nuk u konfirmua si aktuale)`,
     alertSavedTitle: "Alarmi i çmimit u ruajt",
     alertSavedBody: (fuel: string, country: string, direction: "below" | "above", amount: string) =>
       `${fuel} në ${country}: do të njoftohesh kur çmimi të jetë ${direction === "below" ? "në ose nën" : "në ose mbi"} ${amount}/L.`,

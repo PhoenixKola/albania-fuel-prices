@@ -40,6 +40,7 @@ export const en = {
   mostExpensive: "Most expensive",
   fuelType: "Fuel type",
   rankingsYou: "You",
+  rankingsExcludedNote: (markets: string) => `Not ranked: ${markets}. The latest value could not be confirmed as current, so it is not compared with this week's readings.`,
   rankingsTableNote:
     "All European countries in the dataset, sorted from cheapest to most expensive. Treat values as public market guidance rather than an exact price for every local station.",
   rankingsEuropeAverage: "Europe average",
@@ -473,12 +474,12 @@ export const en = {
     "The specific sources used can change over time as providers update their reporting formats or APIs. When a source changes, the site's data pipeline is updated to match. The goal is to keep a transparent, timely, and comparable public feed for each covered country.",
 
   methodologyNamedSourceTitle: "Named European source",
-  methodologyNamedSourceP1:
-    "Most of the European readings on this site come from Cargopedia's Europe fuel prices table, a third-party aggregator of national reference prices. Cargopedia is not a regulator or fuel authority, and it does not publish a figure for every market. Source page:",
+  methodologyNamedSourceP1: (source: string) =>
+    `Most of the European readings on this site come from the ${source} Europe fuel prices table, a third-party aggregator of national reference prices. It is not a regulator or fuel authority, and it does not publish a figure for every market. When we change provider, trend lines restart from the new provider's first reading rather than joining two methods. Source page:`,
   methodologyNamedSourceP2:
-    "These are national reference values. They are not official regulatory maximums, such as ceilings set by Albania's Transparency Board, which this site does not publish, and they are not prices at an individual pump. The time our job fetched the feed is also not the date a figure was published, so each page shows the source date it can verify.",
+    "These are national reference values. They are not official regulatory maximums, such as ceilings set by Albania's Transparency Board, which we show separately with their decision date and source and never mix into these values, and they are not prices at an individual pump. The time our job fetched the feed is also not the date a figure was published, so each page shows the source date it can verify.",
   methodologyNamedSourceP3:
-    "A market that the feed does not cover, or whose date cannot be verified, is not given Cargopedia's date. It is shown with its own observation date, or marked unverified, and its previously collected value stays visible as a fallback. Kosovo is an example of a market that can appear this way.",
+    "A market that the feed does not cover, or whose date cannot be verified, is not given the feed's date. It is shown with its own observation date, or marked unverified, and its previously collected value stays visible as a fallback. Kosovo is an example of a market that can appear this way.",
 
   methodologyProcessTitle: "Data processing",
   methodologyProcessP1:

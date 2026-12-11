@@ -1,5 +1,6 @@
 import type { LatestEurope } from "../models/fuel";
 import { albaniaSqModel, EN_ALBANIA_PATH, sqDate } from "../config/localizedAlbania";
+import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 
 /** Shared verbatim by React and the static HTML build; no English analysis fragments. */
 export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null; fx?: { rate: number; date: string } | null }) {
@@ -25,6 +26,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
         </article>)}
       </div>
       <p className="sqFuelMuted">{m.fx ? `Kurs orientues i datës ${sqDate(m.fx.date)}: 1 EUR = ${m.number(m.fx.rate, 4)} ALL. Burimi i kursit: ` : "Pa një kurs të vlefshëm dhe të datuar, paraqesim vetëm EUR. "}{m.fx ? <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noopener noreferrer">Exchange API</a> : null} {m.fx ? "Shuma në lekë është përllogaritje, jo çmim i vëzhguar në pompë; kursi dhe tarifat e bankës mund të ndryshojnë." : "Nuk përdorim një kurs të hamendësuar."}</p>
+      <OfficialRegulationCard market="AL" lang="sq" />
     </section>
 
     <section className="sqFuelSection" aria-labelledby="sq-meaning">
@@ -32,7 +34,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
       <dl className="sqFuelDefinitions">
         <div><dt>Referencë kombëtare</dt><dd>Vlerë orientuese për vendin, nga burimi dhe data e shënuar. Nuk është mesatare zyrtare e verifikuar nga ne dhe nuk garanton çmimin e një stacioni.</dd></div>
         <div><dt>Konvertim në lekë</dt><dd>Llogaritje EUR/L × kursi ALL për EUR, vetëm kur kursi ka vlerë dhe datë të vlefshme. Nuk është ofertë shitjeje.</dd></div>
-        <div><dt>Çmim tavan</dt><dd>Kufi maksimal i përcaktuar në një vendim zyrtar, me datë dhe kohë hyrjeje në fuqi. Është e dhënë tjetër nga referenca jonë. Këtu nuk shfaqim një shifër tavani me vlefshmëri të pakonfirmuar.</dd></div>
+        <div><dt>Çmim tavan</dt><dd>Kufi maksimal i përcaktuar në një vendim zyrtar, me datë dhe kohë hyrjeje në fuqi. Është e dhënë tjetër nga referenca jonë dhe nuk hyn në krahasime apo renditje. Kur nuk mund ta konfirmojmë që vendimi është ende në fuqi, e shfaqim vetëm si regjistrim i datuar.</dd></div>
         <div><dt>Çmim në pompë</dt><dd>Çmimi që afishon pika ku furnizoheni. Verifikojeni aty para blerjes; harta jonë nuk ofron çmime të verifikuara për çdo pompë.</dd></div>
       </dl>
       <p>Lexoni <a href="/methodology">metodologjinë dhe kufijtë e të dhënave</a>. Koha e shkarkimit të skedarit nuk është data e publikimit të çmimit.</p>
