@@ -28,6 +28,7 @@ import { isUnverifiedMarket, marketSource } from "../models/marketDate";
 import { europeRank, marketAverage, rankableMarkets } from "../models/marketRanking";
 import TrendCard from "../components/fuel/TrendCard";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
+import RegionalBrief from "../components/fuel/RegionalBrief";
 import { EditorialCallout, EditorialMetrics, EditorialSection, EditorialShell } from "../components/content/EditorialLayout";
 
 type Props = {
@@ -165,7 +166,7 @@ export default function CountryFuelPricesPage({
       updated={c.dataUpdated(updated)}
       sections={sections}
       contentsLabel={copy.contents}
-      heroAside={
+      heroAside={slug === "albania" || slug === "kosovo" ? <RegionalBrief market={slug === "albania" ? "AL" : "XK"} lang={lang} /> :
         <div className="countryHeroInstrument">
           <span className="countryHeroFlag" aria-hidden="true">{FLAGS[countryName] ?? "◉"}</span>
           <div><small>{c.priceNow} · {fuelLabel(t, fuelType)}</small><strong>{userValue}</strong><span>{selectedPrice == null ? copy.unavailable : `${selectedPrice.toFixed(3)} EUR/L`}</span></div>
@@ -180,6 +181,7 @@ export default function CountryFuelPricesPage({
       actions={<><Link className="editorialAction editorialActionPrimary" to="/" onClick={() => setCountry(countryName)}>{c.openDashboard(editorial.label)}</Link><Link className="editorialAction" to="/compare">{c.compareCta}</Link></>}
     >
       {slug === "albania" ? <p className="contentBody"><Link to={SQ_ALBANIA_PATH} lang="sq" hrefLang="sq">Në shqip: çmimet e karburanteve në Shqipëri →</Link></p> : null}
+      {slug === "france" && <p className="contentBody"><Link to="/fr/prix-carburants" lang="fr">Prix des carburants par station en France →</Link></p>}
       {sourceStale ? <p className="editorialStaleNotice" role="status">{lang === "sq" ? `Leximi burimor është i datës ${updated}; kontrollo çmimet në pompë para udhëtimit.` : `The source reading is dated ${updated}; check pump prices before travelling.`}</p> : null}
 
       <EditorialSection id="country-prices" index="01" title={c.currentPrices(editorial.label)} intro={c.currentIntro} tone="accent">

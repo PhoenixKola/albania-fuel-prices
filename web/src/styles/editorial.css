@@ -1123,6 +1123,13 @@
 }
 .regionalFuel h2 { margin: 0; }
 .regionalFuel p { line-height: 1.55; }
+.regionalNotice { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.regionalNotice h2 { margin: 0 0 .75rem; font-size: clamp(1.05rem, 2.4vw, 1.5rem); }
+.regionalNoticePrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .65rem; margin: .65rem 0; }
+.regionalNoticePrices > div { border-inline-start: 2px solid var(--ed-accent, currentColor); padding-inline-start: .6rem; }
+.regionalNoticePrices dd { margin: .25rem 0 0; }
+.regionalNoticePrices strong, .regionalNoticePrices small { display: block; }
+.regionalNotice a { text-decoration: underline; text-underline-offset: .15em; }
 .regionalFuelTable { overflow-x: auto; }
 .regionalFuelTable table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .regionalFuelTable th, .regionalFuelTable td { padding: .6rem; border-block-end: 1px solid var(--ed-line); text-align: start; }

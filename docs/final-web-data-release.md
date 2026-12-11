@@ -1,0 +1,7 @@
+# Regional fuel notices and France station prices
+
+The web uses the European Commission Weekly Oil Bulletin for EU national references. Regional announcements are separate from that dataset and from station retail prices. The Android legacy JSON feed stays frozen pending a release that can migrate to an authorized, versioned source.
+
+`data/v2/regional.json` publishes dated, reviewed observations with native currency, fuel definition, evidence tier and source IDs. `ingest/review/regional.json` holds the reviewed input. To validate a proposed update, run `npm --prefix ingest run review -- regional-check review/regional.json`. After checking the full evidence, run `npm --prefix ingest run run -- --streams=regional-notices`. The official Kosovo publication is discovered automatically. Image values still require human review, and an edited image is flagged for another review. Albania reports require corroboration while primary material remains inaccessible. The ingest does not assign a legal effective date from a reporting or fetch date.
+
+`/fr/prix-carburants` uses the existing France snapshot and station tiles. The page remains indexable during an outage so its methodology and official finder are still useful. Degraded results lose savings eligibility and snapshots older than 72 hours cannot serve numerical recommendations. The Cloudflare Pages deployment refreshes the France snapshot every six hours, with the same kill switch and artifact recovery as the Stations page.

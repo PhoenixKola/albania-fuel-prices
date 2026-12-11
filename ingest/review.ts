@@ -13,6 +13,7 @@
  * data/v2/official.json by the next `npm run run`.
  */
 import fs from "fs";
+import { validateRegional } from "./v2/regional";
 import path from "path";
 import { fileURLToPath } from "url";
 import { regulationStatus, validateCeiling, validateRule, type MarginRule, type OfficialCeiling } from "./v2/contracts";
@@ -76,6 +77,11 @@ export function acceptRecord(file: string, reviewer: string, now = new Date(), d
 function main() {
   const [command, target] = process.argv.slice(2);
   const now = new Date();
+  if (command === "regional-check" && target) {
+    const rows = validateRegional(JSON.parse(fs.readFileSync(target, "utf8")), now.toISOString().slice(0, 10));
+    for (const row of rows) console.log(`${row.market} · ${row.date} · ${row.tier} · ${row.currency}/L · ${row.sources.map(source => source.url).join(" ")}`);
+    return console.log("Valid regional evidence format. Nothing written; content still requires source review.");
+  }
   if (command === "template" && target && TEMPLATES[target]) return console.log(JSON.stringify(TEMPLATES[target], null, 2));
   if (command === "check" && target) {
     const record = validate(JSON.parse(fs.readFileSync(target, "utf8")), "dry-run", now);

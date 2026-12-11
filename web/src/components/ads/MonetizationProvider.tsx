@@ -32,15 +32,28 @@ const privacyCopy = {
     close: "Mbyll zgjedhjet e privatësisë",
     footer: "Privatësia & cookies",
   },
+  fr: {
+    title: "Choix de confidentialité",
+    body: "Karburanti Sot utilise un stockage essentiel pour vos préférences. La publicité facultative nécessite votre accord. Le site fonctionne sans publicité.",
+    necessary: "Stockage essentiel",
+    necessaryDetail: "Enregistre notamment vos choix de thème et de langue.",
+    advertising: "Publicité facultative",
+    advertisingOn: "Autorisée sur les pages éligibles lorsque la publicité est activée.",
+    advertisingOff: "Non autorisée. Aucune requête publicitaire Adsterra ne sera effectuée.",
+    allow: "Autoriser la publicité",
+    decline: "Continuer sans publicité",
+    close: "Fermer les choix de confidentialité",
+    footer: "Confidentialité et cookies",
+  },
 } as const;
 
-export function MonetizationProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+export function MonetizationProvider({ lang, locale, children }: { lang: Lang; locale?: "fr"; children: ReactNode }) {
   const { pathname } = useLocation();
   const [advertising, setAdvertisingState] = useState<AdvertisingPreference>(() =>
     typeof window === "undefined" ? null : readPrivacyPreferences(window.localStorage).advertising,
   );
   const [privacyOpen, setPrivacyOpen] = useState(advertising === null);
-  const c = privacyCopy[lang];
+  const c = privacyCopy[locale ?? lang];
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -121,7 +134,7 @@ export function MonetizationProvider({ lang, children }: { lang: Lang; children:
   );
 }
 
-export function PrivacyChoices() {
+export function PrivacyChoices({ locale }: { locale?: "fr" } = {}) {
   const { lang, openPrivacy } = useContext(AdContext);
-  return <button type="button" className="footerLegalLink privacyChoicesButton" onClick={openPrivacy}>{privacyCopy[lang].footer}</button>;
+  return <button type="button" className="footerLegalLink privacyChoicesButton" onClick={openPrivacy}>{privacyCopy[locale ?? lang].footer}</button>;
 }

@@ -20,6 +20,7 @@ import { isCountryIndexable } from "../src/generated/indexableCountries";
 import { loadPriceContext } from "./priceData";
 import { ROAD_ROUTES } from "../src/data/roadRoutes";
 import { regionalFuelReport } from "../src/config/regionalFuel";
+import { regionalUpdate } from "../src/config/regionalNotices";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, "../dist");
@@ -44,7 +45,8 @@ async function main() {
       path: r.path,
       priority: r.priority,
       changefreq: r.changefreq,
-      lastmod: [r.lastmod, r.priceBearing ? dataLastmod : undefined, r.path === "/market-report" ? bulletinLastmod : undefined]
+      lastmod: [r.lastmod, r.priceBearing ? dataLastmod : undefined, r.path === "/market-report" ? bulletinLastmod : undefined,
+        r.path === "/" || r.path.startsWith("/sq/cmimet-") ? regionalUpdate("AL") : undefined]
         .filter(Boolean).sort().at(-1) ?? dataLastmod,
     })),
     // Countries with no upstream price data are noindexed — keep them out.
@@ -52,7 +54,8 @@ async function main() {
       path: `/fuel-prices/${c.slug}`,
       priority: 0.8,
       changefreq: "daily",
-      lastmod: c.lastmod && c.lastmod > dataLastmod ? c.lastmod : dataLastmod,
+      lastmod: [dataLastmod, c.lastmod, c.slug === "albania" ? regionalUpdate("AL") : c.slug === "kosovo" ? regionalUpdate("XK") : undefined]
+        .filter(Boolean).sort().at(-1) ?? dataLastmod,
     })),
     ...getPublishedArticles().map((a) => ({
       path: `/insights/${a.slug}`,

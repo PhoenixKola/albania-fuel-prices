@@ -9,6 +9,7 @@ import { getFlagImgUrl, getIso2ForCountry } from "../../../utils/countryFlag";
 import { boardDating, signed } from "./boardModel";
 import TripSelect from "../../content/TripSelect";
 import type { HomeFreshness, HomeHeroModel } from "../../content/HeroIntro";
+import { regionalAmount, regionalAuthority, regionalDate, regionalLabel, regionalMarket, regionalNames, regionalNotices } from "../../../config/regionalNotices";
 
 export type StationBoardProps = {
   t: TDict;
@@ -64,50 +65,60 @@ export function StationBoard(props: StationBoardProps) {
   const c = copy[lang];
   const iso2 = getIso2ForCountry(model.country);
   const { dated, source, shown } = boardDating(props);
-  const busy = loading && !data;
+  const market = regionalMarket(model.country);
+  const notice = market ? regionalNotices(market)[0] : undefined;
+  const boardLabel = notice ? regionalLabel(notice, lang) : market ? c.unavailable : c.board;
+  const busy = !market && loading && !data;
 
   return (
-    <div className="lrBoard" role="group" aria-label={`${c.board}: ${model.country}`} aria-busy={busy || undefined}>
+    <div className="lrBoard" role="group" aria-label={`${boardLabel}: ${model.country}`} aria-busy={busy || undefined}>
       <div className="lrBoardHead">
         <div className="lrBoardMarket">
-          <span className="lrBoardKicker">{c.board}</span>
+          <span className="lrBoardKicker">{boardLabel}</span>
           <div className="lrBoardCountry">
             {iso2 ? <img src={getFlagImgUrl(iso2)} alt="" aria-hidden="true" width={24} height={17} /> : null}
             <TripSelect label={c.market} value={model.country} options={countries.map((country) => ({ value: country, label: country }))} onChange={onSelectCountry} />
           </div>
         </div>
-        <span className={`lrBoardBadge lrBoardBadge-${busy ? "unknown" : shown.state}`}>{busy ? "…" : shown.shortLabel}</span>
+        <span className={`lrBoardBadge lrBoardBadge-${busy || market ? "unknown" : shown.state}`}>{notice ? regionalDate(notice.date, lang) : market ? "—" : busy ? "…" : shown.shortLabel}</span>
       </div>
 
       <div className="lrBoardRows">
         {FUEL_TYPES.map((fuel) => {
           const value = getEurPrice(selected, fuel);
+          const regionalFuel = fuel === "gasoline95" && notice?.prices.gasoline ? "gasoline" : fuel === "lpg" && notice?.prices.gas ? "gas" : fuel;
+          const reportedAmount = notice?.prices[regionalFuel];
           const active = fuel === model.fuelType;
           return (
             <button key={fuel} type="button" className={`lrBoardRow${active ? " is-selected" : ""}`} aria-pressed={active} onClick={() => onSelectFuel(fuel)}>
               <span className="lrBoardGrade">
                 <i aria-hidden="true" />
-                {fuelLabel(t, fuel)}
+                {reportedAmount ? regionalNames[regionalFuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuel)}
                 {active ? <small>{c.selected}</small> : null}
               </span>
               <strong key={`${model.country}|${fuel}|${currency}`} className="lrBoardValue">
-                {busy ? <span className="lrBoardPending">{c.loading}</span> : value == null ? <span className="lrBoardMissing">— <small>{data ? c.notReported : c.rowUnavailable}</small></span> : formatFuelPrice(model.country, value, currency, fxRates)}
+                {notice && reportedAmount ? `${regionalAmount(reportedAmount, notice.currency, lang)}/L` : busy ? <span className="lrBoardPending">{c.loading}</span> : value == null || market ? <span className="lrBoardMissing">— <small>{data || market ? c.notReported : c.rowUnavailable}</small></span> : formatFuelPrice(model.country, value, currency, fxRates)}
               </strong>
             </button>
           );
         })}
       </div>
 
-      <p className="lrBoardFoot">
+      {market ? <p className="lrBoardFoot">
+        <span>{lang === "sq" ? "Për datën e shënuar. Vlefshmëria nuk është konfirmuar." : "Dated figures. Current validity unconfirmed."}</span>
+        <a href={`/fuel-prices/${market === "AL" ? "albania" : "kosovo"}`}>{lang === "sq" ? "Burimet dhe hollësitë" : "Sources and details"}</a>
+        {!notice && <a href={regionalAuthority[market].url}>{regionalAuthority[market].name}</a>}
+      </p> : <p className="lrBoardFoot">
         <span><b>{data ? dated.label : c.dated}</b> {data ? dated.value : busy ? "…" : c.unavailable}</span>
         <span><b>{c.source}</b> {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name ?? t.notAvailable}<span aria-hidden="true"> ↗</span></a> : source.name ?? t.notAvailable}</span>
-      </p>
+      </p>}
     </div>
   );
 }
 
 /** Market signals, hung under the sign on wide screens and folded into the board on phones. */
 export function StationSignals({ t, lang, model, pending = false }: Pick<StationBoardProps, "t" | "lang" | "model"> & { pending?: boolean }) {
+  if (regionalMarket(model.country)) return null;
   const c = copy[lang];
   const average = signed(model.averageDifference);
   const week = signed(model.weeklyDelta);

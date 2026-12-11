@@ -98,7 +98,7 @@ export function countryPageContent(editorial: CountryEditorial, data: LatestEuro
   return {
     openingAnswer: `Diesel in ${editorial.label}: ${typeof row?.diesel_eur === "number" ? `€${row.diesel_eur.toFixed(3)}/L` : "unavailable"}; petrol 95: ${typeof row?.gasoline95_eur === "number" ? `€${row.gasoline95_eur.toFixed(3)}/L` : "unavailable"}. ${marketDate ? "Price date" : "Publication/observation status"}: ${dateLabel}. National reference values, not guaranteed individual pump prices.`,
     marketOverview: `${contextText} National reference values: ${values}. Source date for this market: ${dateLabel}.`,
-    albaniaContext: "The Albania comparison uses the same fuel type and EUR/L reference prices. Enter your own distance and consumption in the trip calculator for a route estimate.",
+    albaniaContext: "The EU reference is separate from Albania’s retail ceiling notices. To compare actual costs, enter the pump prices and your own distance and consumption in the trip calculator.",
     travelRelevance: `${contextText} Check listed stations and road conditions before departure; this page does not report individual pump prices.`,
     fuelInterpretation: `Petrol 95, diesel and LPG are compared separately. Missing LPG data here does not prove that LPG stations are absent. ${values}.`,
     borderAdvice,

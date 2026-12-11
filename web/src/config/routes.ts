@@ -1,4 +1,5 @@
 import { FR_STATION_PILOT } from "./features";
+import { FRANCE_TOOL_DESCRIPTION, FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE } from "./franceTool";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_UPDATED } from "./localizedAlbania";
 /**
  * Central route configuration — single source of truth for all public routes,
@@ -23,6 +24,7 @@ export const SITE_URL = "https://karburantisot.com";
 export const SITE_NAME = "Fuel Today";
 
 export const STATIC_ROUTES: RouteConfig[] = [
+  { path: FRANCE_TOOL_PATH, title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, priority: 0.8, changefreq: "daily", jsonLdType: "WebPage", lastmod: "2026-12-11" },
   { path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, priority: 0.9, changefreq: "weekly", jsonLdType: "WebPage", priceBearing: true, lastmod: SQ_ALBANIA_UPDATED },
   {
     path: "/road-status",
@@ -83,7 +85,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     path: "/rankings",
     title: "Europe Fuel Price Rankings | Fuel Today",
     description:
-      "Explore Europe fuel price rankings by fuel type and understand where Albania sits relative to nearby and western European markets.",
+      "Rank comparable EU-27 fuel reference prices by fuel and see the European Commission observation week.",
     priority: 0.8,
     changefreq: "daily",
     jsonLdType: "WebPage",

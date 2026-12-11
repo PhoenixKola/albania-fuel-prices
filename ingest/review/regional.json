@@ -1,0 +1,29 @@
+[
+  {
+    "market": "AL", "date": "2026-12-11", "tier": "reported-ceiling", "time": "14:00",
+    "daily": false, "scope": "retail", "currency": "ALL", "unit": "L", "reviewedOn": "2026-12-11",
+    "prices": { "diesel": "185", "gasoline": "163", "lpg": "65" },
+    "sources": [
+      { "publisher": "Shqiptarja.com", "url": "https://shqiptarja.com/lajm/bordi-ul-me-5-leke-naften-do-shitet-185-lekelitri-nuk-ndryshon-benzina-mbetet-163-lekelitri" },
+      { "publisher": "Koha Jonë", "url": "https://kohajone.com/lajme/bordi-i-trasnparences-vendos-cmimet-e-reja-te-karburante-sa-do-te-shiten-nafta-e-benzina/" }
+    ]
+  },
+  {
+    "market": "XK", "date": "2026-12-11", "tier": "authority-announcement", "time": "10:00",
+    "daily": true, "scope": "station-announcement", "currency": "EUR", "unit": "L", "reviewedOn": "2026-12-11",
+    "document": { "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/serbisht-copy-3.jpg", "sha256": "3e5ca83e8312aecd5a09268b03c44835f205d6eb75970247695db444079f9f9a" },
+    "prices": { "diesel": "1.58", "gasoline": "1.34", "gas": "0.81" },
+    "sources": [
+      { "publisher": "MINTI", "url": "https://minti.rks-gov.net/sr/news/cene-naftnih-derivata-za-datum-11-12-2026/" }
+    ]
+  },
+  {
+    "market": "XK", "date": "2026-12-09", "tier": "authority-announcement", "time": "10:00",
+    "daily": true, "scope": "station-announcement", "currency": "EUR", "unit": "L", "reviewedOn": "2026-12-11",
+    "document": { "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy.jpg", "sha256": "bd792988467a09516c4d7bd8540ad668362fdacadf33fbb590ab42310a1ffd59" },
+    "prices": { "diesel": "1.61", "gasoline": "1.35", "gas": "0.82" },
+    "sources": [
+      { "publisher": "MINTI", "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-09-12-2026/" }
+    ]
+  }
+]

@@ -8,6 +8,8 @@ import { countryMetaDescription } from "../src/config/countryMetaDescription";
 import { isCountryIndexable } from "../src/generated/indexableCountries";
 import type { LatestEurope } from "../src/models/fuel";
 import { embedPath, euro, fuels, locales, markets, regionalFuelReport, themes } from "../src/config/regionalFuel";
+import { FRANCE_TOOL_PATH } from "../src/config/franceTool";
+import { regionalNotices } from "../src/config/regionalNotices";
 import { loadEnv } from "vite";
 import { validateStationAssets } from "./validateStationAssets";
 import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
@@ -23,7 +25,7 @@ const data: LatestEurope = WEB_REFERENCE;
 const legacy = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../data/latest.json"), "utf8")) as LatestEurope;
 const sitemap = readFileSync(resolve(dist, "sitemap.xml"), "utf8");
 const required = [
-  SQ_ALBANIA_PATH,
+  SQ_ALBANIA_PATH, FRANCE_TOOL_PATH,
   "/", "/fuel-prices/albania", "/fuel-prices/kosovo", "/fuel-prices/greece",
   "/fuel-prices/italy", "/fuel-prices/croatia", "/fuel-prices/portugal",
   "/compare", "/trip-cost-calculator", "/fuel-detour-calculator", "/stations", "/road-status", "/market-report",
@@ -52,7 +54,19 @@ for (const route of required) {
   assert.equal(count(/<meta name="description"/g), 1, `${route}: description`);
   assert.equal(count(/<link rel="canonical"/g), 1, `${route}: canonical`);
   assert.equal([...html.matchAll(/<h1\b/g)].length, 1, `${route}: H1`);
-  assert.match(html, route === SQ_ALBANIA_PATH ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
+  assert.match(html, route === FRANCE_TOOL_PATH ? /<html[^>]+lang="fr"/ : route === SQ_ALBANIA_PATH ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
+  if (route === FRANCE_TOOL_PATH) {
+    assert.match(html, /<h1[^>]*>Prix des carburants en France par station/);
+    assert.match(html, /Licence Ouverte 2\.0/);
+    assert.doesNotMatch(head, /hreflang/);
+  }
+  if (["/", SQ_ALBANIA_PATH, EN_ALBANIA_PATH, "/fuel-prices/kosovo"].includes(route)) {
+    const notice = regionalNotices(route === "/fuel-prices/kosovo" ? "XK" : "AL")[0];
+    if (notice) {
+      assert.ok(html.includes(`dateTime="${notice.date}"`));
+      for (const source of notice.sources) assert.ok(html.includes(escapeHtml(source.url)));
+    }
+  }
   assert.match(html, /<meta name="robots" content="index,follow/, `${route}: robots`);
   const canonical = `https://karburantisot.com${route === "/" ? "" : route}`;
   assert.ok(html.includes(`<link rel="canonical" href="${canonical}"`), `${route}: canonical destination`);

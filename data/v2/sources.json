@@ -3,6 +3,39 @@
   "reviewed_on": "2026-12-11",
   "sources": [
     {
+      "id": "regional-reviewed-reports",
+      "name": "Corroborated dated retail ceiling notices",
+      "authority_url": "https://www.dogana.gov.al/c/172/njoftime",
+      "category": "reported-ceiling",
+      "coverage": "Albania and Kosovo; retail ceiling facts only",
+      "cadence": "Reviewed when announcements and independent corroboration are available",
+      "transport": "Validated factual import at ingest/review/regional.json",
+      "terms_summary": "Original factual summaries with links and native units. No licensed dataset or publication text is copied. Discovery does not constitute official verification.",
+      "redistribution": "facts-with-attribution",
+      "automation": "review-only",
+      "failure_policy": "Retain the dated record; never promote reporting to a legally current limit.",
+      "evidence": [
+        "https://shqiptarja.com/lajm/bordi-ul-me-5-leke-naften-do-shitet-185-lekelitri-nuk-ndryshon-benzina-mbetet-163-lekelitri",
+        "https://kohajone.com/lajme/bordi-i-trasnparences-vendos-cmimet-e-reja-te-karburante-sa-do-te-shiten-nafta-e-benzina/",
+        "https://www.dukagjini.com/sq/2026/12/nafta-dhe-benzina-lirohen-pak-sot-minti-publikon-cmimet-e-reja/",
+        "https://zeri.info/ekonomia/vazhdon-renia-e-cmimit-te-naftes-minti-publikon-cmimet-e-reja-te-derivateve/"
+      ]
+    },
+    {
+      "id": "xk-minti-daily",
+      "name": "MINTI date-specific maximum station price announcements",
+      "authority_url": "https://minti.rks-gov.net/lajme/",
+      "category": "authority-announcement",
+      "coverage": "Kosovo; daily values in EUR per litre for the date shown by the notice",
+      "cadence": "Daily when published; completeness unverified",
+      "transport": "Official news listing and two bounded sitemap pages; manual visual review of image notices",
+      "terms_summary": "Attributable official facts only. No reuse of official artwork or image copying.",
+      "redistribution": "facts-with-attribution",
+      "automation": "discovery-only",
+      "failure_policy": "Newer unreviewed notices are links, not accepted values. Daily notices do not extend past their stated date.",
+      "evidence": ["https://minti.rks-gov.net/sr/news/cene-naftnih-derivata-za-datum-11-12-2026/", "https://minti.rks-gov.net/wp-content/uploads/2026/12/serbisht-copy-3.jpg", "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-09-12-2026/"]
+    },
+    {
       "id": "cargopedia",
       "name": "Cargopedia — European fuel prices",
       "authority_url": "https://www.cargopedia.net/europe-fuel-prices",

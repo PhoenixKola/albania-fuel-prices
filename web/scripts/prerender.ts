@@ -25,6 +25,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
 import OfficialRegulationCard from "../src/components/fuel/OfficialRegulationCard";
+import RegionalBrief from "../src/components/fuel/RegionalBrief";
+import { regionalUpdate } from "../src/config/regionalNotices";
+import { FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE, FRANCE_TOOL_DESCRIPTION } from "../src/config/franceTool";
+import { FranceStationsContent } from "../src/pages/FranceStationsPage";
+import { readStatus } from "./stationSnapshot";
 import { EUROPE_SOURCE } from "../src/config/europeSource";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_PUBLISHED, SQ_ALBANIA_UPDATED, albaniaAlternates, sqAlbaniaSchema } from "../src/config/localizedAlbania";
 import { resolve, dirname } from "node:path";
@@ -226,6 +231,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         </nav>
         <p class="heroTrustRow">Country-level reference values · Individual pump prices vary · Source and date shown with every reading</p>
       </header>
+      ${renderToStaticMarkup(createElement(RegionalBrief, { market: "AL", lang: "en", compact: true }))}
       <article class="contentPage">
         ${freshnessNotice()}
         <section class="contentSection" id="price-tool">
@@ -242,7 +248,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         <section class="contentSection">
           <h2 class="contentHeading">How to interpret country-level prices</h2>
           <p class="contentBody">Country-level fuel prices represent broad reference values from available datasets. They are useful for comparison and planning, but individual station prices can vary based on competition, location, brand, and delivery timing. Use the numbers for trend and spread analysis, then validate your exact station before buying fuel.</p>
-          <p class="contentBody">For Albania specifically, the displayed price is most representative of major-city stations. Rural and highway stations may differ by 2-8 ALL/L. The EUR conversion uses mid-market exchange rates from a public FX source.</p>
+          <p class="contentBody">Albania’s dated retail ceiling reports use ALL per litre. Check the report date and the station’s posted price before budgeting.</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Albania and Balkan context</h2>
@@ -742,7 +748,7 @@ function buildCountryRoutes(ctx: PriceContext): RouteEntry[] {
       description: countryMetaDescription(c.metaDescription, c.dataCountryName, ctx.latest),
       jsonLdType: "FAQPage",
       datePublished: "2026-05-26",
-      dateModified: c.lastmod,
+      dateModified: c.slug === "albania" || c.slug === "kosovo" ? regionalUpdate(c.slug === "albania" ? "AL" : "XK") ?? c.lastmod : c.lastmod,
       priceBearing: true,
       noindex: !isCountryIndexable(c.slug),
       content: `
@@ -750,8 +756,10 @@ function buildCountryRoutes(ctx: PriceContext): RouteEntry[] {
         <header class="contentHero editorialHero">
           <p class="contentHeroBadge">Country market briefing</p>
           <h1 class="contentHeroTitle">${escapeHtml(c.label)} fuel prices</h1>
+          ${c.slug === "albania" || c.slug === "kosovo" ? renderToStaticMarkup(createElement(RegionalBrief, { market: c.slug === "albania" ? "AL" : "XK", lang: "en" })) : ""}
           <p class="contentHeroText">${c.slug === "albania" || c.slug === "kosovo" ? escapeHtml(safe.openingAnswer) : `Dated petrol, diesel and LPG reference prices in ${escapeHtml(c.label)}. Source reading: ${escapeHtml(ctx.asOf)}; check each market's provenance below.`}</p>
           ${c.slug === "albania" ? `<p class="contentBody"><a href="${SQ_ALBANIA_PATH}" lang="sq" hreflang="sq">Në shqip: çmimet e karburanteve në Shqipëri →</a></p>` : ""}
+          ${c.slug === "france" ? `<p class="contentBody"><a href="${FRANCE_TOOL_PATH}" lang="fr">Prix des carburants par station en France →</a></p>` : ""}
         </header>
         ${freshnessNotice()}
         <section id="country-prices">${renderCountryPriceSection(ctx, c)}${c.slug === "albania" || c.slug === "kosovo" ? renderToStaticMarkup(createElement(OfficialRegulationCard, { market: c.slug === "albania" ? "AL" : "XK", lang: "en" })) : ""}</section>
@@ -831,7 +839,7 @@ function buildInsightRoutes(): RouteEntry[] {
       <article class="contentPage">
         <h1 class="contentPageTitle">Albania and Balkan fuel price analysis</h1>
         <p class="contentBody">Data-backed analysis of Albania and Balkan fuel prices: diesel and petrol trends, cross-border fill-up costs, taxes, LPG, and the lek-euro effect. Each article is written by the Karburanti Sot team and grounded in the dated price sources behind this site.</p>
-        <p class="contentBody">Start with <a href="/fuel-prices/albania">today's Albania fuel prices</a>, the <a href="/market-report">current European market report</a>, or the <a href="/rankings">latest fuel price rankings</a>.</p>
+        <p class="contentBody">Start with <a href="/fuel-prices/albania">Albania’s dated fuel notices</a>, the <a href="/market-report">European market report</a>, or the <a href="/rankings">EU fuel price rankings</a>.</p>
         ${indexCards}
       </article>
     `,
@@ -1049,6 +1057,10 @@ async function main() {
 
   const routes = [...STATIC_ROUTES.map(redesignedStaticContent).map((route) => ({ ...route, dateModified: ROUTE_CONFIGS.find((config) => config.path === route.path)?.lastmod ?? route.dateModified })), ...buildRoadRealityPrerenderRoutes(), ...buildCountryRoutes(ctx), ...buildInsightRoutes()];
   routes.push({ path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, jsonLdType: "WebPage", datePublished: SQ_ALBANIA_PUBLISHED, dateModified: SQ_ALBANIA_UPDATED, priceBearing: true, content: renderToStaticMarkup(createElement(AlbaniaSqPage, { data: ctx.latest, fx: ctx.allPerEur && ctx.fxDate ? { rate: ctx.allPerEur, date: ctx.fxDate } : null })) });
+  routes.push({ path: FRANCE_TOOL_PATH, title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, jsonLdType: "WebPage",
+    datePublished: "2026-12-11", content: renderToStaticMarkup(createElement(FranceStationsContent, {
+      interactive: false, status: readStatus(resolve(DIST, "station-data/fr")),
+    })) });
 
   let count = 0;
   for (const route of routes) {
@@ -1058,6 +1070,7 @@ async function main() {
     if (route.path === "/stations" || route.path === "/fuel-prices/albania") {
       content += renderToStaticMarkup(createElement(AndroidDiscovery, { lang: "en", stations: route.path === "/stations" }));
     }
+    if (route.path === "/stations") content += `<p class="contentBody"><a href="${FRANCE_TOOL_PATH}" lang="fr">Prix des carburants en France par station</a></p>`;
     if (["/", "/road-trip-fuel-guide", "/fuel-prices/albania"].includes(route.path)) {
       content += travelStaticLinks(route.path === "/" ? null : route.path === "/fuel-prices/albania" ? "albania" : "roadTrip", revenueConfig);
     }
@@ -1068,10 +1081,13 @@ async function main() {
 
     let html = template.replace("</head>", `${head}\n  </head>`);
     if (route.path === SQ_ALBANIA_PATH) html = html.replace('<html lang="en"', '<html lang="sq"');
+    if (route.path === FRANCE_TOOL_PATH) html = html.replace('<html lang="en"', '<html lang="fr"');
 
     // Keep the first paint close to the SPA shell so the navbar does not push
     // the entire prerendered article down when React takes over.
-    const shell = route.path === SQ_ALBANIA_PATH
+    const shell = route.path === FRANCE_TOOL_PATH
+      ? `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Navigation principale"><a class="prerenderBrand" href="/">Karburanti Sot</a></nav>${content}<footer class="sqPrerenderFooter"><a href="/privacy">Politique de confidentialité</a></footer></div></div>`
+      : route.path === SQ_ALBANIA_PATH
       ? `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Menuja kryesore"><a class="prerenderBrand" href="/">Karburanti Sot</a><div class="prerenderNavLinks"><a href="/">Kryefaqja</a><a href="/compare">Krahaso</a><a href="/stations">Stacionet</a></div></nav>${content}<footer class="sqPrerenderFooter" aria-label="Informacion ligjor"><a href="/methodology">Metodologjia</a><a href="/privacy">Privatësia</a><a href="/terms">Kushtet e përdorimit</a><a href="/contact">Na kontaktoni</a></footer></div></div>`
       : `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Primary navigation"><a class="prerenderBrand" href="/">Fuel Today</a><div class="prerenderNavLinks"><a href="/">Home</a><a href="/market-report">Market report</a><a href="/compare">Compare</a><a href="/rankings">Rankings</a><a href="/stations">Stations</a></div></nav>${content}</div></div>`;
     html = html.replace('<div id="root"></div>', `<div id="root">${shell}</div>`);

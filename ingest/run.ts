@@ -9,6 +9,8 @@ import { runAlbaniaDecisions, runKosovoRules } from "./streams/official";
 import { runEuWeekly } from "./streams/euWeekly";
 import { healthAlerts, nextStatus, publish, type StreamReport } from "./v2/publish";
 import { OFFICIAL_POLICY, validateCeiling, validateRule, type EuWeeklyFile, type MarginRule, type OfficialCeiling, type OfficialFile, type StatusFile } from "./v2/contracts";
+import { MINTI_NEWS, mintiDailyLinks, mintiNoticeImage, validateRegional } from "./v2/regional";
+import { createHash } from "node:crypto";
 
 export { getLastCountryFromHistory, upsertCountry } from "./streams/legacy";
 export { parseCargopediaEurope, parseKosovoFromFuelo, parseTollsEurope } from "./providers/europeTables";
@@ -29,7 +31,8 @@ async function fetchWithRetry(url: string, timeoutMs: number): Promise<Response>
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(timeoutMs),
+        redirect: new URL(url).hostname === "minti.rks-gov.net" ? "error" : "follow" });
       if (res.ok) return res;
       lastError = new Error(`HTTP ${res.status}`);
       // Defer rate-limited sources to the next scheduled run.
@@ -193,6 +196,52 @@ export async function main(deps: Deps) {
   }
   for (const market of Object.values(nextOfficial.markets)) { market.ceilings.forEach(validateCeiling); market.rules.forEach(validateRule); }
   files["v2/official.json"] = json(nextOfficial);
+
+  const reviewedRegional = readJsonIn<unknown>(path.dirname(deps.reviewedDir), "regional.json");
+  if (reviewedRegional !== undefined) {
+    const today = now.toISOString().slice(0, 10);
+    const notices = validateRegional(reviewedRegional, today);
+    const old = readJsonIn<{ xkLead: { date: string; url: string; revision?: boolean } | null }>(dataDir, "v2/regional.json");
+    let xkLead = old?.xkLead ?? null;
+    if (runs("regional-notices")) {
+      const al = notices.find(notice => notice.market === "AL");
+      reports.push({ id: "al-notices", status: "quarantined", sourceDate: al?.date ?? null,
+        detail: "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible.",
+        alert: "Albania: verify the Transparency Board decision of 11 December 2026, reported effective at 14:00 in Tirana. The Finance Ministry page returned an access challenge." });
+      const xk = notices.find(notice => notice.market === "XK");
+      try {
+        const results = await Promise.allSettled([
+          fetchText(MINTI_NEWS),
+          (async () => {
+            const index = await fetchText("https://minti.rks-gov.net/sitemap_index.xml");
+            const recent = [...index.matchAll(/<loc>(https:\/\/minti\.rks-gov\.net\/news-sitemap(\d*)\.xml)<\/loc>/g)]
+              .sort((a, b) => Number(b[2]) - Number(a[2])).slice(0, 2);
+            return (await Promise.allSettled(recent.map(([, url]) => fetchText(url))))
+              .flatMap(result => result.status === "fulfilled" ? [result.value] : []).join("\n");
+          })(),
+        ]);
+        const lead = results.flatMap(result => result.status === "fulfilled" ? mintiDailyLinks(result.value) : [])
+          .filter(entry => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
+        if (!lead) throw new Error("No dated daily notices found on the ministry news index.");
+        let revision = false;
+        if (xk?.document && xk.date === lead.date) {
+          const source = xk.sources[0].url;
+          if (!mintiDailyLinks(`<loc>${source}</loc>`).length) throw new Error("Reviewed MINTI notice URL is not a dated announcement.");
+          const document = mintiNoticeImage(await fetchText(source), xk.date);
+          revision = document !== xk.document.url || createHash("sha256").update(await deps.fetchBuffer(xk.document.url)).digest("hex") !== xk.document.sha256.toLowerCase();
+        }
+        if (!xkLead || lead.date >= xkLead.date) xkLead = revision ? { ...lead, revision } : lead;
+        const pending = !xk || lead.date > xk.date || xk.tier === "reported-ceiling" || revision;
+        reports.push({ id: "xk-daily-ceilings", status: pending ? "quarantined" : xk.date < today ? "unavailable" : "unchanged", sourceDate: xk?.date ?? null,
+          detail: pending ? "Ministry daily announcements require document review; dated reporting remains separate." : "Latest ministry announcement reviewed.",
+          ...(pending ? { alert: `Kosovo: verify the ministry's station-price announcement for ${xk && xk.date > lead.date ? xk.date : lead.date}. Latest direct indexed notice: ${lead.url}` } : {}) });
+      } catch (error) {
+        reports.push({ id: "xk-daily-ceilings", status: "unavailable", sourceDate: xk?.date ?? null,
+          detail: error instanceof Error ? error.message : "MINTI daily index unavailable." });
+      }
+    }
+    files["v2/regional.json"] = json({ schema: "karburanti.regional-notices.v1", notices, xkLead });
+  }
 
   // ---- EU Weekly Oil Bulletin (data/v2/eu-weekly.json), a separate series.
   const eu = readJson<EuWeeklyFile>("v2/eu-weekly.json");

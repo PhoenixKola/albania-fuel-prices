@@ -16,7 +16,7 @@ export default function StationsPage({ t, lang, radiusM, setRadiusM }: Props) {
     <>
       {FR_STATION_PILOT ? <p className="travelNotice stationPilotEntry"><strong>{sq ? "Në Francë?" : "Driving in France?"}</strong>{" "}
         {sq ? "Shihni çmimet e raportuara në stacione sipas qytetit, pa ndarë vendndodhjen." : "See reported station prices by city, without sharing your location."}{" "}
-        <a className="inlineLink" href="#station-pilot-title">{sq ? "Çmimet në stacionet e Francës" : "Station prices in France"} →</a></p> : null}
+        <Link className="inlineLink" to="/fr/prix-carburants" lang="fr">Prix des carburants en France →</Link></p> : null}
       <NearbyStationsCard pilotLang={lang} t={t} radiusM={radiusM} setRadiusM={setRadiusM} />
       <RoadStatusLink lang={lang} />
       <AndroidDiscovery lang={lang} stations />

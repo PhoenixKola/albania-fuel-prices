@@ -10,7 +10,7 @@ function entries(xml: string) {
 
 /** The news sitemap with the newest modification time. */
 export function newestNewsSitemap(indexXml: string): string | null {
-  const news = entries(indexXml).filter((e) => /\/news-sitemap\d*\.xml$/.test(e.loc));
+  const news = entries(indexXml).filter((e) => /^https:\/\/minti\.rks-gov\.net\/news-sitemap\d*\.xml$/.test(e.loc));
   if (!news.length) return null;
   return news.sort((a, b) => (b.lastmod ?? "").localeCompare(a.lastmod ?? "") || b.loc.localeCompare(a.loc, undefined, { numeric: true }))[0].loc;
 }

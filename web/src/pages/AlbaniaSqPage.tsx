@@ -5,6 +5,7 @@ import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
 import type { LatestEurope } from "../models/fuel";
 import { albaniaSqModel, EN_ALBANIA_PATH, sqDate } from "../config/localizedAlbania";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
+import RegionalBrief from "../components/fuel/RegionalBrief";
 
 /** Shared verbatim by React and the static HTML build; no English analysis fragments. */
 export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null; fx?: { rate: number; date: string } | null }) {
@@ -14,6 +15,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
     <header className="sqFuelHero">
       <p className="sqFuelEyebrow">Shqipëri · Referencë për buxhetin e karburantit</p>
       <h1>Çmimet e karburanteve në Shqipëri</h1>
+      <RegionalBrief market="AL" lang="sq" />
       <p className="sqFuelAnswer">{m.answer}</p>
       <p className="sqFuelDate">{m.dateLabel}. Burimi: {m.sourceUrl ? <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer">{m.source}</a> : m.source}.</p>
       <p className="sqFuelNotice" role="status">{m.unavailable ? "Buletini javor i Komisionit Evropian mbulon vetëm shtetet e BE-së. Për Greqinë, Italinë ose Kroacinë shihni referencat e BE-së më poshtë." : m.stale ? "Lexim i mëparshëm: këto vlera nuk vërtetojnë çmimin e sotëm në pompë. Kontrolloni datën dhe çmimin e pikës para furnizimit." : "Publikimi është i afërt në kohë, por çmimi në pompë mund të ndryshojë nga kjo referencë."}</p>

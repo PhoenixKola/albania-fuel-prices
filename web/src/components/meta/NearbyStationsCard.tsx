@@ -1,5 +1,4 @@
 import StationPricePilot from "./StationPricePilot";
-import "../../styles/station-pilot.css";
 import { useMemo, useRef, useState } from "react";
 import type { TDict } from "../../locales";
 import { useUserLocationWeb } from "../../hooks/useUserLocationWeb";

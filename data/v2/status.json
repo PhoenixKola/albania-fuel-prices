@@ -1,17 +1,23 @@
 {
   "schema": "karburanti.status.v1",
   "streams": {
-    "europe": {
-      "status": "disabled",
+    "al-notices": {
+      "status": "quarantined",
+      "since": "2026-12-11",
+      "source_date": "2026-12-11",
+      "detail": "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible."
+    },
+    "xk-daily-ceilings": {
+      "status": "ok",
+      "since": "2026-12-11",
+      "source_date": "2026-12-11",
+      "detail": "Latest ministry announcement reviewed."
+    },
+    "eu-weekly": {
+      "status": "ok",
       "since": "2026-12-11",
       "source_date": "2026-12-07",
-      "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
-    },
-    "kosovo-reference": {
-      "status": "unavailable",
-      "since": "2026-12-11",
-      "source_date": null,
-      "detail": "fuelo.net lists no dated Kosovo row with a real price (zero placeholders only)."
+      "detail": "Accepted week 2026-12-07 (27 member states)."
     },
     "al-decisions": {
       "status": "ok",
@@ -25,11 +31,17 @@
       "source_date": "2026-12-07",
       "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
     },
-    "eu-weekly": {
-      "status": "ok",
+    "europe": {
+      "status": "disabled",
       "since": "2026-12-11",
       "source_date": "2026-12-07",
-      "detail": "Accepted week 2026-12-07 (27 member states)."
+      "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
+    },
+    "kosovo-reference": {
+      "status": "unavailable",
+      "since": "2026-12-11",
+      "source_date": null,
+      "detail": "fuelo.net lists no dated Kosovo row with a real price (zero placeholders only)."
     }
   }
 }

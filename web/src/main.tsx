@@ -1,11 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, useLocation } from "react-router-dom";
 import App from "./app/App";
 import { SQ_ALBANIA_PATH } from "./config/localizedAlbania";
 import { normalizeCanonicalPath } from "./utils/canonical";
+import { FRANCE_TOOL_PATH } from "./config/franceTool";
 import "./styles/global.css";
 import "./styles/road.css";
+import "./styles/station-pilot.css";
 
 function revealMountedHomepage() {
   if (window.location.pathname !== "/") return;
@@ -63,11 +65,19 @@ function preloadInitialRoute(path: string): Promise<unknown> {
   }
 }
 
-void preloadInitialRoute(normalizeCanonicalPath(window.location.pathname)).catch(() => undefined).then(() => {
+const initialPath = normalizeCanonicalPath(window.location.pathname);
+const loadFrance = () => import("./pages/FranceStationsPage");
+const FranceStations = React.lazy(loadFrance);
+function Entry() {
+  const { pathname } = useLocation();
+  if (normalizeCanonicalPath(pathname) !== FRANCE_TOOL_PATH) return <App />;
+  return <React.Suspense fallback={<p lang="fr" role="status">Chargement de l’outil…</p>}><FranceStations /></React.Suspense>;
+}
+void (initialPath === FRANCE_TOOL_PATH ? loadFrance() : preloadInitialRoute(initialPath)).catch(() => undefined).then(() => {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <BrowserRouter>
-        <App />
+        <Entry />
       </BrowserRouter>
     </React.StrictMode>
   );
