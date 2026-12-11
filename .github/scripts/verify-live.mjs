@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-const relevantPaths = ["web", "data", ".github/workflows/deploy-web.yml"];
+const relevantPaths = ["web", "shared", "data", ".github/workflows/deploy-web.yml"];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const marker = (html, name) => html.match(new RegExp(`<meta\\s+name="${name}"\\s+content="([^"]*)"`, "i"))?.[1] ?? null;

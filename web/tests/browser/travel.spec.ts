@@ -578,6 +578,10 @@ test("built pages work without JavaScript and expose canonical, schema, sitemap 
       await expect(page.locator(".rentalReferral")).toContainText("may earn a commission");
     }
   }
+  await page.goto(`${origin}/market-report`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("#eu-weekly")).toBeVisible();
+
   const roadPath = "/road-status/tirana-korce";
   await page.goto(`${origin}${roadPath}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Albania Road Conditions & Route Status");

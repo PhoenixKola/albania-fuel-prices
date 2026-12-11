@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Linking, ScrollView, Share, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useApp } from "../context/AppContext";
 import type { ThemePreference } from "../hooks/useTheme";

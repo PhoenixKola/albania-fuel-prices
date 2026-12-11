@@ -1,150 +1,107 @@
-import { validFuelPayload } from "../utils/validateFuel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { LatestEurope } from "../types/fuel";
 import { STORAGE_FUEL_CACHE_KEY, STORAGE_FUEL_PREV_KEY } from "../constants/storage";
+import { acceptFuelRefresh, MAX_FUEL_BYTES, previousFuelPublication, readFuelCache, type FuelCacheEntry } from "../utils/fuelCache";
+import { validFuelPayload } from "../utils/validateFuel";
 
-type CacheEnvelope = {
-  savedAtUtc: string;
-  data: LatestEurope;
-};
+const cacheKeys = [STORAGE_FUEL_CACHE_KEY, STORAGE_FUEL_PREV_KEY];
 
-function safeParseEnvelope(raw: string | null): CacheEnvelope | null {
-  if (!raw) return null;
-  try {
-    const j = JSON.parse(raw);
-    if (!j || typeof j !== "object") return null;
-    if (typeof (j as any).savedAtUtc !== "string") return null;
-    if (!validFuelPayload(j.data)) return null;
-    return j as CacheEnvelope;
-  } catch {
-    return null;
-  }
+function readStoredPublications() {
+  return AsyncStorage.multiGet(cacheKeys).then(entries => {
+    const stored = new Map(entries);
+    const current = readFuelCache(stored.get(STORAGE_FUEL_CACHE_KEY) ?? null);
+    const earlier = readFuelCache(stored.get(STORAGE_FUEL_PREV_KEY) ?? null);
+    return { current, previous: previousFuelPublication(current?.data ?? null, earlier?.data ?? null) };
+  }).catch(() => ({ current: null, previous: null }));
 }
 
-export function useFuelData(opts: { url: string; country: string; setCountry: (c: string) => void }) {
-  const { url, country, setCountry } = opts;
+async function fetchPublication(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { cache: "no-store", signal });
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  if (Number(response.headers.get("content-length")) > MAX_FUEL_BYTES) throw new Error("Fuel data is too large");
+  const body = await response.text();
+  if (body.length > MAX_FUEL_BYTES) throw new Error("Fuel data is too large");
+  const json: unknown = JSON.parse(body);
+  if (!validFuelPayload(json)) throw new Error("Invalid fuel data");
+  return json;
+}
 
+export function useFuelData({ url, country, setCountry }: { url: string; country: string; setCountry: (c: string) => void }) {
   const countryRef = useRef(country);
-  useEffect(() => {
-    countryRef.current = country;
-  }, [country]);
+  useEffect(() => { countryRef.current = country; }, [country]);
 
   const [data, setData] = useState<LatestEurope | null>(null);
   const [prevData, setPrevData] = useState<LatestEurope | null>(null);
-
   const [cacheSavedAtUtc, setCacheSavedAtUtc] = useState<string | null>(null);
   const [isFromCache, setIsFromCache] = useState(false);
-
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const cache = useRef<ReturnType<typeof readStoredPublications> | null>(null);
+  const snapshot = useRef<{ current: LatestEurope | null; previous: LatestEurope | null }>({ current: null, previous: null });
+  const pending = useRef<AbortController | null>(null);
 
-  const loadCache = useCallback(async () => {
-    const raw = await AsyncStorage.getItem(STORAGE_FUEL_CACHE_KEY);
-    const env = safeParseEnvelope(raw);
-    if (env?.data) {
-      setData(env.data);
-      setCacheSavedAtUtc(env.savedAtUtc);
-      setIsFromCache(true);
-    }
+  const load = useCallback(async (isRefresh: boolean) => {
+    if (isRefresh) setRefreshing(true);
+    if (pending.current) return;
+    setError("");
+    const controller = new AbortController();
+    pending.current = controller;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 12_000);
+    try {
+      cache.current ??= readStoredPublications();
+      const restore = cache.current.then(({ current, previous }) => {
+        if (!current || pending.current !== controller || snapshot.current.current) return;
+        snapshot.current = { current: current.data, previous };
+        setData(current.data);
+        setPrevData(previous);
+        setCacheSavedAtUtc(current.savedAtUtc);
+        setIsFromCache(true);
+      });
+      const [, result] = await Promise.allSettled([restore, fetchPublication(url, controller.signal)]);
+      if (pending.current !== controller) return;
+      if (timedOut) throw new Error("Fuel update timed out");
+      if (result.status === "rejected") throw result.reason;
+      const before = snapshot.current;
+      const next = acceptFuelRefresh(result.value, before.current, before.previous);
+      if (!next) throw new Error("The fuel feed returned an older publication");
+      snapshot.current = next;
+      setData(next.current);
+      setPrevData(next.previous);
+      const nowIso = new Date().toISOString();
+      setCacheSavedAtUtc(nowIso);
+      setIsFromCache(false);
+      if (!next.current.countries.some(c => c.country === countryRef.current)) setCountry(next.current.countries[0].country);
 
-    const prevRaw = await AsyncStorage.getItem(STORAGE_FUEL_PREV_KEY);
-    const prevEnv = safeParseEnvelope(prevRaw);
-    if (prevEnv?.data) setPrevData(prevEnv.data);
-  }, []);
-
-  const persistCache = useCallback(async (next: LatestEurope, prev: LatestEurope | null, nowIso: string) => {
-    await AsyncStorage.setItem(
-      STORAGE_FUEL_CACHE_KEY,
-      JSON.stringify({ savedAtUtc: nowIso, data: next } as CacheEnvelope)
-    );
-    if (prev) {
-      await AsyncStorage.setItem(
-        STORAGE_FUEL_PREV_KEY,
-        JSON.stringify({ savedAtUtc: nowIso, data: prev } as CacheEnvelope)
-      );
-    }
-  }, []);
-
-  const load = useCallback(
-    async (isRefresh: boolean) => {
-      setError("");
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
-
-      try {
-        const prevRaw = await AsyncStorage.getItem(STORAGE_FUEL_CACHE_KEY);
-        const prevEnv = safeParseEnvelope(prevRaw);
-        const prev = prevEnv?.data ?? null;
-
-        const r = await fetch(url, { cache: "no-store" });
-        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-        const json: unknown = await r.json();
-        if (!validFuelPayload(json)) throw new Error("Invalid fuel data; retained last valid reading");
-
-        if (prev) setPrevData(prev);
-
-        setData(json);
-        const nowIso = new Date().toISOString();
-        setCacheSavedAtUtc(nowIso);
-        setIsFromCache(false);
-
-        persistCache(json, prev, nowIso).catch(() => {});
-
-        if (json.countries?.length) {
-          const current = countryRef.current;
-          const exists = json.countries.some((c) => c.country === current);
-          if (!exists) setCountry(json.countries[0].country);
-        }
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(msg);
-      } finally {
+      const saved = (item: LatestEurope) => JSON.stringify({ data: item, savedAtUtc: nowIso } satisfies FuelCacheEntry);
+      const entries: [string, string][] = [[STORAGE_FUEL_CACHE_KEY, saved(next.current)]];
+      // An empty previous envelope is also understood by older installed builds.
+      if (before.previous !== next.previous) entries.push([STORAGE_FUEL_PREV_KEY, next.previous ? saved(next.previous) : ""]);
+      await AsyncStorage.multiSet(entries).catch(() => {});
+    } catch (e) {
+      if (pending.current === controller) setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      clearTimeout(timer);
+      if (pending.current === controller) {
+        pending.current = null;
         setLoading(false);
         setRefreshing(false);
       }
-    },
-    [url, setCountry, persistCache]
-  );
+    }
+  }, [url, setCountry]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      await loadCache();
-      if (cancelled) return;
-      load(false);
-    })();
-
+    void load(false);
     return () => {
-      cancelled = true;
+      pending.current?.abort();
+      pending.current = null;
     };
-  }, [loadCache, load]);
+  }, [load]);
 
-  const countries = useMemo(() => (data?.countries ?? []).map((c) => c.country), [data]);
-
-  const selected = useMemo(() => {
-    if (!data) return null;
-    return data.countries.find((c) => c.country === country) ?? data.countries[0] ?? null;
-  }, [data, country]);
-
-  const prevSelected = useMemo(() => {
-    if (!prevData) return null;
-    return prevData.countries.find((c) => c.country === country) ?? prevData.countries[0] ?? null;
-  }, [prevData, country]);
-
-  return {
-    data,
-    prevData,
-    prevSelected,
-    cacheSavedAtUtc,
-    isFromCache,
-    error,
-    loading,
-    refreshing,
-    countries,
-    selected,
-    refresh: () => load(true)
-  };
+  const countries = useMemo(() => (data?.countries ?? []).map(c => c.country), [data]);
+  const selected = useMemo(() => data?.countries.find(c => c.country === country) ?? data?.countries[0] ?? null, [data, country]);
+  const prevSelected = useMemo(() => prevData?.countries.find(c => c.country === country) ?? null, [prevData, country]);
+  return { data, prevData, prevSelected, cacheSavedAtUtc, isFromCache, error, loading, refreshing, countries, selected, refresh: () => load(true) };
 }

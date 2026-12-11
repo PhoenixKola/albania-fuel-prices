@@ -18,7 +18,7 @@ const DATA = path.join(ROOT, "data");
 const REVIEWED = path.join(ROOT, "ingest", "review", "accepted");
 const UA = "KarburantiSot-ingest/2.0 (+https://karburantisot.com)";
 
-type Registry = { sources: Array<{ id: string; automation: string }> };
+type Registry = { sources: Array<{ id: string; automation: string; redistribution: string }> };
 
 const EUROPE_PROVIDERS = [
   { id: "cargopedia", source: "cargopedia.net", url: "https://www.cargopedia.net/europe-fuel-prices", parser: parseCargopediaEurope },
@@ -32,23 +32,39 @@ async function fetchWithRetry(url: string, timeoutMs: number): Promise<Response>
       const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(timeoutMs) });
       if (res.ok) return res;
       lastError = new Error(`HTTP ${res.status}`);
-      if (res.status < 500 && res.status !== 429) break;
+      // Defer rate-limited sources to the next scheduled run.
+      if (res.status < 500) break;
     } catch (error) { lastError = error; }
-    await new Promise((resolve) => setTimeout(resolve, 2000 + Math.random() * 1000));
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 2000 + Math.random() * 1000));
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 const MAX_BYTES = 8_000_000;
+async function boundedBody(response: Response) {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("empty response");
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  try {
+    if (Number(response.headers.get("content-length")) > MAX_BYTES) throw new Error("response too large");
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, bytes);
+      bytes += value.length;
+      if (bytes > MAX_BYTES) throw new Error("response too large");
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
 export async function fetchText(url: string) {
-  const body = await (await fetchWithRetry(url, 15_000)).text();
-  if (body.length > MAX_BYTES) throw new Error("response too large");
-  return body;
+  return (await boundedBody(await fetchWithRetry(url, 15_000))).toString("utf8").replace(/^\uFEFF/, "");
 }
 async function fetchBuffer(url: string) {
-  const body = Buffer.from(await (await fetchWithRetry(url, 30_000)).arrayBuffer());
-  if (body.length > MAX_BYTES) throw new Error("response too large");
-  return body;
+  return boundedBody(await fetchWithRetry(url, 30_000));
 }
 
 export type Deps = {
@@ -99,6 +115,9 @@ export async function main(deps: Deps) {
   const registry = readJson<Registry>("v2/sources.json");
   if (!registry) throw new Error("data/v2/sources.json is missing");
   const automation = new Map(registry.sources.map((s) => [s.id, s.automation]));
+  const redistributable = (id: string) => registry.sources.some(source =>
+    source.id === id && ["allowed", "allowed-existing-use"].includes(source.automation)
+    && ["allowed", "allowed-with-attribution"].includes(source.redistribution));
   const reports: StreamReport[] = [];
   const files: Record<string, string> = {};
   let conflict: PriceChange[] = [];
@@ -115,9 +134,9 @@ export async function main(deps: Deps) {
     let europe: EuropeTable | null = null;
     if (runs("europe")) {
       const providers = EUROPE_PROVIDERS.filter((p) => {
-        const mode = automation.get(p.id);
-        if (mode === "blocked" || !mode) console.log(`Skipping ${p.id}: registry automation=${mode ?? "unregistered"}`);
-        return mode !== "blocked" && !!mode;
+        const enabled = redistributable(p.id);
+        if (!enabled) console.log(`Skipping ${p.id}: automation or redistribution is not approved`);
+        return enabled;
       });
       const selection = await selectEurope(providers.map((p) => ({ name: p.id, load: async () => ({ source: p.source, url: p.url, ...p.parser(await fetchText(p.url)) }) })), previous, now);
       europeStatus = selection.status;
@@ -133,7 +152,9 @@ export async function main(deps: Deps) {
     }
 
     let kosovo: CountryPrices | null = null;
-    if (runs("kosovo-reference")) {
+    if (runs("kosovo-reference") && !redistributable("fuelo-kosovo")) {
+      reports.push({ id: "kosovo-reference", status: "unavailable", detail: "Fuelo redistribution is not verified; last accepted observation retained.", sourceDate: null });
+    } else if (runs("kosovo-reference")) {
       try {
         kosovo = parseKosovoFromFuelo(await fetchText(KOSOVO_FUELO_URL));
         const acceptedDate = previous?.countries.find((c) => c.country === "Kosovo")?.source_as_of;

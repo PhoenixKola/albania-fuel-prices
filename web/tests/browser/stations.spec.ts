@@ -1,7 +1,45 @@
 import { expect, test } from "@playwright/test";
+import { existsSync } from "node:fs";
 
 const origin = "https://karburantisot.com";
 const station = { type: "way", id: 390046236, center: { lat: 42.0711832, lon: 19.5069972 }, tags: { amenity: "fuel", name: "Kastrati" } };
+
+test("reviewed France snapshot serves station prices, True Savings and a labelled cache fallback", async ({ page }) => {
+  test.skip(process.env.VITE_FR_STATION_PILOT !== "true" || !existsSync("public/station-data/fr/latest.json"), "Requires the local France pilot fixture");
+  const manifest = await page.request.get("http://127.0.0.1:4175/station-data/fr/latest.json").then(response => response.json());
+  const fresh = Date.parse(manifest.checkedAt) + 60_000;
+  await page.clock.setFixedTime(new Date(fresh));
+  await page.addInitScript(() => localStorage.setItem("karburanti-privacy-v1", JSON.stringify({ version: 1, necessary: true, advertising: false })));
+  let failManifest = false;
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin && url.origin !== "http://127.0.0.1:4175") return route.abort();
+    if (failManifest && url.pathname === "/station-data/fr/latest.json") return route.fulfill({ status: 503 });
+    return route.fulfill({ response: await route.fetch({ url: `http://127.0.0.1:4175${url.pathname}${url.search}` }) });
+  });
+  await page.goto(`${origin}/stations`);
+  const panel = page.locator(".stationPilot");
+  await expect(panel).toContainText("This search uses the station map");
+  const city = panel.getByLabel("French city or search location");
+  await city.selectOption("Paris");
+  await expect(panel.locator(".stationPilotList")).toContainText("EUR/L");
+  await expect(panel.locator(".stationPilotList")).toContainText("Reported");
+  const compare = panel.getByLabel("Compare with");
+  await expect(compare.locator("option").nth(1)).toBeAttached();
+  await compare.selectOption({ index: 1 });
+  await panel.getByLabel("Total extra driving (km)").fill("5");
+  await panel.getByLabel("Fuel used for driving (EUR/L)").fill("2");
+  await expect(panel).toContainText("Estimated net saving");
+  await city.selectOption("");
+  await expect(panel.locator(".stationPilotList")).toHaveCount(0);
+  failManifest = true;
+  await page.clock.setFixedTime(new Date(fresh + 16 * 60_000));
+  await city.selectOption("Paris");
+  await expect(panel).toContainText("Saved results. Price sorting and savings estimates are paused.");
+  await expect(panel.getByRole("heading", { name: "True Savings" })).toHaveCount(0);
+  await city.selectOption("Nice");
+  await expect(panel).toContainText("Station prices are unavailable");
+});
 
 test("failed station request retries immediately, preserves empty/error distinction, and changes radius on mobile", async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem("karburanti-privacy-v1", JSON.stringify({ version: 1, necessary: true, advertising: false })));

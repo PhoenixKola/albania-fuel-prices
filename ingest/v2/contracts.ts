@@ -177,7 +177,7 @@ export function regulationStatus(
   if (record.superseded_by) return "superseded";
   if (record.expires_at && now.getTime() >= Date.parse(record.expires_at)) return "expired";
   const day = 86_400_000;
-  const start = Date.parse(record.effective_from ?? record.published_at ?? "");
+  const start = Date.parse(record.effective_from ?? "");
   if (!Number.isFinite(start) || start > now.getTime()) return "unconfirmed";
   if (!checkedOn || now.getTime() - Date.parse(`${checkedOn}T00:00:00Z`) > policy.recheck_max_age_days * day) return "unconfirmed";
   if (now.getTime() - start > policy.current_window_days * day) return "unconfirmed";

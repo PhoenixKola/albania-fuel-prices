@@ -60,6 +60,7 @@ test("an old Albanian decision is a dated record without a 50 L figure; a fresh 
 test("the Kosovo margin rule is explanatory text, never a price figure", () => {
   const view = marketOfficial("XK", new Date("2026-12-11T09:00:00Z"))!;
   assert.equal(view.kind, "rule");
+  assert.equal(view.status, "unconfirmed");
   const en = renderToStaticMarkup(createElement(OfficialRegulationView, { view, lang: "en" }));
   assert.match(en, /€0\.12\/L above the average supply price/);
   assert.match(en, /not a pump price/);

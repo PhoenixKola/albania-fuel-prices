@@ -186,7 +186,7 @@
           "effective_from": null,
           "expires_at": null,
           "temporary": true,
-          "scope_text": "Temporary price regulation for petroleum products used in transport. Maximum wholesale and retail prices are the average supply (import) price plus a fixed margin; the ministry does not publish the supply price.",
+          "scope_text": "MINTI decision 01/162, dated 7 December 2026. The published decision gives a 30-day period beginning when it enters into force, one day after Official Gazette publication. Gazette publication date is not verified. Retail and wholesale limits are based on average supply price plus a fixed margin.",
           "margins": [
             {
               "scope": "wholesale",
@@ -207,7 +207,7 @@
           "verification": {
             "method": "reviewed-import",
             "verified_at_utc": "2026-12-11T10:09:33.936Z",
-            "evidence_url": "https://minti.rks-gov.net/news/minti-vendos-cmimet-tavan-per-produktet-e-naftes-ne-mbrojtje-te-konsumatoreve/",
+            "evidence_url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Odluka-o-privremenom-regulisanju-cena-i-odredivanju-drugih-zastitnih-mera-za-naftne-derivate-derivate-koji-se-koriste-u-transportu.pdf",
             "reviewer": "Karburanti Sot team"
           }
         }

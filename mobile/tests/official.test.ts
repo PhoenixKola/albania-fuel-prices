@@ -45,6 +45,7 @@ test("a freshly checked decision is current and gets the 50 L maximum", () => {
 
 test("Kosovo margin rule is text only; no file means no module", () => {
   const view = marketOfficial("XK", new Date("2026-12-11T09:00:00Z"), file)!;
+  assert.equal(view.status, "unconfirmed");
   const en = officialText(view, i18n.en)!;
   assert.equal(en.figures.length, 0);
   assert.match(en.body, /€0\.12\/L above the average supply price/);

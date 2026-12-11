@@ -1,7 +1,6 @@
 import { ALBANIAN_ENABLED } from "../config/features";
 import { useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { Routes, Route, useLocation, useParams, useNavigate } from "react-router-dom";
-import AlbaniaSqPage from "../pages/AlbaniaSqPage";
 import acceptedSnapshot from "../../../data/latest.json";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, pairedAlbaniaPath, sqDate } from "../config/localizedAlbania";
 import "../styles/sq-fuel.css";
@@ -33,6 +32,7 @@ import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 
 import HomePage from "../pages/HomePage";
+const AlbaniaSqPage = lazy(() => import("../pages/AlbaniaSqPage"));
 const StationsPage = lazy(() => import("../pages/StationsPage"));
 const ComparePage = lazy(() => import("../pages/ComparePage"));
 const RankingsPage = lazy(() => import("../pages/RankingsPage"));

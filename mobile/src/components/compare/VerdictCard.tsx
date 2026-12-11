@@ -1,6 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import type { TDict } from "../../i18n";
 import type { CompareLane } from "../../hooks/useCompareModel";

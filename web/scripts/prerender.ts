@@ -634,7 +634,7 @@ const STATIC_ROUTES: RouteEntry[] = [
     datePublished: "2026-08-05",
     dateModified: regionalFuelReport().asOf ?? undefined,
     priceBearing: true,
-    content: `<article class="contentPage reportPage">${freshnessNotice()}<div class="reportBody marketReportHtml">${MARKET_REPORT_HTML}</div>${renderToStaticMarkup(createElement(RegionalFuelReport, { lang: "en", interactive: false }))}</article>`,
+    content: `<article class="contentPage reportPage reportStatic">${freshnessNotice()}<div class="reportBody marketReportHtml">${MARKET_REPORT_HTML || `<h1 class="contentPageTitle">${escapeHtml(editorialCopy.en.report.unavailableTitle)}</h1><p class="contentBody">${escapeHtml(editorialCopy.en.report.unavailableText)}</p>`}</div>${renderToStaticMarkup(createElement(RegionalFuelReport, { lang: "en", interactive: false }))}</article>`,
   },
   {
     path: "/daily-challenge",

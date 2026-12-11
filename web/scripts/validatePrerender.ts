@@ -8,18 +8,22 @@ import { countryMetaDescription } from "../src/config/countryMetaDescription";
 import { isCountryIndexable } from "../src/generated/indexableCountries";
 import type { LatestEurope } from "../src/models/fuel";
 import { embedPath, euro, fuels, locales, markets, regionalFuelReport, themes } from "../src/config/regionalFuel";
+import { loadEnv } from "vite";
+import { validateStationAssets } from "./validateStationAssets";
 import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
 import { fuelDetourCopy } from "../src/config/fuelDetourCopy";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, albaniaAlternates, albaniaSqModel, sqAlbaniaSchema } from "../src/config/localizedAlbania";
 
 const dist = resolve(import.meta.dirname, "../dist");
+const stationTiles = validateStationAssets(dist, { ...loadEnv("production", resolve(dist, ".."), "VITE_"), ...process.env });
+if (stationTiles) console.log(`Validated ${stationTiles} France station tiles against the immutable manifest.`);
 const data = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../data/latest.json"), "utf8")) as LatestEurope;
 const sitemap = readFileSync(resolve(dist, "sitemap.xml"), "utf8");
 const required = [
   SQ_ALBANIA_PATH,
   "/", "/fuel-prices/albania", "/fuel-prices/kosovo", "/fuel-prices/greece",
   "/fuel-prices/italy", "/fuel-prices/croatia", "/fuel-prices/portugal",
-  "/compare", "/trip-cost-calculator", "/fuel-detour-calculator", "/stations", "/road-status",
+  "/compare", "/trip-cost-calculator", "/fuel-detour-calculator", "/stations", "/road-status", "/market-report",
   "/insights/cross-border-fill-up-math", "/insights/six-months-of-balkan-fuel-prices",
 ];
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

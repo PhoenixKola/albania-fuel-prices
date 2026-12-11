@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { Theme } from "../../theme/theme";
 import { makeSegmentedStyles } from "./SegmentedControl.styles";
 import AnimatedPressable from "./AnimatedPressable";

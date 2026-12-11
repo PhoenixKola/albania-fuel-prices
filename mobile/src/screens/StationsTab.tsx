@@ -1,7 +1,7 @@
 import StationPricePilot from "../components/stations/StationPricePilot";
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Keyboard, Linking, RefreshControl, ScrollView, Text, TextInput, View, type ListRenderItem } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 
 import { FREE_MAX_RADIUS_M, STATION_RADII_M, useApp } from "../context/AppContext";

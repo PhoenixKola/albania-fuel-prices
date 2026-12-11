@@ -17,6 +17,7 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "shared/**"
       - "data/**"
       - ".github/workflows/deploy-web.yml"
   workflow_call:

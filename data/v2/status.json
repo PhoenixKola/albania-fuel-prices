@@ -1,11 +1,17 @@
 {
   "schema": "karburanti.status.v1",
   "streams": {
-    "europe": {
+    "xk-rules": {
       "status": "ok",
       "since": "2026-12-11",
       "source_date": "2026-12-07",
-      "detail": "tolls-eu: publication 2026-12-07 is not newer than accepted cargopedia.net 2026-12-07"
+      "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
+    },
+    "europe": {
+      "status": "unavailable",
+      "since": "2026-12-11",
+      "source_date": "2026-12-07",
+      "detail": "No provider enabled"
     },
     "kosovo-reference": {
       "status": "unavailable",
@@ -18,12 +24,6 @@
       "since": "2026-12-11",
       "source_date": "2026-10-10",
       "detail": "No new Board decision; latest AL-BT-2026-10-10-006."
-    },
-    "xk-rules": {
-      "status": "ok",
-      "since": "2026-12-11",
-      "source_date": "2026-12-07",
-      "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
     },
     "eu-weekly": {
       "status": "ok",

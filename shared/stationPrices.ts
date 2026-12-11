@@ -35,13 +35,13 @@ export function distanceKm(a: Center, b: Center) {
   return 12742 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-function manifestIsValid(value: unknown): value is Manifest {
+export function stationManifestIsValid(value: unknown): value is Manifest {
   const m = value as Manifest | null;
   return !!m && m.schema === "karburanti.station-retail.v1" && m.country === "FR" && m.currency === "EUR" && m.unit === "litre" &&
     /^[a-f0-9]{64}$/.test(m.version) && instant(m.checkedAt) && Array.isArray(m.cells) && m.cells.length > 0 && m.cells.length < 3000 &&
-    m.cells.every(key => typeof key === "string" && /^\d{3}_-?\d{1,2}$/.test(key));
+    new Set(m.cells).size === m.cells.length && m.cells.every(key => typeof key === "string" && /^\d{3}_-?\d{1,2}$/.test(key));
 }
-function tileIsValid(value: unknown, key: string): value is PricedStation[] {
+export function stationTileIsValid(value: unknown, key: string): value is PricedStation[] {
   return Array.isArray(value) && value.length <= 1500 && value.every((s: PricedStation) =>
     s && /^fr-prix-carburants:\d{1,12}$/.test(s.id) && typeof s.address === "string" && typeof s.city === "string" &&
     typeof s.lat === "number" && typeof s.lon === "number" && coveredArea(s) && cellKey(s) === key &&
@@ -55,10 +55,11 @@ export type StationSearch = { status: "unavailable" | "outside" } | {
 export function stationQuery(base: string, fetcher = fetch, clock = Date.now) {
   const tiles = new Map<string, PricedStation[]>();
   const results = new Map<string, Extract<StationSearch, { status: "ok" }>>();
-  let pointer: { manifest: Manifest; expires: number } | undefined;
+  let pointer: { manifest: Manifest; cells: Set<string>; expires: number } | undefined;
   async function json(url: string, signal: AbortSignal) {
     const response = await fetcher(url, { signal });
     if (!response.ok) throw new Error(String(response.status));
+    if (Number(response.headers.get("content-length")) > 800000) throw new Error("oversized station asset");
     const body = await response.text();
     if (body.length > 800000) throw new Error("oversized station asset");
     return JSON.parse(body) as unknown;
@@ -74,15 +75,15 @@ export function stationQuery(base: string, fetcher = fetch, clock = Date.now) {
     const timer = setTimeout(abort, 8000);
     try {
       const now = clock();
-      let manifest = pointer && pointer.expires > now ? pointer.manifest : undefined;
-      if (!manifest) {
+      let current = pointer && pointer.expires > now ? pointer : undefined;
+      if (!current) {
         const value = await json(`${base}/latest.json`, controller.signal);
-        if (!manifestIsValid(value) || Date.parse(value.checkedAt) > now || now - Date.parse(value.checkedAt) > 7 * DAY) throw new Error("invalid manifest");
-        manifest = value;
-        pointer = { manifest, expires: now + 15 * 60000 };
+        if (!stationManifestIsValid(value) || Date.parse(value.checkedAt) > now || now - Date.parse(value.checkedAt) > 7 * DAY) throw new Error("invalid manifest");
+        current = { manifest: value, cells: new Set(value.cells), expires: now + 15 * 60000 };
+        pointer = current;
       }
-      const { version, checkedAt } = manifest;
-      const keys = cells.filter(key => manifest.cells.includes(key));
+      const { version, checkedAt } = current.manifest;
+      const keys = cells.filter(key => current.cells.has(key));
       const found: PricedStation[][] = [];
       for (let i = 0; i < keys.length; i += 4) {
         found.push(...await Promise.all(keys.slice(i, i + 4).map(async key => {
@@ -90,7 +91,7 @@ export function stationQuery(base: string, fetcher = fetch, clock = Date.now) {
           const existing = tiles.get(path);
           if (existing) return existing;
           const value = await json(`${base}/${path}`, controller.signal);
-          if (!tileIsValid(value, key)) throw new Error("invalid tile");
+          if (!stationTileIsValid(value, key)) throw new Error("invalid tile");
           if (tiles.size >= 48) tiles.delete(tiles.keys().next().value!);
           tiles.set(path, value);
           return value;

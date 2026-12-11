@@ -392,8 +392,7 @@
 .editorialExperience-newsroom .tableCaption { padding: 15px 16px; color: var(--ed-ink); font-weight: 800; text-align: left; }
 
 .marketReportHtml .contentPage { padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
-.marketReportHtml .contentPage > .contentPageTitle,
-.marketReportHtml .contentPage > .contentBody { display: none; }
+.reportPage:not(.reportStatic) .marketReportHtml .contentPage > :is(.contentPageTitle, .contentBody) { display: none; }
 .marketReportHtml .contentSection { margin: 0; padding: 0 0 58px; border: 0; background: transparent; box-shadow: none; }
 .marketReportHtml .contentSection + .contentSection { padding-top: 50px; border-top: 1px solid var(--ed-line); }
 .marketReportHtml .contentHeading { color: var(--ed-ink); font-size: clamp(27px, 3.2vw, 42px); letter-spacing: -0.044em; }

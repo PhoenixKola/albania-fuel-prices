@@ -39,8 +39,8 @@
       "terms_summary": "No terms of use or reuse licence found on the site (checked /fuel-prices, /about-site, footer). robots.txt does not restrict /fuel-prices. Rights are unclear, not granted.",
       "redistribution": "unclear",
       "automation": "allowed-existing-use",
-      "parser_status": "active (div layout, parser updated 2026-12-11)",
-      "failure_policy": "One request per run with 15 s timeout. On failure the last accepted Europe table is kept unchanged.",
+      "parser_status": "kept for tests; production ingest gated on verified redistribution",
+      "failure_policy": "The last accepted Europe table is kept unchanged while redistribution is unverified.",
       "last_verified": "2026-12-11",
       "evidence": ["Sample 2026-12-07: Albania gasoline95 1.78, diesel 2.18, LPG 0.77 EUR/L"],
       "owner_action": "Ask tolls.eu for written reuse permission, or replace with the EU Weekly Oil Bulletin for EU markets."
@@ -62,7 +62,7 @@
       "redistribution": "unclear",
       "automation": "allowed-existing-use",
       "parser_status": "active; since November 2026 every Kosovo row is 0,00 € (no data), which the parser rejects",
-      "failure_policy": "Zero or missing rows are ignored; Kosovo keeps its last real reading labelled historical-fallback.",
+      "failure_policy": "Ingest is gated on verified redistribution. Kosovo keeps its last real reading labelled historical-fallback.",
       "last_verified": "2026-12-11",
       "evidence": ["Rows 11.11.2026–11.12.2026 all 0,00 € (checked 2026-12-11)"]
     },

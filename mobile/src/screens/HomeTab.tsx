@@ -16,7 +16,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
 
 import { useApp } from "../context/AppContext";

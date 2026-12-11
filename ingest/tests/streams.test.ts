@@ -113,7 +113,7 @@ test("Kosovo margin rule: discovery flags newer fuel posts for review and never 
   const ok = await runKosovoRules(undefined, [minti], fetchQuiet, now);
   assert.equal(ok.outcome.status, "updated");
   assert.equal(ok.regulation.checked_on, "2026-12-11");
-  assert.equal(regulationStatus(ok.regulation.rules[0], ok.regulation.checked_on, now), "current");
+  assert.equal(regulationStatus(ok.regulation.rules[0], ok.regulation.checked_on, now), "unconfirmed");
 
   const busy = quiet.replace("</urlset>", `<url><loc>https://minti.rks-gov.net/news/minti-ndryshon-marzhat-e-naftes/</loc><lastmod>2026-12-10T12:00:00+00:00</lastmod></url></urlset>`);
   const flagged = await runKosovoRules(ok.regulation, [minti], async (url) => url.endsWith("sitemap_index.xml") ? index : busy, now);
@@ -200,6 +200,12 @@ test("status transitions only move `since` on a state change and raise a health 
   assert.deepEqual(quiet, healthy, "a healthy day does not change status.json");
 });
 
+test("the weekly bulletin can be stale even when the provider responds successfully", () => {
+  const now = new Date("2026-12-17T10:00:00Z");
+  const reports = [{ id: "eu-weekly", status: "unchanged" as const, sourceDate: "2026-12-07", detail: "same week" }];
+  assert.match(healthAlerts(nextStatus(undefined, reports, now), reports, now).join("\n"), /newest accepted bulletin.*2026-12-07/);
+});
+
 test("end to end: Europe providers all fail, official and EU streams still publish; reviewed import is idempotent", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ks-ingest-"));
   const dataDir = path.join(root, "data");
@@ -217,10 +223,9 @@ test("end to end: Europe providers all fail, official and EU streams still publi
   assert.equal(acceptRecord(candidate, "Karburanti Sot team", now, reviewedDir).changed, false);
 
   const xlsx = fs.readFileSync(fx("eu-weekly-2026-12-07.xlsx"));
+  const requested: string[] = [];
   const fetchText = async (url: string) => {
-    if (url.includes("cargopedia")) throw new Error("must not be fetched: blocked in the registry");
-    if (url.includes("tolls.eu")) throw new Error("HTTP 503");
-    if (url.includes("fuelo")) return "<table></table>";
+    requested.push(url);
     if (url.includes("njoftime")) return read("al-index.html");
     if (url.includes("/1747/")) return read("al-decision-nr6.html");
     if (url.includes("/1744/")) return read("al-decision-nr5.html");
@@ -231,6 +236,7 @@ test("end to end: Europe providers all fail, official and EU streams still publi
     throw new Error(`unexpected ${url}`);
   };
   const result = await main({ now, dataDir, reviewedDir, fetchText, fetchBuffer: async () => xlsx });
+  assert.ok(!requested.some(url => /cargopedia|tolls\.eu|fuelo/.test(url)), "providers without redistribution permission are not fetched");
   assert.equal(result.reports.find((r) => r.id === "europe")?.status, "unavailable");
   assert.ok(!result.written.includes("latest.json"), "legacy feed untouched when nothing new was accepted");
   const official = JSON.parse(fs.readFileSync(path.join(dataDir, "v2", "official.json"), "utf8"));

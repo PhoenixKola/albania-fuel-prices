@@ -8,18 +8,18 @@
     },
     "official": {
       "path": "data/v2/official.json",
-      "bytes": 8007,
-      "sha256": "858a71afc03ba3113e81082046a68b139476fc4921e8aef223346ee615bcfb98"
+      "bytes": 8170,
+      "sha256": "49dba0410e7d3c9b197831b0df307820c4ff250a715c76a7b94ca5eb2bab873e"
     },
     "sources": {
       "path": "data/v2/sources.json",
-      "bytes": 15703,
-      "sha256": "59ae56eac8bb7edc697a6ada049dd1c12203c30083c19c7bac0e5c9c4378c16a"
+      "bytes": 15718,
+      "sha256": "ceeff3bc9ee18d94a8c5198cb188bf837c58d91e48ed168cdc73d68635d8665b"
     },
     "status": {
       "path": "data/v2/status.json",
-      "bytes": 1034,
-      "sha256": "776de78838c5ef7d0a8d559837eb1d7a3a82a41d6aed79a3b84c2f8259ac2282"
+      "bytes": 977,
+      "sha256": "a1504a8d41cad02487b17132a332b184e149cc7c610b14948387982ac701f449"
     }
   },
   "legacy": [

@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import type { Lang, TDict } from "../../i18n";
 import type { Station } from "../../hooks/useNearbyStations";
