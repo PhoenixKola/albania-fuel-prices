@@ -31,7 +31,7 @@ export default function RegionalBrief({ market, lang, compact = false }: { marke
   const [latest, ...history] = regionalNotices(market);
   const authority = regionalAuthority[market];
   const newer = latest && regionalDiscoveryLead(market, latest.date);
-  return <section className="officialModule regionalNotice" aria-label={sq ? "Njoftime për çmimet tavan" : "Fuel ceiling notices"}>
+  return <section className="officialModule regionalNotice" data-regional-market={market} data-regional-date={latest?.date ?? ""} data-regional-prices={latest ? Object.keys(latest.prices).length : 0} aria-label={sq ? "Njoftime për çmimet tavan" : "Fuel ceiling notices"}>
     {latest ? <Notice row={latest} lang={lang} compact={compact} /> : <h2>{sq ? "Nuk ka çmim tavan të verifikuar" : "No verified regional ceiling available"}</h2>}
     {newer && <p><a href={newer.url}>{sq ? "Njoftim më i ri, në verifikim" : "Newer notice awaiting review"} · {regionalDate(newer.date, lang)}</a></p>}
     {!compact && history.length > 0 && <details><summary>{sq ? "Njoftime të mëparshme" : "Earlier announcements"}</summary>

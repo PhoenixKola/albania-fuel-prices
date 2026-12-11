@@ -40,7 +40,7 @@ jobs:
         run: npm run run
 
       - name: Reconcile publication-date review issue
-        if: steps.ingest.outputs.status == 'SOURCE_DATE_CONFLICT' || steps.ingest.outputs.status == 'UPDATED'
+        if: steps.ingest.outputs.status == 'SOURCE_DATE_CONFLICT' || steps.ingest.outputs.status == 'UPDATED' || steps.ingest.outputs.status == 'RETIRED'
         uses: actions/github-script@v7
         env:
           INGEST_STATUS: ${{ steps.ingest.outputs.status }}
@@ -64,8 +64,10 @@ jobs:
                 ].join('\n');
                 await github.rest.issues.create({ owner, repo, title, body });
               }
-              if (process.env.INGEST_STATUS === 'UPDATED' && existing) {
-                await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed', state_reason: 'completed' });
+              if (['UPDATED', 'RETIRED'].includes(process.env.INGEST_STATUS) && existing) {
+                const retired = process.env.INGEST_STATUS === 'RETIRED';
+                if (retired) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body: 'Closing the legacy-provider discrepancy as obsolete: that provider is retired, its accepted history stays frozen, and the replacement EU bulletin and regional notice streams have independent health monitoring. This does not confirm or accept the disputed readings.' });
+                await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed', state_reason: retired ? 'not_planned' : 'completed' });
               }
             } catch (error) {
               core.warning(`Could not reconcile fuel source review issue: ${error.message}`);

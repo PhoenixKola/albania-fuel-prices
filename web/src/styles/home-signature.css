@@ -130,3 +130,10 @@
   .navRefreshButton.is-refreshing svg { animation: none; }
   .homeButton, .homePulsePriceRow { transition: none; }
 }
+
+/* Native-currency values and long regional fuel names must fit independently. */
+.homePulsePriceRow { grid-template-columns: 24px minmax(0, 1fr) max-content; column-gap: 10px; }
+.homePulsePriceName { display: grid; grid-template-columns: 7px minmax(0, 1fr); gap: 5px 8px; overflow-wrap: anywhere; line-height: 1.25; }
+.homePulsePriceName small { grid-column: 2; white-space: normal; overflow: visible; font-size: 8px; }
+.homePulsePriceRow strong { font-size: clamp(19px, 2.2vw, 32px); white-space: nowrap; }
+@media (max-width: 420px) { .homePulsePriceRow { grid-template-columns: 16px minmax(0, 1fr) max-content; column-gap: 6px; } .homePulsePriceRow strong { font-size: 20px; } }

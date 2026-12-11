@@ -529,3 +529,10 @@
   background: repeating-linear-gradient(90deg, var(--home-emerald) 0 16px, transparent 16px 30px);
   opacity: 0.4;
 }
+
+/* Keep the label and selected state in their own track, never under the price. */
+.lrBoardGrade { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.4cqi; row-gap: 2px; white-space: normal; line-height: 1.1; }
+.lrBoardGradeText { min-width: 0; overflow-wrap: anywhere; }
+.lrBoardGrade .lrBoardSelected { grid-column: 2; justify-self: start; padding: 0; background: none; color: var(--lr-teal); font-size: clamp(7px, 1.45cqi, 9px); line-height: 1; }
+.lrBoardRow { gap: 1.8cqi; }
+.lrBoardValue, .lrHero-tall .lrBoardValue { font-size: clamp(17px, 6.2cqi, 34px); justify-self: end; }

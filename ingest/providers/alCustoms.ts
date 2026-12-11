@@ -17,7 +17,9 @@ export function parseCustomsIndex(html: string): IndexEntry[] {
     const month = MONTHS.indexOf(m[4]) + 1;
     if (!month) continue;
     const docId = Number(m[2]);
-    const url = new URL(m[1], ORIGIN).toString();
+    const parsed = new URL(m[1], ORIGIN);
+    if (parsed.origin !== new URL(ORIGIN).origin || parsed.username || parsed.password) continue;
+    const url = parsed.toString();
     found.set(docId, { docId, url, titleDate: `${m[5]}-${String(month).padStart(2, "0")}-${m[3].padStart(2, "0")}` });
   }
   return [...found.values()].sort((a, b) => b.docId - a.docId);

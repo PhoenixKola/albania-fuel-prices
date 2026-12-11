@@ -76,12 +76,38 @@ export function assessLive({ live, repoAsOf, relevantChanges = false, legacyCove
   return { status: "HEALTHY", ageDays: Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - sourceDay) / 86_400_000), legacy: !live.buildSha };
 }
 
+/** Check crawlable regional data rather than interpreting a green EU deployment as regional availability. */
+export function assessRegional(html, regional, official, now = new Date()) {
+  const lines = [];
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  for (const market of ["AL", "XK"]) {
+    const dates = [
+      ...(regional.notices ?? []).filter(row => row.market === market && row.date <= today && Object.keys(row.prices ?? {}).length).map(row => row.date),
+      ...(official.markets?.[market]?.ceilings ?? []).filter(row => Date.parse(row.effective_from) <= now.getTime() && row.prices.some(price => price.scope === "retail" && price.currency === (market === "AL" ? "ALL" : "EUR"))).map(row => row.decision_date),
+    ];
+    const expected = dates.sort().at(-1);
+    const tag = [...html.matchAll(/<section\b[^>]*>/g)].map(match => match[0]).find(section => section.includes(`data-regional-market="${market}"`));
+    const liveDate = tag?.match(/data-regional-date="([^"]*)"/)?.[1];
+    const count = Number(tag?.match(/data-regional-prices="(\d+)"/)?.[1]);
+    if (!tag || !Number.isInteger(count)) throw new Error(`Missing regional availability marker for ${market}`);
+    if (!expected) {
+      if (count !== 0 || liveDate) throw new Error(`Unexpected regional prices for ${market}`);
+      lines.push(`::warning::${market}: no accepted dated regional prices in repository.`);
+      continue;
+    }
+    if (liveDate !== expected || count < 1) throw new Error(`Regional deployment mismatch for ${market}: expected ${expected}, found ${liveDate || "none"} (${count} prices)`);
+    lines.push(`${market}: ${count} dated regional price(s), ${liveDate}; not proof of current pump prices.`);
+  }
+  return lines;
+}
+
 async function fetchLive() {
   const response = await fetch(`https://karburantisot.com/?verification=${Date.now()}`, {
     headers: { "Cache-Control": "no-cache", Pragma: "no-cache" }, signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`Homepage HTTP ${response.status}`);
-  return parseLiveMarkers(await response.text());
+  const html = await response.text();
+  return { ...parseLiveMarkers(html), html };
 }
 
 function buildCoverage(live) {
@@ -128,6 +154,9 @@ export async function main() {
       const repoEu = JSON.parse(fs.readFileSync("data/v2/eu-weekly.json", "utf8")).weeks.map((w) => w.as_of).sort().at(-1);
       assessEu(live.euAsOf, repoEu);
       const lines = [`EU reference week: ${live.euAsOf} (repository ${repoEu})`, `Legacy app feed publication: ${live.asOf} (frozen for installed apps)`, `Accepted repository publication: ${repoAsOf}`, `Live build date: ${live.buildDate}`, `Live build commit: ${live.buildSha ?? "legacy marker absent"}`, "Deployment integrity: healthy"];
+      const regional = JSON.parse(fs.readFileSync("data/v2/regional.json", "utf8"));
+      const official = JSON.parse(fs.readFileSync("data/v2/official.json", "utf8"));
+      lines.push(...assessRegional(live.html, regional, official));
       if (result.legacy) lines.push("Legacy build marker: publication matches and build date covers latest web/data change; commit-level verification begins after next deploy.");
       const euAgeDays = Math.floor((Date.now() - Date.parse(`${live.euAsOf}T00:00:00Z`)) / 86_400_000);
       if (euAgeDays > Number(process.env.SOURCE_AGE_WARNING_DAYS || 10)) {

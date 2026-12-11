@@ -1,3 +1,5 @@
+import { alNoticeHealth } from "../streams/regionalHealth";
+import type { OfficialCeiling } from "../v2/contracts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import reviewed from "../review/regional.json";
@@ -25,4 +27,17 @@ test("daily discovery uses the notice URL date and ignores foreign or bogus cale
     <a href="${valid}">Duplicate</a><a href="${valid.replace("09-", "39-")}">Bogus date</a>
     <loc>${valid.replace("minti.rks-gov.net", "other.test")}</loc>`;
   assert.deepEqual(mintiDailyLinks(fixture), [{ url: valid, date: "2026-12-09" }]);
+});
+
+test("Albania review alert follows the evidence and can recover", () => {
+  const al = validateRegional(reviewed, day)[0];
+  const now = new Date("2026-12-11T19:00:00Z");
+  const check = { id: "al-decisions", status: "updated" as const, detail: "Primary decision accepted", sourceDate: al.date };
+  const pending = alNoticeHealth(al, [], check, now);
+  assert.equal(pending.status, "quarantined");
+  assert.match(pending.alert!, /2026-12-11/);
+  const primary = { decision_date: al.date, effective_from: "2026-12-11T14:00:00+01:00" } as OfficialCeiling;
+  assert.equal(alNoticeHealth(al, [primary], check, now).status, "unchanged");
+  assert.equal(alNoticeHealth(al, [primary], { ...check, status: "unavailable" }, now).status, "unavailable");
+  assert.equal(alNoticeHealth(al, [{ ...primary, effective_from: "2026-12-12T14:00:00+01:00" }], check, now).status, "quarantined");
 });

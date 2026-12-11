@@ -9,7 +9,7 @@ import { getFlagImgUrl, getIso2ForCountry } from "../../../utils/countryFlag";
 import { boardDating, signed } from "./boardModel";
 import TripSelect from "../../content/TripSelect";
 import type { HomeFreshness, HomeHeroModel } from "../../content/HeroIntro";
-import { regionalAmount, regionalAuthority, regionalDate, regionalLabel, regionalMarket, regionalNames, regionalNotices } from "../../../config/regionalNotices";
+import { regionalAmount, regionalAuthority, regionalDate, regionalFuelForSlot, regionalLabel, regionalMarket, regionalNames, regionalNotices } from "../../../config/regionalNotices";
 
 export type StationBoardProps = {
   t: TDict;
@@ -86,15 +86,15 @@ export function StationBoard(props: StationBoardProps) {
       <div className="lrBoardRows">
         {FUEL_TYPES.map((fuel) => {
           const value = getEurPrice(selected, fuel);
-          const regionalFuel = fuel === "gasoline95" && notice?.prices.gasoline ? "gasoline" : fuel === "lpg" && notice?.prices.gas ? "gas" : fuel;
-          const reportedAmount = notice?.prices[regionalFuel];
+          const regionalFuel = regionalFuelForSlot(notice, fuel);
+          const reportedAmount = regionalFuel && notice?.prices[regionalFuel];
           const active = fuel === model.fuelType;
           return (
             <button key={fuel} type="button" className={`lrBoardRow${active ? " is-selected" : ""}`} aria-pressed={active} onClick={() => onSelectFuel(fuel)}>
               <span className="lrBoardGrade">
                 <i aria-hidden="true" />
-                {reportedAmount ? regionalNames[regionalFuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuel)}
-                {active ? <small>{c.selected}</small> : null}
+                <span className="lrBoardGradeText">{regionalFuel ? regionalNames[regionalFuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuel)}</span>
+                {active ? <small className="lrBoardSelected">{c.selected}</small> : null}
               </span>
               <strong key={`${model.country}|${fuel}|${currency}`} className="lrBoardValue">
                 {notice && reportedAmount ? `${regionalAmount(reportedAmount, notice.currency, lang)}/L` : busy ? <span className="lrBoardPending">{c.loading}</span> : value == null || market ? <span className="lrBoardMissing">— <small>{data || market ? c.notReported : c.rowUnavailable}</small></span> : formatFuelPrice(model.country, value, currency, fxRates)}
@@ -105,7 +105,7 @@ export function StationBoard(props: StationBoardProps) {
       </div>
 
       {market ? <p className="lrBoardFoot">
-        <span>{lang === "sq" ? "Për datën e shënuar. Vlefshmëria nuk është konfirmuar." : "Dated figures. Current validity unconfirmed."}</span>
+        <span>{notice?.daily ? (lang === "sq" ? "Vetëm për datën e shënuar." : "For the stated date only.") : lang === "sq" ? "Vlefshmëria nuk është konfirmuar." : "Current validity unconfirmed."}</span>
         <a href={`/fuel-prices/${market === "AL" ? "albania" : "kosovo"}`}>{lang === "sq" ? "Burimet dhe hollësitë" : "Sources and details"}</a>
         {!notice && <a href={regionalAuthority[market].url}>{regionalAuthority[market].name}</a>}
       </p> : <p className="lrBoardFoot">

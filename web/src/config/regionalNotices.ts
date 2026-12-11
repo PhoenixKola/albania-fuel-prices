@@ -1,12 +1,14 @@
 import file from "../../../data/v2/regional.json";
 import type { RegionalNotice, RegionalMarket, RegionalFuel } from "../../../ingest/v2/regional";
+import type { FuelType } from "../models/fuel";
 import type { Lang } from "../models/i18n";
 import { OFFICIAL, statedLocalTime } from "../models/official";
 
 const notices = file.notices as RegionalNotice[];
 export const regionalMarket = (country: string): RegionalMarket | null => country === "Albania" ? "AL" : country === "Kosovo" ? "XK" : null;
 export function regionalNotices(market: RegionalMarket, now = Date.now()) {
-  const history = notices.filter(row => row.market === market);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
+  const history = notices.filter(row => row.market === market && row.date <= today);
   for (const decision of OFFICIAL?.markets[market]?.ceilings ?? []) {
     if (Date.parse(decision.effective_from) > now) continue;
     const prices = decision.prices.filter(price => price.scope === "retail" && price.currency === (market === "AL" ? "ALL" : "EUR"));
@@ -20,7 +22,7 @@ export function regionalNotices(market: RegionalMarket, now = Date.now()) {
       sources: [{ publisher: regionalAuthority[market].name, url: decision.source_url }],
     });
   }
-  return history.sort((a, b) => b.date.localeCompare(a.date) || a.tier.localeCompare(b.tier));
+  return history.sort((a, b) => b.date.localeCompare(a.date) || a.tier.localeCompare(b.tier) || (b.time ?? "").localeCompare(a.time ?? ""));
 }
 export const regionalUpdate = (market: RegionalMarket) => regionalNotices(market)[0]?.date;
 export const regionalAuthority = {
@@ -55,4 +57,33 @@ export function regionalLabel(row: RegionalNotice, lang: Lang) {
 export function regionalDiscoveryLead(market: RegionalMarket, date: string) {
   const lead = file.xkLead as ({ date: string; url: string; revision?: boolean } | null);
   return market === "XK" && lead && (lead.date > date || (lead.date === date && lead.revision)) ? lead : null;
+}
+
+/** A UI slot is not a claim about the grade or type of the published fuel. */
+export function regionalFuelForSlot(row: RegionalNotice | undefined, fuel: FuelType): RegionalFuel | undefined {
+  if (!row) return undefined;
+  if (row.prices[fuel] !== undefined) return fuel;
+  if (fuel === "gasoline95" && row.prices.gasoline !== undefined) return "gasoline";
+  if (fuel === "lpg" && row.prices.gas !== undefined) return "gas";
+  return undefined;
+}
+
+/** Compare only actual dated readings of the same fuel, scope, currency and evidence tier. */
+export function regionalHistory(rows: RegionalNotice[], fuel: FuelType) {
+  const latest = rows[0];
+  const key = regionalFuelForSlot(latest, fuel);
+  if (!latest || !key) return [];
+  const byDate = new Map<string, number>();
+  for (const row of rows) {
+    const amount = row.prices[key];
+    if (row.market !== latest.market || row.currency !== latest.currency || row.scope !== latest.scope || row.tier !== latest.tier || row.daily !== latest.daily || amount === undefined || byDate.has(row.date)) continue;
+    const value = Number(amount);
+    if (Number.isFinite(value) && value > 0) byDate.set(row.date, value);
+  }
+  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }));
+}
+
+export function regionalScope(row: RegionalNotice, lang: Lang) {
+  if (lang === "sq") return `${row.daily ? "Vetëm për datën e shënuar." : "Vlefshmëria aktuale nuk është konfirmuar."} ${row.tier === "reported-ceiling" ? "Teksti zyrtar nuk është verifikuar. " : ""}Çmimet në pompë mund të ndryshojnë.`;
+  return `${row.daily ? "For the stated date only." : "Current validity unconfirmed."} ${row.tier === "reported-ceiling" ? "Official text not independently verified. " : ""}Pump prices may differ.`;
 }

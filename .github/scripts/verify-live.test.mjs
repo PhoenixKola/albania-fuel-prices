@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assessEu, assessFrance, assessLive, parseLiveMarkers } from "./verify-live.mjs";
+import { assessEu, assessFrance, assessLive, assessRegional, parseLiveMarkers } from "./verify-live.mjs";
 
 const now = new Date("2026-10-23T12:00:00Z");
 const sha = "a".repeat(40);
@@ -48,4 +48,16 @@ test("France live check validates pointer, status, tiles and cache headers", () 
   assert.throws(() => assessFrance({ pointer, status, tiles: [{ ...tiles[0], json: "<html>" }] }, at), /tile 195_9/);
   assert.throws(() => assessFrance({ pointer, status, tiles: [{ ...tiles[0], cacheControl: "max-age=300" }] }, at), /immutable/);
   assert.throws(() => assessFrance({ pointer, status, tiles }, new Date("2026-12-14T08:00:00Z")), /72-hour gate/);
+});
+
+test("regional deployment must publish both accepted dated notices", () => {
+  const at = new Date("2026-12-11T19:00:00Z");
+  const regional = { notices: [{ market: "AL", date: "2026-12-11", prices: { diesel: "185" } }, { market: "XK", date: "2026-12-11", prices: { diesel: "1.58" } }] };
+  const official = { markets: {} };
+  const al = '<section data-regional-market="AL" data-regional-date="2026-12-11" data-regional-prices="1">';
+  const xk = al.replace('"AL"', '"XK"');
+  assert.equal(assessRegional(al + xk, regional, official, at).length, 2);
+  assert.throws(() => assessRegional(al, regional, official, at), /Missing regional availability marker for XK/);
+  assert.throws(() => assessRegional(al + xk.replace('prices="1"', 'prices="0"'), regional, official, at), /Regional deployment mismatch for XK/);
+  assert.throws(() => assessRegional(al.replace('2026-12-11', '2026-12-09') + xk, regional, official, at), /Regional deployment mismatch for AL/);
 });
