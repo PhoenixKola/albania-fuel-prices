@@ -50,3 +50,6 @@ coverage/
 web/.test-dist/
 web/test-results/
 web/playwright-report/
+
+# Generated station pilot assets (local or CI artifact)
+/web/public/station-data/

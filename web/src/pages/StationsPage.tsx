@@ -12,7 +12,7 @@ export default function StationsPage({ t, lang, radiusM, setRadiusM }: Props) {
   const sq = lang === "sq";
   return (
     <>
-      <NearbyStationsCard t={t} radiusM={radiusM} setRadiusM={setRadiusM} />
+      <NearbyStationsCard pilotLang={lang} t={t} radiusM={radiusM} setRadiusM={setRadiusM} />
       <RoadStatusLink lang={lang} />
       <AdsterraNativeAd location="stations-after-map-tool" />
       <article className="contentPage">
@@ -25,7 +25,7 @@ export default function StationsPage({ t, lang, radiusM, setRadiusM }: Props) {
           <p className="contentBody">{t.stationsPlacesSource(ALBANIA_PLACE_LIST_RETRIEVED)} <a className="inlineLink" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames (CC BY 4.0)</a></p>
           <p className="contentBody">{sq
             ? "Kjo faqe nuk shfaq çmime aktuale në pompa të veçanta. Vlerat në faqen kryesore dhe në renditje janë referenca kombëtare të datuara. Konfirmoni çmimin dhe orarin te pika përpara një devijimi të posaçëm."
-            : "This page does not show current prices at individual pumps. Home and ranking values are dated country-level references. Confirm the station's price and hours before making a special detour."}</p>
+            : "The OpenStreetMap results do not include individual pump prices. Home and ranking values are dated country-level references. Confirm the station's price and hours before making a special detour."}</p>
         </section>
         <section className="contentSection">
           <h2 className="contentHeading">{sq ? "Vendndodhja dhe privatësia" : "Location and privacy"}</h2>

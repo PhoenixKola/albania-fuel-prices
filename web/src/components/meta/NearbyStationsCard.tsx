@@ -1,3 +1,5 @@
+import StationPricePilot from "./StationPricePilot";
+import "../../styles/station-pilot.css";
 import { useMemo, useRef, useState } from "react";
 import type { TDict } from "../../locales";
 import { useUserLocationWeb } from "../../hooks/useUserLocationWeb";
@@ -20,11 +22,12 @@ type Station = {
 
 type Props = {
   t: TDict;
+  pilotLang?: "en" | "sq";
   radiusM: number;
   setRadiusM: (v: number) => void;
 };
 
-export default function NearbyStationsCard({ t, radiusM, setRadiusM }: Props) {
+export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }: Props) {
   const loc = useUserLocationWeb();
   const nearby = useNearbyStationsWeb(loc.coords, radiusM, !!loc.place);
 
@@ -64,6 +67,7 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM }: Props) {
   };
 
   return (
+    <>
     <div className="card nearbyCard">
       <div className="nearbyTop">
         <div className="nearbyTopRow">
@@ -261,5 +265,7 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM }: Props) {
         ) : null}
       </div>
     </div>
+    {pilotLang && import.meta.env.VITE_FR_STATION_PILOT === "true" && <StationPricePilot center={loc.coords} radius={radiusM} lang={pilotLang} />}
+    </>
   );
 }

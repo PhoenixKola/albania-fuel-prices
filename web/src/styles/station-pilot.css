@@ -1,0 +1,8 @@
+﻿.stationPilot { overflow-wrap: anywhere; }
+.stationPilotFields, .stationPilotList li { display: flex; flex-wrap: wrap; gap: 12px; }
+.stationPilot label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; max-width: 100%; margin-block: 8px; }
+.stationPilot select, .stationPilot input { max-width: 100%; min-height: 44px; padding: 8px; color: var(--text); background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.stationPilotList { list-style: none; padding: 0; }
+.stationPilotList li { justify-content: space-between; border-block-start: 1px solid var(--border); padding: 12px 0; }
+.stationPilotSavings { border-block-start: 1px solid var(--border); padding-block-start: 12px; margin-block-start: 20px; }
+.stationPilot :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }

@@ -1,2 +1,5 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+/station-data/fr/latest.json
+  Cache-Control: public, max-age=300, must-revalidate

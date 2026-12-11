@@ -1,3 +1,4 @@
+import StationPricePilot from "../components/stations/StationPricePilot";
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Keyboard, Linking, RefreshControl, ScrollView, Text, TextInput, View, type ListRenderItem } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -451,6 +452,10 @@ export default function StationsTab() {
     />
   );
 
+  const pilot = process.env.EXPO_PUBLIC_FR_STATION_PILOT === "true" ? (
+    <StationPricePilot center={loc.coords} radius={ctx.radiusM} lang={lang} theme={theme} favorites={favoriteSet} toggleFavorite={toggleFavorite} />
+  ) : null;
+
   if (twoPane) {
     return (
       <View style={layout.screen}>
@@ -469,6 +474,7 @@ export default function StationsTab() {
             {controls}
             {stage}
             {cityPicker}
+            {pilot}
             {note}
           </ScrollView>
           <View style={layout.feedPane}>{list(feedHeader, layout.feedContent, null)}</View>
@@ -489,6 +495,7 @@ export default function StationsTab() {
           {controls}
           {stage}
           {cityPicker}
+          {pilot}
           {feedHeader}
         </View>,
         layout.listContent,

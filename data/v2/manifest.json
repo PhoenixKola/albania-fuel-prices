@@ -13,8 +13,8 @@
     },
     "sources": {
       "path": "data/v2/sources.json",
-      "bytes": 14731,
-      "sha256": "4668a7181401dfc4babb058b89c05a4f8938c5ecf83f1a9be5ad384e4312c8b7"
+      "bytes": 15703,
+      "sha256": "59ae56eac8bb7edc697a6ada049dd1c12203c30083c19c7bac0e5c9c4378c16a"
     },
     "status": {
       "path": "data/v2/status.json",

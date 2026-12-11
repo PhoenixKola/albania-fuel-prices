@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "run": "tsx run.ts",
     "review": "tsx review.ts",
-    "trends": "tsx trends.ts"
+    "trends": "tsx trends.ts",
+    "stations:fr": "tsx stationPrices.ts"
   },
   "keywords": [],
   "author": "",

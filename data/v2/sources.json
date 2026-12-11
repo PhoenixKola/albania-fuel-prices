@@ -180,19 +180,30 @@
       "category": "station-retail",
       "methodology": "Station-reported pump prices with station identifiers and coordinates.",
       "coverage": "France",
-      "fuels": [],
+      "fuels": [
+        "Gazole",
+        "SP95",
+        "E10",
+        "SP98",
+        "E85",
+        "GPLc"
+      ],
       "currency_unit": "EUR per litre",
-      "timestamp_semantics": "Per-station, per-fuel update timestamps (to verify).",
-      "cadence": "Near real-time files (to verify)",
-      "transport": "XML/ZIP (to verify)",
-      "terms_url": null,
-      "terms_summary": "Lead for Batch 2. Reported as Licence Ouverte / Open Licence — not yet verified by us.",
-      "redistribution": "unverified",
-      "automation": "not-implemented",
-      "parser_status": "lead",
-      "failure_policy": "n/a",
-      "last_verified": null,
-      "evidence": []
+      "timestamp_semantics": "Station and product price update in Europe/Paris local time. Ambiguous/nonexistent DST times are rejected.",
+      "cadence": "Official instant archive approximately every ten minutes. Pilot delivery cadence is separate.",
+      "transport": "ZIP, ISO-8859-1 XML",
+      "terms_url": "https://github.com/etalab/licence-ouverte/blob/master/open-licence.md",
+      "terms_summary": "Licence Ouverte 2.0 permits commercial reuse and redistribution with source and update date attribution.",
+      "redistribution": "allowed",
+      "automation": "allowed",
+      "parser_status": "Locally sampled and staged; production delivery gated until Batch 5.",
+      "failure_policy": "Reject incomplete or stale archive and retain previous pointer. Never substitute a national price.",
+      "last_verified": "2026-12-11",
+      "evidence": [
+        "https://www.prix-carburants.gouv.fr/rubrique/opendata/",
+        "https://www.data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/",
+        "https://donnees.roulez-eco.fr/opendata/instantane"
+      ]
     },
     {
       "id": "it-mimit",

@@ -11,7 +11,7 @@ export function bulletinWorkbookUrl(pageHtml: string): string | null {
 }
 
 /** Minimal ZIP reader (stored/deflate) for the two XML parts we need; avoids a spreadsheet dependency. */
-export function unzipEntries(buf: Buffer, wanted: string[]): Record<string, string> {
+export function unzipEntries(buf: Buffer, wanted: string[], maxBytes = 5_000_000, encoding: BufferEncoding = "utf8"): Record<string, string> {
   const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (eocd < 0) throw new Error("not a zip archive");
   const count = buf.readUInt16LE(eocd + 10);
@@ -30,9 +30,9 @@ export function unzipEntries(buf: Buffer, wanted: string[]): Record<string, stri
       const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
       const data = buf.subarray(start, start + size);
       if (method !== 0 && method !== 8) throw new Error(`unsupported zip method ${method}`);
-      const raw = method === 0 ? data : zlib.inflateRawSync(data);
-      if (raw.length > 5_000_000) throw new Error("zip entry too large");
-      out[name] = raw.toString("utf8");
+      const raw = method === 0 ? data : zlib.inflateRawSync(data, { maxOutputLength: maxBytes });
+      if (raw.length > maxBytes) throw new Error("zip entry too large");
+      out[name] = raw.toString(encoding);
     }
     p += 46 + nameLen + extra + comment;
   }
