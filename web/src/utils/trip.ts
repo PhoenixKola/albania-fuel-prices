@@ -1,5 +1,6 @@
 import type { CountryPrices, FuelType } from "../models/fuel";
 import { getEurPrice } from "./fuel";
+import { resolveRegionalPrice } from "../config/regionalNotices";
 
 export type TripLeg = { country: string; km: string; price?: string };
 export const MAX_USER_PRICE = 10;
@@ -28,7 +29,8 @@ export function calculateTrip(input: TripInput, countries: CountryPrices[], allP
     const distance = km === null ? null : km * (input.roundTrip ? 2 : 1);
     const liters = distance === null || consumption === null ? null : distance * consumption / 100;
     const row = countries.find((country) => country.country === leg.country);
-    const rawPrice = row ? getEurPrice(row, input.fuel) : null;
+    const rawPrice = resolveRegionalPrice(leg.country, input.fuel, allPerEur)
+      ?.eur ?? (row ? getEurPrice(row, input.fuel) : null);
     const reference = rawPrice !== null && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
     const entered = reference === null ? userPrice(leg.price) : null;
     const price = reference ?? entered;

@@ -37,6 +37,37 @@ export const regionalNames: Record<RegionalFuel, [string, string]> = {
   gas: ["Gas (type unspecified)", "Gaz (pa lloj të përcaktuar)"],
 };
 
+
+
+export type ResolvedRegionalPrice = {
+  market: RegionalMarket;
+  notice: RegionalNotice;
+  fuel: RegionalFuel;
+  amount: number;
+  eur: number;
+};
+
+/**
+ * Home and travel calculators can use dated regional notices for Albania/Kosovo
+ * when no licensed EU national reference exists. The returned EUR value is only
+ * for arithmetic; UI should still present the local published amount when useful.
+ */
+export function resolveRegionalPrice(country: string, fuel: FuelType, allPerEur: number | null, now = Date.now()): ResolvedRegionalPrice | null {
+  const market = regionalMarket(country);
+  if (!market) return null;
+  const notice = regionalNotices(market, now)[0];
+  const regionalFuel = regionalFuelForSlot(notice, fuel);
+  const raw = regionalFuel ? notice?.prices[regionalFuel] : undefined;
+  if (!notice || !regionalFuel || raw === undefined) return null;
+  const amount = Number(raw);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (notice.currency === "EUR") return { market, notice, fuel: regionalFuel, amount, eur: amount };
+  if (notice.currency === "ALL" && allPerEur != null && Number.isFinite(allPerEur) && allPerEur > 0) {
+    return { market, notice, fuel: regionalFuel, amount, eur: amount / allPerEur };
+  }
+  return null;
+}
+
 export function regionalDate(date: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z"));
 }

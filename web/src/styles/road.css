@@ -149,7 +149,7 @@
 .roadSourceCard a:focus-visible,
 .roadEntry a:focus-visible { outline: 3px solid var(--road-green); outline-offset: 3px; }
 .roadCheckButton:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-.roadNotice { margin: -20px 0 0; padding: 12px 15px; color: var(--road-amber); border: 1px solid color-mix(in srgb, var(--road-amber) 35%, transparent); background: color-mix(in srgb, var(--road-amber) 8%, transparent); }
+.roadNotice { margin: 14px 0 0; max-width: 100%; padding: 12px 15px; color: var(--road-amber); border: 1px solid color-mix(in srgb, var(--road-amber) 35%, transparent); background: color-mix(in srgb, var(--road-amber) 8%, transparent); line-height: 1.55; overflow-wrap: anywhere; }
 
 .roadDashboard { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr); gap: 18px; }
 .roadResultCard,
@@ -179,7 +179,7 @@
 .roadFreshness-stale { color: var(--road-orange) !important; }
 .roadFreshness-unknown { color: var(--road-unknown) !important; }
 .roadRouteCode { margin: 22px 0 0; color: var(--road-muted); font-size: 9px; font-weight: 760; letter-spacing: 0.13em; text-transform: uppercase; }
-.roadResultCard h2 { margin: 9px 0 19px; color: var(--road-ink); font-size: clamp(31px, 4.2vw, 52px); line-height: 1; font-weight: 760; letter-spacing: -0.052em; }
+.roadResultCard h2 { margin: 9px 0 19px; color: var(--road-ink); font-size: clamp(31px, 4.2vw, 52px); line-height: 1; font-weight: 760; letter-spacing: -0.052em; text-wrap: balance; overflow-wrap: anywhere; }
 
 .roadStatusBadge { --status-color: var(--road-unknown); display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 10px; color: var(--status-color); border: 1px solid color-mix(in srgb, var(--status-color) 38%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--status-color) 9%, transparent); font-size: 10px; line-height: 1; font-weight: 860; letter-spacing: 0.11em; }
 .roadStatusBadge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px color-mix(in srgb, currentColor 60%, transparent); }

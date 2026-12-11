@@ -8,6 +8,7 @@ import type { FxRates } from "../utils/currency";
 import type { Trends } from "../models/trends";
 import { getWeeklyDeltaEur } from "../models/trends";
 import { getEurPrice } from "../utils/fuel";
+import { resolveRegionalPrice } from "../config/regionalNotices";
 import { isEuropeanCountry } from "../utils/regions";
 import { isUnverifiedMarket } from "../models/marketDate";
 import { europeRank, marketAverage, rankableMarkets } from "../models/marketRanking";
@@ -174,7 +175,7 @@ export default function HomePage({
   }, []);
 
   const heroModel = useMemo<HomeHeroModel>(() => {
-    const selectedPrice = getEurPrice(selected, fuelType);
+    const selectedPrice = resolveRegionalPrice(country, fuelType, allPerEur)?.eur ?? getEurPrice(selected, fuelType);
     const markets = rankableMarkets(data, fuelType);
     const europeanAverage = marketAverage(markets);
     const rank = europeRank(markets, selected, fuelType);
@@ -191,7 +192,7 @@ export default function HomePage({
       weeklyDelta: getWeeklyDeltaEur(trends, country, fuelType),
       updatedAt: data?.fetched_at_utc ?? null,
     };
-  }, [country, data, fuelType, selected, trends]);
+  }, [allPerEur, country, data, fuelType, selected, trends]);
 
   const copyText = async (text: string) => {
     try {
@@ -332,7 +333,7 @@ export default function HomePage({
             setCurrency={setCurrency}
             allPerEur={allPerEur}
             setAllPerEur={setAllPerEur}
-            priceEur={getEurPrice(selected, fuelType)}
+            priceEur={resolveRegionalPrice(country, fuelType, allPerEur)?.eur ?? getEurPrice(selected, fuelType)}
             tripKm={tripKm}
             tripConsumption={tripConsumption}
             onTripKmChange={changeTripKm}

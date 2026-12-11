@@ -138,7 +138,7 @@
 .homeDecisionTrack::before {
   content: "";
   position: absolute;
-  top: 44px;
+  top: 52px;
   right: 5%;
   left: 5%;
   height: 1px;
@@ -194,6 +194,9 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.72;
+  border-radius: 999px;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--home-panel-solid) 96%, transparent);
+  background: color-mix(in srgb, var(--home-panel-solid) 96%, transparent);
 }
 
 .homeDecisionStop:hover .homeDecisionMarker > i { transform: translateX(5px); }

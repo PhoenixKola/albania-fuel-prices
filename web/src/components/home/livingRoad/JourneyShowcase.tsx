@@ -6,6 +6,7 @@ import type { TDict } from "../../../locales";
 import type { Currency } from "../../../models/currency";
 import type { FxRates } from "../../../utils/currency";
 import { fuelLabel, getEurPrice } from "../../../utils/fuel";
+import { regionalAmount, regionalDate, regionalNames, resolveRegionalPrice } from "../../../config/regionalNotices";
 import { formatFuelPrice } from "../../../utils/priceDisplay";
 import { describeMarketDate, marketDate } from "../../../models/marketDate";
 import { tripSearch } from "../../../utils/trip";
@@ -147,10 +148,11 @@ export default function JourneyShowcase(props: Props) {
   const sceneRef = useRef<HTMLDivElement>(null);
   const trailRef = useRef<SVGPathElement>(null);
   const seen = useSeenOnce(sceneRef);
-  const priceEur = getEurPrice(selected, fuelType);
+  const regional = resolveRegionalPrice(country, fuelType, allPerEur);
+  const priceEur = regional?.eur ?? getEurPrice(selected, fuelType);
   const estimate = estimateJourney(km, consumption, priceEur);
   const dated = describeMarketDate(marketDate(selected, data?.as_of), lang);
-  const fuelName = fuelLabel(t, fuelType);
+  const fuelName = regional ? regionalNames[regional.fuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuelType);
   const progress = seen && estimate.status !== "invalid" ? journeyProgress(km) : 0;
   const markers = useMemo(() => ROAD_SCENE.markers.map((value) => {
     const pose = sampleRoad(ROAD_SCENE.road, journeyProgress(value));
@@ -205,8 +207,10 @@ export default function JourneyShowcase(props: Props) {
             {estimate.status === "invalid"
               ? c.invalid
               : estimate.status === "noPrice"
-                ? (data ? c.noPrice(fuelName, country) : c.noData)
-                : <><b>{c.basis}</b> {fuelName} · {country} · {formatFuelPrice(country, priceEur, currency, fxRates)}{c.perLitre} · {data ? dated.plain : t.notAvailable}</>}
+                ? ((data || regional) ? c.noPrice(fuelName, country) : c.noData)
+                : regional
+                  ? <><b>{c.basis}</b> {fuelName} · {country} · {regionalAmount(String(regional.amount), regional.notice.currency, lang)}{c.perLitre} · {regionalDate(regional.notice.date, lang)}</>
+                  : <><b>{c.basis}</b> {fuelName} · {country} · {formatFuelPrice(country, priceEur, currency, fxRates)}{c.perLitre} · {data ? dated.plain : t.notAvailable}</>}
           </p>
 
           <Link className="homeButton homeButtonPrimary lrFullCalc" to={fullHref}>{c.full}<span aria-hidden="true">↗</span></Link>
