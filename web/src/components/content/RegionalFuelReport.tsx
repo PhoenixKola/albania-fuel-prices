@@ -1,4 +1,5 @@
 import { useState } from "react";
+import TripSelect from "./TripSelect";
 import type { Lang } from "../../models/i18n";
 import { bulletinLicense, bulletinSource, embedPath, embedSnippet, euro, fuelNames, fuels, locales, marketNames, markets, regionalFuelReport, reportDate, themes } from "../../config/regionalFuel";
 
@@ -54,10 +55,10 @@ function EmbedOptions({ lang, interactive }: { lang: Lang; interactive: boolean 
     <summary>{c.embed}</summary>
     <p>{interactive ? c.embedHelp : c.staticHelp}</p>
     {interactive && <div className="regionalFuelFields">
-      <label>{c.market}<select value={market} onChange={e => setMarket(markets.find(v => v === e.target.value) ?? "GR")}>{markets.map(v => <option key={v} value={v}>{marketNames[v][lang]}</option>)}</select></label>
-      <label>{c.fuel}<select value={fuel} onChange={e => setFuel(fuels.find(v => v === e.target.value) ?? "diesel")}>{fuels.map(v => <option key={v} value={v}>{fuelNames[v][lang]}</option>)}</select></label>
-      <label>{c.lang}<select value={locale} onChange={e => setLocale(locales.find(v => v === e.target.value) ?? lang)}><option value="en">English</option><option value="sq">Shqip</option></select></label>
-      <label>{c.theme}<select value={theme} onChange={e => setTheme(themes.find(v => v === e.target.value) ?? "auto")}>{themes.map(v => <option key={v} value={v}>{c.themes[v]}</option>)}</select></label>
+      <TripSelect label={c.market} value={market} onChange={v => setMarket(markets.find(m => m === v) ?? "GR")} options={markets.map(v => ({ value: v, label: marketNames[v][lang] }))} />
+      <TripSelect label={c.fuel} value={fuel} onChange={v => setFuel(fuels.find(f => f === v) ?? "diesel")} options={fuels.map(v => ({ value: v, label: fuelNames[v][lang] }))} />
+      <TripSelect label={c.lang} value={locale} onChange={v => setLocale(locales.find(l => l === v) ?? lang)} options={[{ value: "en", label: "English" }, { value: "sq", label: "Shqip" }]} />
+      <TripSelect label={c.theme} value={theme} onChange={v => setTheme(themes.find(t => t === v) ?? "auto")} options={themes.map(v => ({ value: v, label: c.themes[v] }))} />
     </div>}
     <label className="regionalFuelCode">{c.snippet}<textarea rows={4} readOnly value={snippet} onFocus={e => e.currentTarget.select()} spellCheck={false} /></label>
     <div className="regionalFuelLinks">

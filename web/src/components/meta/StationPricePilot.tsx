@@ -72,10 +72,8 @@ export default function StationPricePilot({ center, radius, lang }: { center: Ce
     {limit < rows.length && <button type="button" className="btn btn-ghost" onClick={() => setLimit(n => n + 8)}>{copy.more}</button>}
     {comparable.length > 1 && <div className="stationPilotSavings">
       <h3>{copy.savings}</h3><p>{copy.baseline} · {baseline.address}, {baseline.city} · {num(+baseline.reading!.eur, 3)} EUR/L</p>
-      <label>{copy.candidate}<select value={selected?.id ?? ""} onChange={e => setCandidate(e.target.value)}>
-        <option value="">—</option>
-        {comparable.slice(1).map(row => <option key={row.id} value={row.id}>{row.address}, {row.city} · {num(+row.reading!.eur, 3)} EUR/L</option>)}
-      </select></label>
+      <TripSelect label={copy.candidate} value={selected?.id ?? ""} onChange={setCandidate}
+        options={[{ value: "", label: "—" }, ...comparable.slice(1).map(row => ({ value: row.id, label: `${row.address}, ${row.city} · ${num(+row.reading!.eur, 3)} EUR/L` }))]} />
       {selected && <><div className="stationPilotFields">{inputs.map(([name]) =>
         <label key={name}>{copy[name]}<input inputMode="decimal" value={values[name]} onChange={e => setValues(v => ({ ...v, [name]: e.target.value }))} /></label>)}</div>
         <p role="status">{estimate ? `${copy.net}: ${num(estimate.net)} EUR · ${estimate.breakEvenKm == null ? copy.noGap : `${copy.breakEven}: ${num(estimate.breakEvenKm, 1)} km`}` : copy.invalid}</p></>}
