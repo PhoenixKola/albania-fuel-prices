@@ -6,6 +6,7 @@ import { stationLicence, stationSource } from "../../../shared/stationPrices";
 import { MonetizationProvider, PrivacyChoices } from "../components/ads/MonetizationProvider";
 import Seo from "../components/meta/Seo";
 import StationPricePilot from "../components/meta/StationPricePilot";
+import TripSelect from "../components/content/TripSelect";
 import { useTheme } from "../hooks/useTheme";
 
 type Status = { state: string; checkedAt: string | null; latestObservedAt: string | null };
@@ -20,12 +21,10 @@ export function FranceStationsContent({ interactive, status }: { interactive: bo
       <p className="contentHeroText">{FRANCE_TOOL_DESCRIPTION}</p>
     </header>
     {interactive && FR_STATION_PILOT
-      ? <><label className="contentSection stationPilot">
-          Rayon autour de la ville{" "}
-          <select value={radius} onChange={event => setRadius(Number(event.target.value))}>
-            {[5_000, 10_000, 30_000].map(value => <option value={value} key={value}>{value / 1000} km</option>)}
-          </select>
-        </label><StationPricePilot center={null} radius={radius} lang="fr" /></>
+      ? <><div className="stationRadiusField">
+          <TripSelect label="Rayon autour de la ville" value={String(radius)} onChange={value => setRadius(Number(value))}
+            options={[5_000, 10_000, 30_000].map(value => ({ value: String(value), label: `${value / 1000} km` }))} />
+        </div><StationPricePilot center={null} radius={radius} lang="fr" /></>
       : <section className="contentSection">
           <h2 className="contentHeading">Rechercher une station par ville</h2>
           {status?.checkedAt && status.latestObservedAt && !["unavailable", "disabled"].includes(status.state)

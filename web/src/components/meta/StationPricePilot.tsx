@@ -1,4 +1,5 @@
 import SharePriceButton from "../content/SharePriceButton";
+import TripSelect from "../content/TripSelect";
 import { savingsShare } from "../../../../shared/priceShare";
 import { useEffect, useState } from "react";
 import { coveredArea, decimalInput, frenchPlaces, pilotCopy, pricedRows, stationGrades, stationLicence, stationSource, trueSavings, type Center, type Grade, type StationSearch } from "../../../../shared/stationPrices";
@@ -51,15 +52,12 @@ export default function StationPricePilot({ center, radius, lang }: { center: Ce
     <h2 id="station-pilot-title" className="contentHeading">{copy.title}</h2>
     <p>{copy.intro}</p><p><a href={stationSource}>{copy.source}</a> · <a href={stationLicence}>{lang === "sq" ? "Licenca" : "Licence"}</a></p>
     <div className="stationPilotFields">
-      <label>{copy.place}<select value={place} onChange={e => { setPlace(e.target.value); setLimit(8); }}>
-        <option value="">{copy.gps}</option>{frenchPlaces.map(p => <option key={p.name}>{p.name}</option>)}
-      </select></label>
-      <label>{copy.grade}<select value={grade} onChange={e => { setGrade(e.target.value as Grade); setCandidate(""); setLimit(8); }}>
-        {stationGrades.map(g => <option key={g}>{g}</option>)}
-      </select></label>
-      <label>{copy.sort}<select value={sort} onChange={e => { setSort(e.target.value as typeof sort); setLimit(8); }}>
-        <option value="distance">{copy.nearest}</option><option value="price">{copy.cheapest}</option>
-      </select></label>
+      <TripSelect label={copy.place} value={place} onChange={v => { setPlace(v); setLimit(8); }}
+        options={[{ value: "", label: copy.gps }, ...frenchPlaces.map(p => ({ value: p.name, label: p.name }))]} />
+      <TripSelect label={copy.grade} value={grade} onChange={v => { setGrade(v as Grade); setCandidate(""); setLimit(8); }}
+        options={stationGrades.map(g => ({ value: g, label: g }))} />
+      <TripSelect label={copy.sort} value={sort} onChange={v => { setSort(v as typeof sort); setLimit(8); }}
+        options={[{ value: "distance", label: copy.nearest }, { value: "price", label: copy.cheapest }]} />
     </div>
     <div role="status">
       {!active ? <p>{lang === "fr" ? "Choisissez une ville pour commencer. La géolocalisation n’est pas nécessaire." : lang === "sq" ? "Zgjidhni një qytet francez më sipër për të parë çmimet; nuk nevojitet vendndodhja juaj." : "Choose a French city above to see prices; your location is not needed."}</p> : !coveredArea(active) ? <p>{copy.locationOnly}</p> : !result ? <p>{copy.loading}</p> : null}
