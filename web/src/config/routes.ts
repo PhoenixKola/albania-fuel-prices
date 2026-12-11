@@ -30,7 +30,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     path: "/road-status",
     title: "Albania Road Conditions & Route Status | Karburanti Sot",
     description: "Check sourced road closures, restrictions, route sections and verification dates for important driving routes across Albania.",
-    priority: 0.9, changefreq: "weekly", jsonLdType: "WebPage", lastmod: "2026-09-10",
+    priority: 0.9, changefreq: "weekly", jsonLdType: "WebPage", lastmod: "2026-12-11",
   },
   {
     path: "/trip-cost-calculator",

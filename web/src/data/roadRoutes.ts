@@ -1,6 +1,6 @@
 import type { RoadCoordinate, RoadRoute, RoadSection, RoadSource } from "../models/road";
 
-export const ROAD_DATA_CHECKED_AT = "2026-09-10T08:43:00+02:00";
+export const ROAD_DATA_CHECKED_AT = "2026-12-11T22:29:00+01:00";
 
 const ARRSH_ARCHIVE_URL = "https://www.arrsh.gov.al/informacion-i-gjendjeve-te-rrugeve.html";
 const STATE_POLICE_URL = "https://asp.gov.al/";
@@ -20,7 +20,7 @@ function reviewSources(scope: string): RoadSource[] {
       checkedAt: ROAD_DATA_CHECKED_AT,
       geographicScope: scope,
       derivedStatus: "UNKNOWN",
-      note: "The public notice archive was reviewed, but no route-specific current statement was verified for this record.",
+      note: "Recent ARRSH notices and reports were searched, but no route-specific current statement was found for this record.",
     },
     {
       id: "state-police-updates",
@@ -134,6 +134,7 @@ function makeRoute(seed: Seed): RoadRoute {
     sources: seed.restriction ? restrictionSources(scope) : reviewSources(scope),
     notes: [
       "Conditions can change after the latest verification.",
+      ...(seed.restriction ? ["Press reports on 10 Dec 2026 described a collapse on the new Qukës–Qafë Plloçë road near Malinë, with traffic on that stretch temporarily stopped by police. No official ARRSH or State Police statement was found in this review; check before using that road."] : []),
       seed.mountain
         ? "This route includes mountain or remote access where weather, rockfall, roadworks, and local restrictions can change conditions quickly."
         : "Traffic controls, roadworks, incidents, and weather may change conditions between checks.",
