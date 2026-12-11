@@ -18,13 +18,13 @@
     },
     "sources": {
       "path": "data/v2/sources.json",
-      "bytes": 18176,
-      "sha256": "3cd0f5fe1d18894a127da01fe254540d17b64cca03ec8b12248b293a642353d4"
+      "bytes": 17871,
+      "sha256": "ecde092a35aa6a2b5a299c80200fefa46ca448ca6c4421e35866a4a87b892636"
     },
     "status": {
       "path": "data/v2/status.json",
       "bytes": 1571,
-      "sha256": "29401b12034f4b5b015416cd5feb9ae4ea7f760d931715ca8bfb53cb98a9fde2"
+      "sha256": "020dc655dc624c48a22bac90f649d44905bf9ac2c0d384633c4a98584733ab69"
     }
   },
   "legacy": [

@@ -1,6 +1,30 @@
 {
   "schema": "karburanti.status.v1",
   "streams": {
+    "europe": {
+      "status": "disabled",
+      "since": "2026-12-11",
+      "source_date": "2026-12-07",
+      "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
+    },
+    "kosovo-reference": {
+      "status": "unavailable",
+      "since": "2026-12-11",
+      "source_date": null,
+      "detail": "fuelo.net lists no dated Kosovo row with a real price (zero placeholders only)."
+    },
+    "al-decisions": {
+      "status": "ok",
+      "since": "2026-12-11",
+      "source_date": "2026-10-10",
+      "detail": "No new Board decision; latest AL-BT-2026-10-10-006."
+    },
+    "xk-rules": {
+      "status": "ok",
+      "since": "2026-12-11",
+      "source_date": "2026-12-07",
+      "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
+    },
     "al-notices": {
       "status": "quarantined",
       "since": "2026-12-11",
@@ -18,30 +42,6 @@
       "since": "2026-12-11",
       "source_date": "2026-12-07",
       "detail": "Accepted week 2026-12-07 (27 member states)."
-    },
-    "al-decisions": {
-      "status": "ok",
-      "since": "2026-12-11",
-      "source_date": "2026-10-10",
-      "detail": "No new Board decision; latest AL-BT-2026-10-10-006."
-    },
-    "xk-rules": {
-      "status": "ok",
-      "since": "2026-12-11",
-      "source_date": "2026-12-07",
-      "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
-    },
-    "europe": {
-      "status": "disabled",
-      "since": "2026-12-11",
-      "source_date": "2026-12-07",
-      "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
-    },
-    "kosovo-reference": {
-      "status": "unavailable",
-      "since": "2026-12-11",
-      "source_date": null,
-      "detail": "fuelo.net lists no dated Kosovo row with a real price (zero placeholders only)."
     }
   }
 }
