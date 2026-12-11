@@ -123,5 +123,9 @@ jobs:
   deploy:
     needs: update
     if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     uses: ./.github/workflows/deploy-web.yml
     secrets: inherit

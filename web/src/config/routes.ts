@@ -1,3 +1,4 @@
+import { FR_STATION_PILOT } from "./features";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_UPDATED } from "./localizedAlbania";
 /**
  * Central route configuration — single source of truth for all public routes,
@@ -51,7 +52,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     path: "/",
     title: "Fuel Prices Today in Albania & Europe | Petrol, Diesel & LPG",
     description:
-      "Check source-dated petrol, diesel and LPG reference prices in Albania and Europe. Compare countries, find stations and estimate a trip's fuel cost.",
+      "Weekly EU-27 petrol, diesel and LPG references from the European Commission, Albania's official fuel decisions, nearby stations and trip fuel costs.",
     priority: 1.0,
     changefreq: "daily",
     jsonLdType: "WebSite",
@@ -60,8 +61,9 @@ export const STATIC_ROUTES: RouteConfig[] = [
   {
     path: "/stations",
     title: "Fuel Stations Near Me | Map, Distance & Opening Hours",
-    description:
-      "Find mapped fuel stations nearby, approximate straight-line distance and available listed opening hours. Station-level pump prices are not provided.",
+    description: FR_STATION_PILOT
+      ? "Find mapped fuel stations, straight-line distance and listed opening hours. In France, see station prices reported to the official French fuel-price feed."
+      : "Find mapped fuel stations nearby, approximate straight-line distance and available listed opening hours. Station-level pump prices are not provided.",
     priority: 0.8,
     changefreq: "daily",
     jsonLdType: "WebPage",
@@ -71,7 +73,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     path: "/compare",
     title: "Compare Fuel Prices Across Countries | Fuel Today",
     description:
-      "Select countries and fuel type to compare dated petrol, diesel and LPG reference prices across Europe. See EUR/L differences; individual pump prices vary.",
+      "Compare weekly EU-27 petrol, diesel and LPG reference prices from the European Commission by country and fuel. See EUR/L differences; pump prices vary.",
     priority: 0.8,
     changefreq: "daily",
     jsonLdType: "WebPage",

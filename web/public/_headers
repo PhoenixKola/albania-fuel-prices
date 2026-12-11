@@ -7,5 +7,14 @@
 /station-data/fr/latest.json
   Cache-Control: public, max-age=300, must-revalidate
 
+/station-data/fr/previous.json
+  Cache-Control: public, max-age=300, must-revalidate
+
+/station-data/fr/status.json
+  Cache-Control: public, max-age=300, must-revalidate
+
 /station-data/fr/:version/:tile
   Cache-Control: public, max-age=31536000, immutable
+
+/data/eu-weekly.v1.json
+  Cache-Control: public, max-age=300, must-revalidate

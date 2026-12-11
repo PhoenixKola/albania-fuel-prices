@@ -32,12 +32,12 @@ export default function AboutPage({ lang }: { lang: Lang }) {
           <div>
             <dt>{page.metrics[0]}</dt>
             <dd>{ANALYSIS_META.countriesAnalysed || 0}</dd>
-            <p>{sq ? "tregje evropiane" : "European markets"}</p>
+            <p>{sq ? "shtete anëtare të BE-së" : "EU member states"}</p>
           </div>
           <div>
             <dt>{page.metrics[1]}</dt>
-            <dd>{ANALYSIS_META.daysObserved || 0}</dd>
-            <p>{sq ? "ditë me lexim të regjistruar" : "days with a recorded reading"}</p>
+            <dd>{ANALYSIS_META.weeksObserved || 0}</dd>
+            <p>{sq ? "buletine javore të Komisionit" : "weekly Commission bulletins"}</p>
           </div>
           <div>
             <dt>{page.metrics[2]}</dt>

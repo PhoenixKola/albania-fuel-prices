@@ -6,7 +6,7 @@ export const EN_ALBANIA_PATH = "/fuel-prices/albania";
 export const SQ_ALBANIA_PUBLISHED = "2026-11-15";
 export const SQ_ALBANIA_UPDATED = "2026-12-11";
 export const SQ_ALBANIA_TITLE = "Çmimet e karburanteve në Shqipëri | Naftë, benzinë, gaz";
-export const SQ_ALBANIA_DESCRIPTION = "Nafta, benzina 95 dhe gazi LPG në Shqipëri: vlera orientuese me datën e burimit, EUR për litër dhe buxhet për 50 litra. Jo çmime të garantuara në pompë.";
+export const SQ_ALBANIA_DESCRIPTION = "Karburantet në Shqipëri: vendimi i fundit i çmimit tavan me datën dhe statusin e tij, referencat e BE-së për fqinjët dhe stacionet afër. Pa çmime të hamendësuara.";
 
 export function pairedAlbaniaPath(path: string) {
   if (path === SQ_ALBANIA_PATH) return EN_ALBANIA_PATH;
@@ -27,6 +27,7 @@ export function sqDate(date: string | null) {
 
 export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; date: string } | null, now = new Date()) {
   const row = data?.countries.find(row => row.country === "Albania");
+  const unavailable = !row || row.provenance === "unavailable";
   const source = row?.source ?? (!row?.provenance ? data?.source : null);
   const candidateUrl = row?.source_url ?? (!row?.provenance ? data?.source_url : null);
   let sourceUrl: string | null = null;
@@ -44,7 +45,7 @@ export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; d
   const number = (value: number, digits: number) => value.toFixed(digits).replace(".", ",");
   const price = (value: number | null, digits = 3) => value == null ? "Nuk disponohet" : `${number(value, digits)} €`;
   const diesel = fuels[0];
-  const dateLabel = date ? `${verified ? "Publikuar më" : "Vëzhguar më"} ${sqDate(date)}` : "Data e leximit nuk është verifikuar";
+  const dateLabel = unavailable ? "Nuk ka referencë kombëtare aktuale të licencuar" : date ? `${verified ? "Data e çmimit" : "Vëzhguar më"} ${sqDate(date)}` : "Data e leximit nuk është verifikuar";
   const comparisons = ([['Greece', 'Greqi'], ['Kosovo', 'Kosovë']] as const).map(([country, label]) => {
     const other = data?.countries.find(row => row.country === country);
     const otherDate = other?.source_as_of ?? data?.as_of;
@@ -53,6 +54,11 @@ export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; d
       const url = other?.source_url ?? (country === "Kosovo" ? undefined : data?.source_url);
       otherSourced = !!(other?.source ?? (country === "Kosovo" ? undefined : data?.source)) && !!url && new URL(url).protocol === "https:";
     } catch { /* An untraceable reading is not a numerical comparison. */ }
+    if (unavailable) return {
+      country, label, text: other?.source_as_of && other.source && typeof other.diesel_eur === "number" && typeof other.gasoline95_eur === "number"
+        ? `Shqipëria nuk ka referencë kombëtare aktuale, ndaj nuk llogarisim diferencë. Referenca javore e BE-së për ${label} (java e ${sqDate(other.source_as_of)}): nafta ${price(other.diesel_eur)}/L, benzina 95 ${price(other.gasoline95_eur)}/L.`
+        : `Krahasimi numerik nuk shfaqet: as Shqipëria as ${label} nuk kanë referencë kombëtare aktuale të licencuar në këtë faqe.`,
+    };
     if (!verified || !other || !otherSourced || other.provenance || !isValidSourceDate(otherDate, now) || (country === "Kosovo" && !other.source_as_of)) return {
       country, label, text: `Krahasimi numerik nuk shfaqet pa datë publikimi të verifikuar për të dy tregjet.${isValidSourceDate(other?.last_observed_at, now) ? ` Vlera e ruajtur për këtë treg është vëzhguar më ${sqDate(other.last_observed_at)}; publikimi mbetet i paverifikuar.` : ""}`,
     };
@@ -63,15 +69,15 @@ export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; d
     });
     return { country, label, text: `${parts.length ? parts.join(" ") : "Nuk ka çmime të përdorshme për krahasim."} Publikimet: Shqipëri ${sqDate(date)}; ${label} ${sqDate(otherDate)}.${date !== otherDate ? " Datat ndryshojnë; ky nuk është krahasim i së njëjtës ditë." : ""} Këto janë referenca të datuara, jo premtim kursimi në pompë.` };
   });
-  const answer = diesel.eur == null ? "Nuk kemi një vlerë të përdorshme për naftën. Nuk e zëvendësojmë me një çmim të hamendësuar." : `Vlera orientuese e naftës është ${price(diesel.eur)} për litër. ${dateLabel}. Kjo është një referencë kombëtare për planifikim, jo çmim i garantuar në një pikë karburanti.`;
+  const answer = unavailable ? "Për Shqipërinë nuk kemi një referencë kombëtare aktuale të licencuar, ndaj nuk shfaqim shifër në vend të një vlerësimi. Vendimi zyrtar i Bordit të Transparencës shfaqet veçmas, me datën dhe statusin e vet; çmimi tavan nuk është çmim në pompë." : diesel.eur == null ? "Nuk kemi një vlerë të përdorshme për naftën. Nuk e zëvendësojmë me një çmim të hamendësuar." : `Vlera orientuese e naftës është ${price(diesel.eur)} për litër. ${dateLabel}. Kjo është një referencë kombëtare për planifikim, jo çmim i garantuar në një pikë karburanti.`;
   const faqs = [
     { question: "Sa kushton nafta sot në Shqipëri?", answer: `${answer} ${stale ? "Leximi nuk është verifikuar si çmim i sotëm; kontrolloni çmimin në pompë para furnizimit." : "Edhe një publikim i ditës nuk vërteton çmimin në çdo pompë."}` },
     { question: "Sa kushtojnë 50 litra naftë?", answer: diesel.tank == null ? "Llogaritja nuk disponohet pa një çmim të përdorshëm për litër." : `Me këtë lexim të datuar: 50 L × ${price(diesel.eur)} për litër = ${price(diesel.tank, 2)}. Shuma reale varet nga çmimi i pikës ku furnizoheni.` },
-    { question: "A janë këto çmimet tavan të Bordit të Transparencës?", answer: "Jo. Këtu paraqiten referenca kombëtare nga burimi i shënuar. Një çmim tavan është kufi maksimal i përcaktuar në një vendim zyrtar; nuk është çmim i vëzhguar në çdo pompë. Vendimin e fundit të Bordit e shfaqim veçmas, me numrin, datën e hyrjes në fuqi dhe lidhjen te njoftimi zyrtar; kur nuk mund ta konfirmojmë që është ende në fuqi, e paraqesim si regjistrim të datuar." },
+    { question: "A janë këto çmimet tavan të Bordit të Transparencës?", answer: `Jo. ${unavailable ? "Për Shqipërinë këtu nuk ka referencë kombëtare aktuale." : "Këtu paraqiten referenca kombëtare nga burimi i shënuar."} Një çmim tavan është kufi maksimal i përcaktuar në një vendim zyrtar; nuk është çmim i vëzhguar në çdo pompë. Vendimin e fundit të Bordit e shfaqim veçmas, me numrin, datën e hyrjes në fuqi dhe lidhjen te njoftimi zyrtar; kur nuk mund ta konfirmojmë që është ende në fuqi, e paraqesim si regjistrim të datuar.` },
     { question: "Çfarë do të thotë çmimi në lekë?", answer: usableFx ? `Është vetëm përllogaritje: EUR/L × ${number(usableFx.rate, 4)} ALL për EUR, me kurs të datës ${sqDate(usableFx.date)}. Nuk është matje e çmimit në pompë dhe nuk përfshin kursin ose tarifat e bankës suaj.` : "Konvertimi në lekë nuk disponohet pa një kurs të vlefshëm dhe të datuar. Vlerat në EUR mbeten të përdorshme si referencë; nuk përdorim kurs të hamendësuar." },
-    { question: "A tregon harta çmimin e çdo stacioni?", answer: "Jo. Harta ndihmon të gjeni stacione të listuara, largësinë e përafërt dhe oraret kur disponohen. Nuk kemi çmime të verifikuara për çdo pompë." },
+    { question: "A tregon harta çmimin e çdo stacioni?", answer: "Jo. Harta ndihmon të gjeni stacione të listuara, largësinë e përafërt dhe oraret kur disponohen. Për Shqipërinë nuk kemi çmime të verifikuara për pompat; çmime pikash shfaqen vetëm për Francën, nga burimi zyrtar francez." },
   ];
-  return { fuels, comparisons, verified, date, dateLabel, source: source ?? "Burimi i këtij leximi nuk është verifikuar", sourceUrl, fx: usableFx, stale, answer, faqs, price, number };
+  return { fuels, comparisons, verified, unavailable, date, dateLabel, source: unavailable ? "asnjë burim i licencuar për ripërdorim" : source ?? "Burimi i këtij leximi nuk është verifikuar", sourceUrl, fx: usableFx, stale, answer, faqs, price, number };
 }
 
 export function sqAlbaniaSchema(data: LatestEurope | null) {

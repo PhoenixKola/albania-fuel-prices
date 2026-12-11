@@ -10,14 +10,14 @@ import { normalizeCanonicalPath } from "../utils/canonical";
 import { getRoadRoute } from "../data/roadRoutes";
 import { roadRouteDescription, roadRouteTitle } from "../utils/roadSeo";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, sqAlbaniaSchema } from "../config/localizedAlbania";
-import acceptedSnapshot from "../../../data/latest.json";
+import { WEB_REFERENCE } from "../config/webReference";
 import { countryPageContent } from "../config/countryPageContent";
 
 export default function RouteSeo({ data }: { data: LatestEurope | null }) {
   const { pathname } = useLocation();
   const canonicalPath = normalizeCanonicalPath(pathname);
   const pairedSchema = useMemo(() => {
-    const reading = data ?? acceptedSnapshot as LatestEurope;
+    const reading = data ?? WEB_REFERENCE;
     if (canonicalPath === SQ_ALBANIA_PATH) return sqAlbaniaSchema(reading);
     if (canonicalPath === EN_ALBANIA_PATH) {
       const editorial = getCountryEditorial("albania")!;

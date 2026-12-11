@@ -8,7 +8,52 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const marker = (html, name) => html.match(new RegExp(`<meta\\s+name="${name}"\\s+content="([^"]*)"`, "i"))?.[1] ?? null;
 
 export function parseLiveMarkers(html) {
-  return { asOf: marker(html, "data-as-of"), buildDate: marker(html, "build-date"), buildSha: marker(html, "build-sha") };
+  return { asOf: marker(html, "data-as-of"), euAsOf: marker(html, "eu-reference-as-of"), buildDate: marker(html, "build-date"), buildSha: marker(html, "build-sha") };
+}
+
+export function assessEu(liveWeek, repoWeek) {
+  if (!liveWeek || !/^\d{4}-\d{2}-\d{2}$/.test(liveWeek)) throw new Error("Missing or invalid eu-reference-as-of marker");
+  if (liveWeek < repoWeek) throw new Error(`Deployment lag: live EU reference week ${liveWeek}, repository ${repoWeek}`);
+  return liveWeek;
+}
+
+const HOUR = 3_600_000;
+/** Pointer, status and a few tiles of the France station snapshot, as served. */
+export function assessFrance({ pointer, status, tiles }, now = new Date()) {
+  const m = pointer.json;
+  if (!pointer.isJson || !m || m.schema !== "karburanti.station-retail.v1" || !/^[a-f0-9]{64}$/.test(m.version ?? "") || !Array.isArray(m.cells) || !m.cells.length) {
+    throw new Error("France pointer is missing or not the station manifest (SPA fallback?)");
+  }
+  if (!/max-age=300\b/.test(pointer.cacheControl ?? "")) throw new Error(`France pointer cache header is ${pointer.cacheControl ?? "missing"}`);
+  const ageHours = (now.getTime() - Date.parse(m.checkedAt)) / HOUR;
+  if (!Number.isFinite(ageHours) || ageHours < -0.1) throw new Error(`France snapshot check time is invalid: ${m.checkedAt}`);
+  if (ageHours > 72) throw new Error(`France snapshot is ${Math.round(ageHours)} hours old; the 72-hour gate should have switched the feature off`);
+  if (!status.isJson || status.json?.version !== m.version || status.json?.checkedAt !== m.checkedAt) throw new Error("France status.json does not describe the live pointer");
+  for (const tile of tiles) {
+    if (!tile.isJson || !Array.isArray(tile.json) || !tile.json.every((s) => /^fr-prix-carburants:\d+$/.test(s?.id ?? ""))) throw new Error(`France tile ${tile.key} is missing or invalid`);
+    if (!/immutable/.test(tile.cacheControl ?? "")) throw new Error(`France tile ${tile.key} is not served as immutable`);
+  }
+  const warnings = [];
+  if (ageHours > 12) warnings.push(`France snapshot last checked ${Math.round(ageHours)} hours ago (refresh runs every 6 hours; see the France station prices health issue).`);
+  if (status.json.state === "degraded") warnings.push(`France feed refresh is failing; serving the snapshot checked ${m.checkedAt}.`);
+  return { version: m.version, checkedAt: m.checkedAt, latestObservedAt: status.json.latestObservedAt, state: status.json.state, ageHours, warnings };
+}
+
+async function getJson(path) {
+  const response = await fetch(`https://karburantisot.com${path}`, { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(10_000) });
+  const type = response.headers.get("content-type") ?? "";
+  let json = null;
+  if (response.ok && type.includes("json")) { try { json = await response.json(); } catch { json = null; } }
+  return { isJson: json !== null, json, cacheControl: response.headers.get("cache-control") };
+}
+
+async function checkFrance() {
+  const pointer = await getJson("/station-data/fr/latest.json");
+  if (!pointer.isJson) return assessFrance({ pointer, status: {}, tiles: [] });
+  const cells = pointer.json.cells ?? [];
+  const keys = [...new Set([cells[0], cells[Math.floor(cells.length / 2)], cells.at(-1)])].filter(Boolean);
+  const tiles = await Promise.all(keys.map(async (key) => ({ key, ...(await getJson(`/station-data/fr/${pointer.json.version}/${key}.json`)) })));
+  return assessFrance({ pointer, status: await getJson("/station-data/fr/status.json"), tiles });
 }
 
 function dateDay(value, label, now) {
@@ -80,12 +125,21 @@ export async function main() {
         return;
       }
       const result = assessLive({ live, repoAsOf, ...coverage });
-      const lines = [`Live publication: ${live.asOf} (${result.ageDays} days old)`, `Accepted repository publication: ${repoAsOf}`, `Live build date: ${live.buildDate}`, `Live build commit: ${live.buildSha ?? "legacy marker absent"}`, "Deployment integrity: healthy"];
+      const repoEu = JSON.parse(fs.readFileSync("data/v2/eu-weekly.json", "utf8")).weeks.map((w) => w.as_of).sort().at(-1);
+      assessEu(live.euAsOf, repoEu);
+      const lines = [`EU reference week: ${live.euAsOf} (repository ${repoEu})`, `Legacy app feed publication: ${live.asOf} (frozen for installed apps)`, `Accepted repository publication: ${repoAsOf}`, `Live build date: ${live.buildDate}`, `Live build commit: ${live.buildSha ?? "legacy marker absent"}`, "Deployment integrity: healthy"];
       if (result.legacy) lines.push("Legacy build marker: publication matches and build date covers latest web/data change; commit-level verification begins after next deploy.");
-      if (result.ageDays > Number(process.env.SOURCE_AGE_WARNING_DAYS || 10)) {
-        const warning = `Source publication is ${result.ageDays} days old; website and repository agree. Review upstream publication separately.`;
+      const euAgeDays = Math.floor((Date.now() - Date.parse(`${live.euAsOf}T00:00:00Z`)) / 86_400_000);
+      if (euAgeDays > Number(process.env.SOURCE_AGE_WARNING_DAYS || 10)) {
+        const warning = `EU reference week is ${euAgeDays} days old; website and repository agree. Review the Weekly Oil Bulletin stream separately.`;
         console.log(`::warning::${warning}`);
         lines.push(warning);
+      }
+      if (process.env.FR_STATION_PILOT_DISABLED === "true") lines.push("France station prices: disabled by FR_STATION_PILOT_DISABLED.");
+      else {
+        const fr = await checkFrance();
+        lines.push(`France station prices: ${fr.state}, version ${fr.version.slice(0, 12)}, checked ${fr.checkedAt} (${fr.ageHours.toFixed(1)} h), newest reported price ${fr.latestObservedAt}`);
+        for (const warning of fr.warnings) { console.log(`::warning::${warning}`); lines.push(warning); }
       }
       console.log(lines.join("\n"));
       if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Live site verification\n${lines.map((line) => `- ${line}`).join("\n")}\n`);

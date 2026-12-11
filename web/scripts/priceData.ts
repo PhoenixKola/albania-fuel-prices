@@ -1,8 +1,8 @@
 /**
  * Build-time fuel price data for the prerender step.
  *
- * Reads the committed data files (data/latest.json, data/trends.json) and
- * renders static HTML fragments (price tables, trend summaries) that get baked
+ * Uses the same resolved EU reference and weekly trends as the React app
+ * (src/config/webReference.ts) and renders static HTML fragments (price tables, trend summaries) that get baked
  * into the prerendered pages. This is what makes the crawlable HTML actually
  * contain the prices the page titles promise.
  *
@@ -10,16 +10,11 @@
  * a data glitch must never fail the daily build.
  */
 
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { COUNTRY_EDITORIAL } from "../src/config/countryContent";
 import { isEuropeanCountry } from "../src/utils/regions";
 import type { LatestEurope } from "../src/models/fuel";
 import { marketDate, describeMarketDate } from "../src/models/marketDate";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = resolve(__dirname, "../../data");
+import { WEB_REFERENCE, WEB_TRENDS } from "../src/config/webReference";
 
 export type FuelPrices = {
   petrol: number | null;
@@ -67,20 +62,15 @@ export async function loadPriceContext(): Promise<PriceContext> {
     trends: {},
   };
 
-  let latest: LatestEurope;
-  try {
-    latest = JSON.parse(readFileSync(resolve(DATA_DIR, "latest.json"), "utf-8"));
-  } catch (err) {
-    console.warn("⚠ priceData: could not read data/latest.json — prerendering without price tables.", err);
-    return empty;
-  }
-  if (!latest.as_of || !Array.isArray(latest.countries)) {
-    console.warn("⚠ priceData: data/latest.json has unexpected shape — prerendering without price tables.");
+  const latest: LatestEurope = WEB_REFERENCE;
+  if (!latest.as_of) {
+    console.warn("⚠ priceData: no accepted EU Weekly Oil Bulletin week — prerendering without price tables.");
     return empty;
   }
 
   const prices = new Map<string, FuelPrices>();
   for (const c of latest.countries) {
+    if (c.provenance === "unavailable") continue;
     prices.set(c.country, {
       petrol: c.gasoline95_eur ?? null,
       diesel: c.diesel_eur ?? null,
@@ -88,17 +78,8 @@ export async function loadPriceContext(): Promise<PriceContext> {
     });
   }
 
-  let trendDates: string[] = [];
-  let trends: Record<string, TrendSeries> = {};
-  try {
-    const t = JSON.parse(readFileSync(resolve(DATA_DIR, "trends.json"), "utf-8"));
-    if (Array.isArray(t.dates) && t.countries) {
-      trendDates = t.dates;
-      trends = t.countries;
-    }
-  } catch {
-    console.warn("⚠ priceData: could not read data/trends.json — trend summaries omitted.");
-  }
+  const trendDates: string[] = WEB_TRENDS?.dates ?? [];
+  const trends: Record<string, TrendSeries> = WEB_TRENDS?.countries ?? {};
 
   const fx = await fetchAllPerEur();
   return {
@@ -106,7 +87,7 @@ export async function loadPriceContext(): Promise<PriceContext> {
     latest,
     asOf: latest.as_of,
     asOfLabel: formatDate(latest.as_of),
-    source: latest.source ?? "public fuel price aggregators",
+    source: latest.source,
     sourceUrl: latest.source_url ?? "",
     allPerEur: fx?.rate ?? null,
     fxDate: fx?.date ?? null,
@@ -161,7 +142,7 @@ function fmtAll(valueEur: number | null, allPerEur: number | null): string {
 }
 
 /** 30-day change from the first to the last non-null point of a series. */
-function seriesChange(series: (number | null)[] | undefined, dates: string[], accepted: number | null | undefined): { from: number; to: number; pct: number } | null {
+function seriesChange(series: (number | null)[] | undefined, dates: string[], accepted: number | null | undefined): { from: number; to: number; pct: number; since: string } | null {
   if (!series) return null;
   const points = series.map((value,i) => ({ value, date: dates[i] })).filter((p): p is { value: number; date: string } => typeof p.value === "number" && !!p.date);
   const last = points.at(-1);
@@ -172,7 +153,7 @@ function seriesChange(series: (number | null)[] | undefined, dates: string[], ac
   const from = earlier.value;
   const to = last.value;
   if (from === 0) return null;
-  return { from, to, pct: ((to - from) / from) * 100 };
+  return { from, to, pct: ((to - from) / from) * 100, since: earlier.date };
 }
 
 function fmtChange(change: { pct: number } | null): string {
@@ -233,10 +214,12 @@ export function renderCountryPriceSection(
     : market?.source_as_of ?? ctx.asOfLabel;
 
   if (!prices) {
+    const official = country.dataCountryName === "Albania" || country.dataCountryName === "Kosovo";
     return `
         <section class="contentSection">
-          <h2 class="contentHeading">Current fuel prices in ${esc(country.label)}</h2>
-          <p class="contentBody">Our upstream data source does not currently publish daily country-level averages for ${esc(country.label)}, so a live price table is not shown on this page. The market context and travel guidance below still apply. For live figures in neighboring markets, see the <a href="/rankings">Europe fuel price rankings</a>.</p>
+          <h2 class="contentHeading">National fuel reference for ${esc(country.label)}</h2>
+          <p class="contentBody">There is no licensed current national reference price for ${esc(country.label)} on this site, so no figure is shown rather than an estimate. The European Commission's Weekly Oil Bulletin covers EU member states only.${official ? " The official decision below is shown separately with its own date and status; a regulatory maximum is not a pump price." : ""} For EU markets, see the <a href="/rankings">EU-27 fuel price ranking</a>.</p>
+          <p class="contentBody">Plan with the <a href="/trip-cost-calculator">trip fuel budget</a> or <a href="/fuel-detour-calculator">compare a refuelling detour</a> using a price you enter, or <a href="/stations">find listed stations</a>. You can also <a href="/compare">compare EU reference markets</a>.</p>
         </section>`;
   }
 
@@ -270,7 +253,7 @@ export function renderCountryPriceSection(
           </table>
           <p class="contentBody">${renderTrendSentence(ctx, country)}</p>
           <p class="contentBody">Plan with the <a href="/trip-cost-calculator">trip fuel budget</a>, <a href="/fuel-detour-calculator">compare a refuelling detour</a>, or <a href="/stations">find listed stations</a>.</p>
-          <p class="contentBodyMuted">Country-level reference reading; source date ${esc(marketDate)}, from ${sourceLink(ctx, market)}${showAll ? ". ALL values are indicative conversions at a mid-market exchange rate" : ""}. Individual station prices vary — see <a href="/methodology">our methodology</a>.</p>
+          <p class="contentBodyMuted">National weekly reference (consumer price including taxes) for the week of ${esc(marketDate)}, from ${sourceLink(ctx, market)}, CC BY 4.0${showAll ? ". ALL values are indicative conversions at a mid-market exchange rate" : ""}. The 30-day change compares the Commission week at least 30 days earlier. Individual station prices vary — see <a href="/methodology">our methodology</a>.</p>
         </section>`;
 }
 
@@ -296,7 +279,8 @@ export function renderTrendSentence(
     }
   }
   if (!parts.length) return "";
-  return `Over the 30-day comparison ending ${esc(ctx.trendDates.at(-1) ?? "")} in ${esc(country.label)}, ${parts.join(", ")} per liter.`;
+  const since = seriesChange(trend.diesel, ctx.trendDates, ctx.prices.get(country.dataCountryName)?.diesel)?.since ?? seriesChange(trend.gasoline95, ctx.trendDates, ctx.prices.get(country.dataCountryName)?.petrol)?.since;
+  return `Between the Commission weeks of ${esc(since ?? "")} and ${esc(ctx.trendDates.at(-1) ?? "")} in ${esc(country.label)}, ${parts.join(", ")} per liter.`;
 }
 
 /** Homepage snapshot: all 10 covered countries, sorted cheapest petrol first. */
@@ -323,7 +307,7 @@ export function renderHomeSnapshot(ctx: PriceContext): string {
 
   return `
         <section class="contentSection">
-          <h2 class="contentHeading">Fuel prices at a glance (main source reading: ${ctx.asOfLabel})</h2>
+          <h2 class="contentHeading">EU reference prices at a glance (week of ${ctx.asOfLabel})</h2>
           <table class="contentTable">
             <thead>
               <tr>
@@ -336,7 +320,7 @@ export function renderHomeSnapshot(ctx: PriceContext): string {
             <tbody>${rows}
             </tbody>
           </table>
-          <p class="contentBodyMuted">Main source reading dated ${ctx.asOfLabel}; a market with a note under its name has its own date or an unverified one. Sorted by petrol price, cheapest first. Click a country for the full market breakdown, 30-day trend, and border-crossing advice.</p>
+          <p class="contentBodyMuted">European Commission Weekly Oil Bulletin, consumer prices including taxes for the week of ${ctx.asOfLabel}. Sorted by petrol price, cheapest first. Albania, Kosovo and other non-EU markets have no licensed current national reference here; their pages show official decisions where available.</p>
         </section>`;
 }
 
@@ -368,8 +352,8 @@ export function renderRankingsTable(ctx: PriceContext): string {
 
   return `
         <section class="contentSection">
-          <h2 class="contentHeading">European fuel price ranking (main source reading: ${ctx.asOfLabel})</h2>
-          <p class="contentBody">All covered European markets ranked by petrol price, cheapest first. Diesel is shown alongside for comparison.</p>
+          <h2 class="contentHeading">EU-27 fuel price ranking (week of ${ctx.asOfLabel})</h2>
+          <p class="contentBody">EU member states with a reported petrol price for this week, ranked cheapest first. Diesel is shown alongside for comparison. Non-EU markets are not ranked because no licensed current reference is available for them.</p>
           <table class="contentTable">
             <thead>
               <tr>
@@ -382,7 +366,7 @@ export function renderRankingsTable(ctx: PriceContext): string {
             <tbody>${rows}
             </tbody>
           </table>
-          <p class="contentBodyMuted">Country-level averages from the main source reading dated ${ctx.asOfLabel}, in EUR per liter; a market with a note under its name has its own date or an unverified one. Non-eurozone prices converted at mid-market rates.</p>
+          <p class="contentBodyMuted">European Commission Weekly Oil Bulletin, consumer prices including taxes for the week of ${ctx.asOfLabel}, in EUR per litre (the Commission converts non-euro member states). CC BY 4.0.</p>
         </section>`;
 }
 
@@ -390,7 +374,16 @@ export function renderRankingsTable(ctx: PriceContext): string {
 export function renderComparePairs(ctx: PriceContext): string {
   if (!ctx.ok) return "";
   const albania = ctx.prices.get("Albania");
-  if (!albania) return "";
+  if (!albania) {
+    const neighbours = ["Greece", "Italy", "Croatia"].map((name) => ({ name, p: ctx.prices.get(name) })).filter((x): x is { name: string; p: FuelPrices } => !!x.p);
+    if (!neighbours.length) return "";
+    const covered = new Map(COUNTRY_EDITORIAL.map((c) => [c.dataCountryName, c.slug]));
+    return `
+        <section class="contentSection">
+          <h2 class="contentHeading">Albania and nearby EU reference markets</h2>
+          <p class="contentBody">Albania has no licensed current national reference on this site, so no Albania difference is calculated. Nearby EU references for the week of ${ctx.asOfLabel}: ${neighbours.map(({ name, p }) => `${covered.has(name) ? `<a href="/fuel-prices/${covered.get(name)}">${esc(name)}</a>` : esc(name)} petrol ${fmtEur(p.petrol)}/L, diesel ${fmtEur(p.diesel)}/L`).join("; ")}. Albania's official decisions are on the <a href="/fuel-prices/albania">Albania page</a>.</p>
+        </section>`;
+  }
 
   const partners = ["Kosovo", "Greece", "Italy", "Montenegro", "North Macedonia"]
     .map((name) => ({ name, p: ctx.prices.get(name) }))

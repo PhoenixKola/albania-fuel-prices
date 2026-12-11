@@ -36,6 +36,7 @@ import { compareCountries, comparisonSentence } from "../src/models/countryCompa
 import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
 import { fuelDetourCopy } from "../src/config/fuelDetourCopy";
 import { STATIC_ROUTES as ROUTE_CONFIGS } from "../src/config/routes";
+import { FR_STATION_PILOT } from "../src/config/features";
 import { i18n } from "../src/locales";
 import { getPublishedArticles } from "../src/config/articles";
 import { getCountryAnalysis } from "../src/generated/countryAnalysis";
@@ -126,7 +127,7 @@ function localeSections(
 function freshnessNotice(): string {
   if (!ANALYSIS_META.stale) return "";
   return `
-        <p class="staleNotice" role="status">The upstream source reading is dated ${ANALYSIS_META.asOf} (${ANALYSIS_META.dataAgeDays} days ago). A recent download does not make these prices current; check pump prices before travel.</p>`;
+        <p class="staleNotice" role="status">The newest accepted EU weekly bulletin is the week of ${ANALYSIS_META.asOf} (${ANALYSIS_META.dataAgeDays} days ago); a newer week has not been accepted yet. Check pump prices before travel.</p>`;
 }
 
 function renderEditorialSections(sections: EditorialTextSection[]): string {
@@ -235,8 +236,8 @@ const STATIC_ROUTES: RouteEntry[] = [
         ${HOME_SUMMARY_HTML.en}
         <section class="contentSection">
           <h2 class="contentHeading">One market. Every signal.</h2>
-          <p class="contentBody">Fuel Today (Karburanti Sot) is an independent fuel price comparison website for Albania and Europe. It collects public country-level fuel price data, converts it into a consistent EUR-per-litre format, and presents dated reference values for trip planning. The readings do not predict future prices or identify the cheapest pump.</p>
-          <p class="contentBody">The site tracks petrol (gasoline 95), diesel, and LPG across 33 European markets, with dedicated pages for Albania, Kosovo, Greece, Italy, Croatia, Portugal, Switzerland, and the United Kingdom. We check public fuel price sources regularly and show their publication date; a new fetch does not mean a new price reading. Where our source publishes no prices for a country, we say so rather than estimating.</p>
+          <p class="contentBody">Fuel Today (Karburanti Sot) is an independent fuel price comparison website for Albania and Europe. It presents dated, licensed fuel references for trip planning: weekly national prices for the 27 EU member states from the European Commission, and Albania's and Kosovo's official decisions with their own dates and status. The readings do not predict future prices or identify the cheapest pump.</p>
+          <p class="contentBody">Petrol (gasoline 95), diesel and LPG are shown separately for each EU member state, with the Commission week each figure describes. Albania, Kosovo and other non-EU markets have no licensed current national reference here, so the site shows none rather than estimating. In France, the Stations tool also shows station prices reported to the French government's open feed.</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">How to interpret country-level prices</h2>
@@ -259,7 +260,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Data source attribution</h2>
-          <p class="contentBody">Fuel price data is sourced from publicly available European fuel price aggregators. Exchange rates come from a public FX API. All values are informational references — not guaranteed station prices. Our <a href="/methodology">methodology page</a> documents the full pipeline: which sources we use, how values are normalised, and exactly how every derived figure on this site is calculated.</p>
+          <p class="contentBody">EU national reference prices come from the European Commission Weekly Oil Bulletin (CC BY 4.0); France station prices come from the French government's open fuel-price feed. Exchange rates come from a public FX API. All values are informational references — not guaranteed station prices. Our <a href="/methodology">methodology page</a> documents the full pipeline: which sources we use, how values are normalised, and exactly how every derived figure on this site is calculated.</p>
         </section>
       </article>
     `,
@@ -267,7 +268,7 @@ const STATIC_ROUTES: RouteEntry[] = [
   {
     path: "/stations",
     title: "Fuel Stations Near Me | Map, Distance & Opening Hours",
-    description: "Find mapped fuel stations nearby, approximate straight-line distance and available listed opening hours. Station-level pump prices are not provided.",
+    description: ROUTE_CONFIGS.find((config) => config.path === "/stations")!.description,
     jsonLdType: "WebPage",
     datePublished: "2026-04-01",
     content: `
@@ -277,7 +278,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         <section class="contentSection">
           <h2 class="contentHeading">How this page works</h2>
           <p class="contentBody">The nearby stations feature uses your device's geolocation (if you grant permission) to find fuel stations within a chosen radius (2 km, 5 km, or 10 km). Results show station names, approximate distances, and opening hours when available.</p>
-          <p class="contentBody">This page does not show real-time pump prices for each station. Use the station finder as a location tool and the dated country-level references as a budgeting starting point.</p>
+          <p class="contentBody">${FR_STATION_PILOT ? "Outside France, this page does not show pump prices for each station. In metropolitan France, it shows prices that stations report to the official French fuel-price feed (Licence Ouverte 2.0), each with its own observation time; choose one of eight French cities without sharing your location. Prices are not shown for Albania or other countries." : "This page does not show real-time pump prices for each station. Use the station finder as a location tool and the dated country-level references as a budgeting starting point."}</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Why station prices differ from national averages</h2>
@@ -359,11 +360,11 @@ const STATIC_ROUTES: RouteEntry[] = [
         <section class="contentSection">
           <h2 class="contentHeading">Who maintains this project</h2>
           <p class="contentBody">Karburanti Sot is built and maintained by a small independent team based in Tirana, Albania. The project is not affiliated with any fuel company, government agency, or advertising network. The site is funded through advertising, which allows it to remain free for all users.</p>
-          <p class="contentBody">Unlike most price-comparison sites, we document exactly how our numbers are produced. Our <a href="/methodology">methodology page</a> sets out every source we use, how values are normalised and converted, how our daily historical record is built, and precisely how each derived figure — ranges, percentiles, volatility — is calculated. Where we cannot stand behind a number, we say so rather than publishing it. Questions and corrections reach the team directly at <a href="mailto:fenixkola@gmail.com">fenixkola@gmail.com</a>.</p>
+          <p class="contentBody">Unlike most price-comparison sites, we document exactly how our numbers are produced. Our <a href="/methodology">methodology page</a> sets out every source we use, how values are normalised and converted, how the weekly Commission series is used, and precisely how each derived figure — ranges, percentiles, volatility — is calculated. Where we cannot stand behind a number, we say so rather than publishing it. Questions and corrections reach the team directly at <a href="mailto:fenixkola@gmail.com">fenixkola@gmail.com</a>.</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Data principles</h2>
-          <p class="contentBody">Accuracy first: data from established public aggregators, no manual adjustments. Transparency: every page explains sources and limitations. Original commentary: editorial text written in-house. Clear limitations: prices are references, not guarantees.</p>
+          <p class="contentBody">Accuracy first: licensed official sources, no manual adjustments. Transparency: every page explains sources and limitations. Original commentary: editorial text written in-house. Clear limitations: prices are references, not guarantees.</p>
         </section>
       </article>
     `,
@@ -525,20 +526,18 @@ const STATIC_ROUTES: RouteEntry[] = [
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">How we build our historical record</h2>
-          <p class="contentBody">Since ${ANALYSIS_META.startLabel || "February 2026"}, the site has collected public source readings into its own history. Older collection-day records did not always verify the upstream publication date; repeated values may therefore appear across days. The current snapshot separates its source date from the time our job fetched it. We calculate ranges and trends from the collected record with these limits in mind.</p>
+          <p class="contentBody">Charts and changes use the Commission's own weekly series: ${ANALYSIS_META.weeksObserved} weeks from ${ANALYSIS_META.startLabel || "—"} to ${ANALYSIS_META.endLabel || "—"} across ${ANALYSIS_META.countriesAnalysed} member states, backfilled only from the Commission's history workbook after it matched the accepted weeks exactly. Each point is a Monday reading, not a daily price, and a 30- or 90-day change names the week it compares against. The earlier aggregator history is not joined to this series.</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">How the analysis is calculated</h2>
-          <p class="contentBody">Every derived figure on this site is computed from that history file at build time. None of it comes from the upstream source.</p>
+          <p class="contentBody">Every derived figure is computed at build time from the accepted Commission weeks, and the same values appear in the page source and in the app.</p>
           <ul class="contentList">
-            <li><strong>Period low, high and average</strong> — the minimum, maximum and arithmetic mean of all daily readings we hold for that country and fuel, with the dates on which the extremes occurred.</li>
-            <li><strong>Observations below (percentile)</strong> — the share of collected readings strictly cheaper than the last recorded value. Equal readings are not counted as lower.</li>
-            <li><strong>Volatility</strong> — the standard deviation of day-to-day percentage price changes across the full record. Higher values mean a market that reprices frequently and unpredictably.</li>
-            <li><strong>30/90-observation change</strong> — the percentage difference between the last recorded price and earlier collected readings.</li>
-            <li><strong>Historical position</strong> — a description of where the last reading sits in our collected range, not a price forecast or refuelling recommendation.</li>
-            <li><strong>Cross-border spread history</strong> — the daily difference between two countries' prices, tracked over time.</li>
+<li><strong>Weekly reference</strong> — the national consumer price including taxes that each EU member state reported to the European Commission for the Monday of the week, converted from EUR per 1,000 litres to EUR per litre.</li>
+            <li><strong>Series low and high</strong> — the lowest and highest weekly values among the accepted Commission weeks shown for that country and fuel.</li>
+            <li><strong>30- and 90-day change</strong> — the difference against the newest accepted week at least 30 or 90 days earlier; the table names that baseline week, and shows nothing if the series is too short.</li>
+            <li><strong>EU-27 average and ranking</strong> — computed only from member states reported for the same week; comparisons between weeks use only member states reported in both.</li>
           </ul>
-          <p class="contentBody">Statistics are only produced once we hold at least 30 daily readings for a country and fuel; below that threshold we show nothing rather than something unreliable. Countries absent from the upstream feed are excluded from search indexing rather than padded with placeholder content.</p>
+          <p class="contentBody">Markets outside the bulletin show no national figure rather than an estimate, and country pages with neither a licensed reference nor an official decision module are excluded from search indexing.</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Exchange rate conversions</h2>
@@ -831,7 +830,7 @@ function buildInsightRoutes(): RouteEntry[] {
     content: `
       <article class="contentPage">
         <h1 class="contentPageTitle">Albania and Balkan fuel price analysis</h1>
-        <p class="contentBody">Data-backed analysis of Albania and Balkan fuel prices: diesel and petrol trends, cross-border fill-up costs, taxes, LPG, and the lek-euro effect. Each article is written by the Karburanti Sot team and grounded in the daily price record behind this site.</p>
+        <p class="contentBody">Data-backed analysis of Albania and Balkan fuel prices: diesel and petrol trends, cross-border fill-up costs, taxes, LPG, and the lek-euro effect. Each article is written by the Karburanti Sot team and grounded in the dated price sources behind this site.</p>
         <p class="contentBody">Start with <a href="/fuel-prices/albania">today's Albania fuel prices</a>, the <a href="/market-report">current European market report</a>, or the <a href="/rankings">latest fuel price rankings</a>.</p>
         ${indexCards}
       </article>
@@ -929,7 +928,7 @@ function generateJsonLd(route: RouteEntry, description: string, ctx: PriceContex
         temporalCoverage: marketDate ? `${ANALYSIS_META.startDate}/${marketDate}` : undefined,
         measurementTechnique: marketRow?.provenance
           ? "Previously collected country-level reference values, normalised to EUR per liter; the source and publication date of this market's value are unverified."
-          : "Daily capture of published country-level average fuel prices, normalised to EUR per liter",
+          : "Weekly national consumer prices including taxes reported by EU member states to the European Commission, converted from EUR per 1,000 L to EUR per litre",
         isAccessibleForFree: true,
         variableMeasured: [
           ["gasoline95_eur", "Gasoline 95 reference price"],
@@ -980,7 +979,8 @@ function generateHead(route: RouteEntry, description: string, ctx: PriceContext)
     <meta name="robots" content="${robots}" />
     <link rel="canonical" href="${canonical}" />
     ${albaniaAlternates(route.path).map(a => `<link rel="alternate" hreflang="${a.lang}" href="${SITE_URL}${a.path}" />`).join("\n    ")}
-    <meta name="data-as-of" content="${ANALYSIS_META.asOf}" />
+    <meta name="data-as-of" content="${ANALYSIS_META.legacyAsOf}" />
+    <meta name="eu-reference-as-of" content="${ANALYSIS_META.asOf}" />
     <meta name="build-date" content="${new Date().toISOString().slice(0, 10)}" />
     <meta name="build-sha" content="${BUILD_SHA}" />
     <meta property="og:type" content="website" />
@@ -1101,6 +1101,9 @@ async function main() {
   }
 
   writeFuelEmbeds(DIST);
+  // Same-origin copy of the accepted bulletin for the app's explicit refresh; identical to the build input.
+  mkdirSync(resolve(DIST, "data"), { recursive: true });
+  writeFileSync(resolve(DIST, "data/eu-weekly.v1.json"), readFileSync(resolve(__dirname, "../../data/v2/eu-weekly.json")));
   console.log(`✓ Prerendered ${count} routes to ${DIST}`);
 }
 

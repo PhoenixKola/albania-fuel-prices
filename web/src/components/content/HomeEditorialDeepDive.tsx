@@ -9,20 +9,22 @@ function formatValue(value: number | null | undefined, lang: Lang) {
   return `${value.toFixed(3)} EUR/L`;
 }
 
-function routeFuelCost(distanceKm: number, litersPer100: number, pricePerLiter: number | null | undefined) {
-  if (typeof pricePerLiter !== "number") return null;
-  return (distanceKm / 100) * litersPer100 * pricePerLiter;
+type Route = { litres: number; cost: number | null };
+function routeFuelCost(distanceKm: number, litersPer100: number, pricePerLiter: number | null | undefined): Route {
+  const litres = (distanceKm / 100) * litersPer100;
+  return { litres, cost: typeof pricePerLiter === "number" ? litres * pricePerLiter : null };
 }
 
-function cost(value: number | null, lang: Lang) {
-  return value == null ? (lang === "sq" ? "të dhëna të pamjaftueshme" : "insufficient price data") : `${value.toFixed(2)} EUR`;
+function cost(route: Route, lang: Lang) {
+  const litres = `${route.litres.toFixed(1)} L`;
+  return route.cost == null ? (lang === "sq" ? `rreth ${litres} karburant` : `about ${litres} of fuel`) : `${route.cost.toFixed(2)} EUR`;
 }
 
 export default function HomeEditorialDeepDive({ data, lang }: Props) {
   const albania = data?.countries.find((country) => country.country === "Albania") ?? null;
-  const kosovo = data?.countries.find((country) => country.country === "Kosovo") ?? null;
-  const montenegro = data?.countries.find((country) => country.country === "Montenegro") ?? null;
-  const northMacedonia = data?.countries.find((country) => country.country === "North Macedonia") ?? null;
+  const albaniaPriced = typeof albania?.diesel_eur === "number" || typeof albania?.gasoline95_eur === "number";
+  const italy = data?.countries.find((country) => country.country === "Italy") ?? null;
+  const croatia = data?.countries.find((country) => country.country === "Croatia") ?? null;
   const greece = data?.countries.find((country) => country.country === "Greece") ?? null;
   const routes = {
     shkoder: routeFuelCost(100, 6.8, albania?.diesel_eur ?? null),
@@ -36,7 +38,7 @@ export default function HomeEditorialDeepDive({ data, lang }: Props) {
       <article className="contentPage">
         <section className="contentSection">
           <h2 className="contentHeading">Çmimet e sotme të karburantit në Shqipëri</h2>
-          <p className="contentBody">Paneli më sipër është ndërtuar për vendime praktike: udhëtime të përditshme, planifikim dërgesash dhe udhëtime ndërkufitare nga Shqipëria. Vlerat më të fundit për Shqipërinë janë benzinë {formatValue(albania?.gasoline95_eur, lang)}, naftë {formatValue(albania?.diesel_eur, lang)} dhe LPG {formatValue(albania?.lpg_eur, lang)}.</p>
+          <p className="contentBody">Paneli më sipër është ndërtuar për vendime praktike: udhëtime të përditshme, planifikim dërgesash dhe udhëtime ndërkufitare nga Shqipëria. {albaniaPriced ? <>Vlerat më të fundit për Shqipërinë janë benzinë {formatValue(albania?.gasoline95_eur, lang)}, naftë {formatValue(albania?.diesel_eur, lang)} dhe LPG {formatValue(albania?.lpg_eur, lang)}.</> : <>Për Shqipërinë nuk ka sot një referencë kombëtare aktuale çmimi të licencuar, ndaj nuk shfaqim shifër; vendimet zyrtare të çmimeve janë në faqen e Shqipërisë dhe në llogaritës mund të shënoni çmimin që shihni në pompë.</>}</p>
           <p className="contentBody">Këto janë vlera orientuese kombëtare, jo garanci për çdo pikë karburanti. Çmimet në pompë mund të ndryshojnë sipas qytetit, rrjetit dhe kohës së përditësimit.</p>
         </section>
         <section className="contentSection">
@@ -51,12 +53,12 @@ export default function HomeEditorialDeepDive({ data, lang }: Props) {
         </section>
         <section className="contentSection">
           <h2 className="contentHeading">Shqipëria krahasuar me vendet fqinje</h2>
-          <p className="contentBody">Tregjet fqinje janë shpesh krahasimi më i vlefshëm për drejtuesit shqiptarë. Vlerat më të fundit përfshijnë naftën në Kosovë {formatValue(kosovo?.diesel_eur, lang)}, Mal të Zi {formatValue(montenegro?.diesel_eur, lang)}, Maqedoni të Veriut {formatValue(northMacedonia?.diesel_eur, lang)} dhe Greqi {formatValue(greece?.diesel_eur, lang)}.</p>
+          <p className="contentBody">Tregjet fqinje janë shpesh krahasimi më i vlefshëm për drejtuesit shqiptarë. Referencat javore të BE-së për naftën janë: Greqi {formatValue(greece?.diesel_eur, lang)}, Itali {formatValue(italy?.diesel_eur, lang)} dhe Kroaci {formatValue(croatia?.diesel_eur, lang)}. Kosova, Mali i Zi dhe Maqedonia e Veriut nuk kanë sot referencë të licencuar.</p>
           <p className="contentBody">Përdor <Link className="inlineLink" to="/europe-fuel-comparison">udhëzuesin e krahasimit evropian</Link> për interpretim, pastaj hap faqet e <Link className="inlineLink" to="/fuel-prices/albania">Shqipërisë</Link>, <Link className="inlineLink" to="/fuel-prices/greece">Greqisë</Link> ose <Link className="inlineLink" to="/fuel-prices/italy">Italisë</Link>.</p>
         </section>
         <section className="contentSection">
           <h2 className="contentHeading">Shembuj kostosh udhëtimi nga Shqipëria</h2>
-          <p className="contentBody">Vlerësime të kostos së karburantit për një drejtim, duke përdorur vlerat orientuese kombëtare:</p>
+          <p className="contentBody">Vlerësime të kostos së karburantit për një drejtim, {albaniaPriced ? "duke përdorur vlerat orientuese kombëtare:" : "me konsumin tipik; shumëzojeni me çmimin në pompë ose përdorni llogaritësin e udhëtimit:"}</p>
           <ul className="contentList">
             <li>Tiranë–Shkodër (rreth 100 km): {cost(routes.shkoder, lang)}</li>
             <li>Tiranë–Prishtinë (rreth 260 km): {cost(routes.pristina, lang)}</li>
@@ -90,7 +92,7 @@ export default function HomeEditorialDeepDive({ data, lang }: Props) {
     <article className="contentPage">
       <section className="contentSection">
         <h2 className="contentHeading">Today&apos;s fuel prices in Albania</h2>
-        <p className="contentBody">The dashboard above is built for practical decisions: commuting, delivery planning, and cross-border travel from Albania. Current Albania values in the latest dataset are petrol {formatValue(albania?.gasoline95_eur, lang)}, diesel {formatValue(albania?.diesel_eur, lang)}, and LPG {formatValue(albania?.lpg_eur, lang)}.</p>
+        <p className="contentBody">The dashboard above is built for practical decisions: commuting, delivery planning, and cross-border travel from Albania. {albaniaPriced ? <>Current Albania values in the latest dataset are petrol {formatValue(albania?.gasoline95_eur, lang)}, diesel {formatValue(albania?.diesel_eur, lang)}, and LPG {formatValue(albania?.lpg_eur, lang)}.</> : <>Albania has no licensed current national price reference today, so no figure is shown; official price decisions are on the Albania page, and the calculators let you enter the pump price you see.</>}</p>
         <p className="contentBody">These values are a country-level reference, not a guarantee for every station. Pump prices can vary by city, chain, and update timing.</p>
       </section>
       <section className="contentSection">
@@ -105,12 +107,12 @@ export default function HomeEditorialDeepDive({ data, lang }: Props) {
       </section>
       <section className="contentSection">
         <h2 className="contentHeading">Albania fuel prices compared with nearby countries</h2>
-        <p className="contentBody">Nearby markets are often the most relevant benchmark for Albanian drivers. Latest visible comparisons include Kosovo diesel {formatValue(kosovo?.diesel_eur, lang)}, Montenegro diesel {formatValue(montenegro?.diesel_eur, lang)}, North Macedonia diesel {formatValue(northMacedonia?.diesel_eur, lang)}, and Greece diesel {formatValue(greece?.diesel_eur, lang)}.</p>
+        <p className="contentBody">Nearby markets are often the most relevant benchmark for Albanian drivers. The weekly EU references for diesel are Greece {formatValue(greece?.diesel_eur, lang)}, Italy {formatValue(italy?.diesel_eur, lang)} and Croatia {formatValue(croatia?.diesel_eur, lang)}. Kosovo, Montenegro and North Macedonia have no licensed reference today.</p>
         <p className="contentBody">Use the <Link className="inlineLink" to="/europe-fuel-comparison">Europe fuel comparison guide</Link>, then open country pages such as <Link className="inlineLink" to="/fuel-prices/albania">Albania</Link>, <Link className="inlineLink" to="/fuel-prices/greece">Greece</Link>, and <Link className="inlineLink" to="/fuel-prices/italy">Italy</Link>.</p>
       </section>
       <section className="contentSection">
         <h2 className="contentHeading">Example driving costs from Albania</h2>
-        <p className="contentBody">Example one-way fuel cost estimates using country-level reference prices:</p>
+        <p className="contentBody">{albaniaPriced ? "Example one-way fuel cost estimates using country-level reference prices:" : "Typical one-way fuel use; multiply by the pump price you see or use the trip calculator:"}</p>
         <ul className="contentList">
           <li>Tirana to Shkoder (about 100 km): {cost(routes.shkoder, lang)}</li>
           <li>Tirana to Pristina (about 260 km): {cost(routes.pristina, lang)}</li>

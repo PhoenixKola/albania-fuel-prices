@@ -44,3 +44,14 @@ test("freshness uses source date and the existing three-day threshold", () => {
   assert.equal(isPriceStale("2026-09-05", 3, now), true);
   assert.equal(isPriceStale("", 3, now), true);
 });
+test("user-entered pump price fills only legs without a reference and round-trips through the share link", () => {
+  const rows: CountryPrices[] = [{ country: "Albania", gasoline95_eur: null, diesel_eur: null, lpg_eur: null }, prices[1]];
+  const input = { ...defaultTrip(), legs: [{ country: "Albania", km: "100", price: "1,8" }, { country: "Greece", km: "100", price: "9" }] };
+  const result = calculateTrip(input, rows, null);
+  assert.equal(result.legs[0].price, 1.8); assert.equal(result.legs[0].userEntered, true);
+  assert.equal(result.legs[1].price, 1.5); assert.equal(result.legs[1].userEntered, false);
+  assert.equal(result.complete, true);
+  assert.equal(calculateTrip({ ...input, legs: [{ country: "Albania", km: "100", price: "0.05" }] }, rows, null).complete, false);
+  assert.deepEqual(parseTrip(tripSearch(input)).input.legs[0], { country: "Albania", km: "100", price: "1,8" });
+  assert.equal(parseTrip(`?trip=${encodeURIComponent(JSON.stringify({ v: 1, ...defaultTrip(), legs: [{ country: "Albania", km: "100", price: "50" }] }))}`).invalid, true);
+});

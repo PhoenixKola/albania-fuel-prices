@@ -1,10 +1,13 @@
 /**
  * GENERATED FILE — do not edit by hand.
- * Produced by scripts/generateAnalysis.ts from data/history.json on each build.
+ * Produced by scripts/generateAnalysis.ts from data/v2/eu-weekly.json on each build.
  */
 
 export type AnalysisMeta = {
+  /** Newest accepted Commission week. */
   asOf: string;
+  /** Frozen legacy feed date; the data-as-of marker contract for installed apps. */
+  legacyAsOf: string;
   dataAgeDays: number;
   stale: boolean;
   staleAfterDays: number;
@@ -13,22 +16,21 @@ export type AnalysisMeta = {
   endDate: string;
   startLabel: string;
   endLabel: string;
-  daysObserved: number;
+  weeksObserved: number;
   countriesAnalysed: number;
-  generatedAt: string;
 };
 
 export const ANALYSIS_META: AnalysisMeta = {
   "asOf": "2026-12-07",
+  "legacyAsOf": "2026-12-07",
   "dataAgeDays": 4,
-  "stale": true,
-  "staleAfterDays": 3,
+  "stale": false,
+  "staleAfterDays": 10,
   "historyOk": true,
-  "startDate": "2026-02-14",
+  "startDate": "2026-09-07",
   "endDate": "2026-12-07",
-  "startLabel": "14 February 2026",
+  "startLabel": "7 September 2026",
   "endLabel": "7 December 2026",
-  "daysObserved": 256,
-  "countriesAnalysed": 31,
-  "generatedAt": "2026-12-11T10:20:11.712Z"
+  "weeksObserved": 14,
+  "countriesAnalysed": 27
 };

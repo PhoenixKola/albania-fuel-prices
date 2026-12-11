@@ -3,8 +3,8 @@
   "files": {
     "eu-weekly": {
       "path": "data/v2/eu-weekly.json",
-      "bytes": 3225,
-      "sha256": "3672a53e24a2f12badd90265948efe0411f137f11da7e0d1957c2be7a8aa11f0"
+      "bytes": 39421,
+      "sha256": "9b13a151c94c248b98b391b17151e8266cda893b03a557536a47854ae0e4c4f1"
     },
     "official": {
       "path": "data/v2/official.json",
@@ -18,8 +18,8 @@
     },
     "status": {
       "path": "data/v2/status.json",
-      "bytes": 977,
-      "sha256": "a1504a8d41cad02487b17132a332b184e149cc7c610b14948387982ac701f449"
+      "bytes": 1135,
+      "sha256": "0fddde1f277bafbdb97786467520deab9e37b07f9c4200b63c5ce726a39bf925"
     }
   },
   "legacy": [

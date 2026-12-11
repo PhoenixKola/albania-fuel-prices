@@ -16,6 +16,8 @@ const DAY = 86_400_000;
 const MAX_NEW_PAGES = 3;
 /** checked_on is rewritten at most this often when nothing else changes, to avoid daily data commits. */
 const CHECK_REFRESH_DAYS = 6;
+/** Board decisions are usually weeks apart at most; a longer silence in the Customs list is a discovery gap, not proof none exist. */
+export const AL_DISCOVERY_GAP_DAYS = 21;
 
 const today = (now: Date) => now.toISOString().slice(0, 10);
 
@@ -77,7 +79,11 @@ export async function runAlbaniaDecisions(
   if (newestUnparsed) {
     return { regulation, outcome: { status: "quarantined", detail: `Accepted ${accepted.length}; quarantined ${quarantined.length}.`, sourceDate: latest?.decision_date ?? null, alert: `Albanian Board decision page(s) could not be parsed and need review: ${quarantined.join("; ")}. Import manually with \`npm run review\` after checking the official page.` } };
   }
-  return { regulation, outcome: { status: accepted.length ? "updated" : "unchanged", detail: (accepted.length ? `Accepted ${accepted.map((a) => a.id).join(", ")}.` : `No new Board decision; latest ${latest?.id ?? "none"}.`) + (quarantined.length ? ` Skipped ${quarantined.length} older unparsed page(s).` : ""), sourceDate: latest?.decision_date ?? null } };
+  const gapDays = latest ? Math.floor((now.getTime() - Date.parse(`${latest.decision_date}T00:00:00Z`)) / DAY) : null;
+  const gap = gapDays !== null && gapDays >= AL_DISCOVERY_GAP_DAYS
+    ? `The Customs notices list has published no Board decision since ${latest!.decision_date} (${gapDays} days). Newer decisions may exist elsewhere (financa.gov.al is behind bot protection and is not fetched); review the primary decision text and import it with \`npm run review\` if one applies.`
+    : undefined;
+  return { regulation, outcome: { status: accepted.length ? "updated" : "unchanged", ...(gap ? { alert: gap } : {}), detail: (gap ? "Discovery gap: no newer decision in the Customs list. " : "") + (accepted.length ? `Accepted ${accepted.map((a) => a.id).join(", ")}.` : `No new Board decision; latest ${latest?.id ?? "none"}.`) + (quarantined.length ? ` Skipped ${quarantined.length} older unparsed page(s).` : ""), sourceDate: latest?.decision_date ?? null } };
 }
 
 export async function runKosovoRules(

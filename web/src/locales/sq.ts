@@ -1,6 +1,6 @@
 export const sq = {
   title: "Karburanti Sot",
-  subtitleAsOf: (d: string) => `Data: ${d}`,
+  subtitleAsOf: (d: string) => `Java e referencës BE: ${d}`,
   subtitleLoading: "Po ngarkohen të dhënat…",
   region: (r: string) => `Rajoni: ${r}`,
   selectCountry: "Zgjidh një shtet",
@@ -472,11 +472,11 @@ export const sq = {
     "Burimet specifike mund të ndryshojnë me kohën ndërsa ofruesit përditësojnë formatet. Qëllimi është të ruhet një feed transparent, i përditësuar dhe i krahasueshëm.",
   methodologyNamedSourceTitle: "Burimi i emërtuar evropian",
   methodologyNamedSourceP1: (source: string) =>
-    `Pjesa më e madhe e leximeve evropiane në këtë faqe vijnë nga tabela e çmimeve të karburantit në Evropë e ${source}, një agregator i palës së tretë për çmime orientuese kombëtare. Ai nuk është rregullator apo autoritet i karburanteve dhe nuk publikon shifër për çdo treg. Kur ndërrojmë burimin, linjat e trendit nisin nga leximi i parë i burimit të ri, pa bashkuar dy metoda. Faqja e burimit:`,
+    `Çmimet orientuese kombëtare për 27 shtetet e BE-së vijnë nga ${source}: çmime konsumatori me taksa që çdo shtet anëtar raporton për të hënën e javës, të publikuara nga Komisioni në EUR për 1.000 litra dhe të shfaqura këtu në EUR për litër. Renditjet dhe mesataret janë shifra të BE-27 për të njëjtën javë, dhe grafikët përdorin serinë javore të vetë Komisionit; leximet e mëparshme të agregatorit nuk bashkohen me të. Faqja e burimit:`,
   methodologyNamedSourceP2:
     "Këto janë vlera orientuese kombëtare. Nuk janë kufij maksimalë zyrtarë, si tavanet e Bordit të Transparencës në Shqipëri, të cilat i shfaqim veçmas me datën e vendimit dhe burimin, pa i përzier me këto vlera, dhe nuk janë çmime në një pompë të caktuar. Koha kur sistemi ynë mori skedarin nuk është data e publikimit të shifrës, ndaj çdo faqe tregon datën e burimit që mund të verifikohet.",
   methodologyNamedSourceP3:
-    "Një treg që feed-i nuk e mbulon, ose data e të cilit nuk verifikohet, nuk merr datën e feed-it. Shfaqet me datën e vet të vëzhgimit ose të shënuar si i paverifikuar, dhe vlera e mbledhur më parë mbetet e dukshme si rezervë. Kosova është një shembull i tregut që mund të shfaqet kështu.",
+    "Buletini mbulon vetëm shtetet e BE-së. Shqipëria, Kosova, Zvicra, Mbretëria e Bashkuar dhe tregje të tjera jashtë BE-së nuk kanë në këtë faqe referencë kombëtare aktuale të licencuar, ndaj nuk shfaqin shifër në vend të një vlerësimi ose të një vlere të vjetër agregatori. Vendimet zyrtare të Shqipërisë dhe Kosovës shfaqen veçmas me datën dhe statusin e tyre.",
 
   methodologyProcessTitle: "Përpunimi i të dhënave",
   methodologyProcessP1:
@@ -492,10 +492,10 @@ export const sq = {
   methodologyAccuracyP1:
     "Çmimet në nivel vendi përfaqësojnë vlera orientuese nga dataset-et e disponueshme. Nuk pasqyrojnë çmimin e saktë të çdo pike.",
   methodologyAccuracyP2:
-    "Veçoria e pikave afër përdor vendndodhje të hartuara dhe oraret e listuara kur ka. Nuk shfaq çmime pompe për secilën pikë. Vlerat kombëtare janë referenca të datuara për planifikim.",
+    "Veçoria e pikave afër përdor vendndodhje të hartuara dhe oraret e listuara kur ka. Çmime pikash shfaqen vetëm për Francën, nga feed-i i hapur i qeverisë franceze, secili me kohën e vet të raportimit; gjetkë shfaqen vetëm vendndodhjet. Vlerat kombëtare janë referenca të datuara për planifikim.",
   methodologyUpdateTitle: "Frekuenca e përditësimit",
   methodologyUpdateP1:
-    "Sistemi i merr të dhënat sipas një orari, por burimi mund të publikojë më rrallë. Data e burimit tregon leximin e publikuar; koha e marrjes tregon kur e shkarkuam. Një shkarkim i ri nuk e bën aktual një lexim të vjetër.",
+    "Referenca e BE-së është javore: çdo shifër mban të hënën që përshkruan, dhe një javë më e vjetër se dhjetë ditë shënohet e vonuar. Kontrollet tona bëhen çdo ditë (çmimet e pikave në Francë afërsisht çdo gjashtë orë), por një kontroll i ri nuk e bën aktual një lexim të vjetër.",
   methodologyEditorialTitle: "Shtresa editoriale",
   methodologyEditorialP1:
     "Përtej të dhënave, faqja shton kontekst editorial. Përmbledhja ditore thekson vendet dhe diferencat. Guidat shpjegojnë tematika më të gjera.",

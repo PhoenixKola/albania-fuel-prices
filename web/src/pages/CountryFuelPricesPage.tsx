@@ -60,7 +60,7 @@ function thirtyDayDelta(trends: Trends | null, country: string, fuel: FuelType) 
   const target = Date.parse(trends!.dates[latest.index]) - 30 * 86400000;
   const earlier = [...values].reverse().find(point => Date.parse(trends!.dates[point.index]) <= target);
   if (!earlier || target - Date.parse(trends!.dates[earlier.index]) > 7 * 86400000) return null;
-  return latest.value - earlier.value;
+  return { value: latest.value - earlier.value, since: trends!.dates[earlier.index] };
 }
 
 function signed(value: number | null, suffix = "") {
@@ -105,7 +105,7 @@ export default function CountryFuelPricesPage({
   const localCurrency = getCurrencyForCountry(countryName);
   const localValue = hasRate(localCurrency, fxRates) ? convertEur(selectedPrice, localCurrency, fxRates) : null;
   const userValue = currency === "local" && localValue != null ? formatMoney(localValue, localCurrency) : formatMoney(selectedPrice, "EUR");
-  const updated = row?.source_as_of ?? (row?.provenance ? (row.last_observed_at ? `${lang === "sq" ? "Vëzhguar" : "Observed"} ${row.last_observed_at}` : (lang === "sq" ? "E paverifikuar" : "Unverified")) : data?.as_of ?? "Unavailable");
+  const updated = row?.provenance === "unavailable" ? (lang === "sq" ? "Pa referencë aktuale" : "No current reference") : row?.source_as_of ?? (row?.provenance ? (row.last_observed_at ? `${lang === "sq" ? "Vëzhguar" : "Observed"} ${row.last_observed_at}` : (lang === "sq" ? "E paverifikuar" : "Unverified")) : data?.as_of ?? "Unavailable");
   const source = marketSource(row, data, lang);
   const sourceStale = ANALYSIS_META.stale || !data?.as_of || row?.provenance === "date-unverified" || row?.provenance === "historical-fallback";
   const analysisHtml = getCountryAnalysis(slug);
@@ -172,7 +172,7 @@ export default function CountryFuelPricesPage({
           <EditorialMetrics items={[
             { label: c.europeRank, value: rank == null ? "—" : `#${rank}/${markets.length}` },
             { label: c.versusAverage, value: !comparable || average == null ? "—" : signed(selectedPrice - average, " €") },
-            { label: c.thirtyDay, value: signed(delta30, " €") },
+            { label: c.thirtyDay, value: delta30 == null ? "—" : `${signed(delta30.value, " €")} · ${lang === "sq" ? "nga" : "vs"} ${new Date(`${delta30.since}T00:00:00Z`).toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` },
             { label: c.localEstimate, value: localValue == null ? "—" : formatMoney(localValue, localCurrency) },
           ]} />
         </div>

@@ -16,7 +16,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
       <h1>Çmimet e karburanteve në Shqipëri</h1>
       <p className="sqFuelAnswer">{m.answer}</p>
       <p className="sqFuelDate">{m.dateLabel}. Burimi: {m.sourceUrl ? <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer">{m.source}</a> : m.source}.</p>
-      <p className="sqFuelNotice" role="status">{m.stale ? "Lexim i mëparshëm: këto vlera nuk vërtetojnë çmimin e sotëm në pompë. Kontrolloni datën dhe çmimin e pikës para furnizimit." : "Publikimi është i afërt në kohë, por çmimi në pompë mund të ndryshojë nga kjo referencë."}</p>
+      <p className="sqFuelNotice" role="status">{m.unavailable ? "Buletini javor i Komisionit Evropian mbulon vetëm shtetet e BE-së. Për Greqinë, Italinë ose Kroacinë shihni referencat e BE-së më poshtë." : m.stale ? "Lexim i mëparshëm: këto vlera nuk vërtetojnë çmimin e sotëm në pompë. Kontrolloni datën dhe çmimin e pikës para furnizimit." : "Publikimi është i afërt në kohë, por çmimi në pompë mund të ndryshojë nga kjo referencë."}</p>
       <a className="editorialAction" href={EN_ALBANIA_PATH} hrefLang="en">Lexo versionin në anglisht →</a>
       <SharePriceButton lang="sq" text={shareValue ? referenceShare(shareValue, "Shqipëri", "Naftë", "sq", SQ_ALBANIA_PATH) : null} />
       <AndroidDiscovery lang="sq" />

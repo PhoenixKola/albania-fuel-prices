@@ -53,7 +53,7 @@ export default function StationPricePilot({ center, radius, lang }: { center: Ce
       </select></label>
     </div>
     <div role="status">
-      {!active || !coveredArea(active) ? <p>{copy.locationOnly}</p> : !result ? <p>{copy.loading}</p> : null}
+      {!active ? <p>{lang === "sq" ? "Zgjidhni një qytet francez më sipër për të parë çmimet; nuk nevojitet vendndodhja juaj." : "Choose a French city above to see prices; your location is not needed."}</p> : !coveredArea(active) ? <p>{copy.locationOnly}</p> : !result ? <p>{copy.loading}</p> : null}
       {result?.status === "unavailable" && <p>{copy.unavailable} <button type="button" className="btn btn-ghost" onClick={() => setRetry(n => n + 1)}>{copy.retry}</button></p>}
       {result?.status === "ok" && <p>{copy.checked} {stamp(result.checkedAt)} · {rows.length} · {num(radius / 1000, 0)} km
         {result.cached ? ` · ${copy.cached}` : ""}{rows.length === 0 ? ` · ${copy.empty}` : ""}</p>}

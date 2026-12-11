@@ -7,6 +7,7 @@ import { useNearbyStationsWeb } from "../../hooks/useNearbyStationsWeb";
 import StationMapPreview from "./StationMapPreview";
 import StationPlacePicker from "./StationPlacePicker";
 import { ALBANIA_STATION_SNAPSHOT_DATE } from "../../config/stationSnapshot";
+import { FR_STATION_PILOT } from "../../config/features";
 
 type Station = {
   id: string | number;
@@ -265,7 +266,7 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
         ) : null}
       </div>
     </div>
-    {pilotLang && import.meta.env.VITE_FR_STATION_PILOT === "true" && <StationPricePilot center={loc.coords} radius={radiusM} lang={pilotLang} />}
+    {pilotLang && FR_STATION_PILOT && <StationPricePilot center={loc.coords} radius={radiusM} lang={pilotLang} />}
     </>
   );
 }

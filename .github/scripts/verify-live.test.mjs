@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assessLive, parseLiveMarkers } from "./verify-live.mjs";
+import { assessEu, assessFrance, assessLive, parseLiveMarkers } from "./verify-live.mjs";
 
 const now = new Date("2026-10-23T12:00:00Z");
 const sha = "a".repeat(40);
@@ -22,9 +22,30 @@ test("legacy marker is temporarily compatible only when its date covers relevant
 });
 
 test("missing, future and invalid markers fail while a newer live snapshot is treated as a race", () => {
-  assert.deepEqual(parseLiveMarkers('<meta name="data-as-of" content="2026-10-19" /><meta name="build-date" content="2026-10-21" /><meta name="build-sha" content="abc" />'), { asOf: "2026-10-19", buildDate: "2026-10-21", buildSha: "abc" });
+  assert.deepEqual(parseLiveMarkers('<meta name="data-as-of" content="2026-10-19" /><meta name="build-date" content="2026-10-21" /><meta name="build-sha" content="abc" />'), { asOf: "2026-10-19", euAsOf: null, buildDate: "2026-10-21", buildSha: "abc" });
   assert.throws(() => assessLive({ live: { ...live, asOf: null }, repoAsOf: "2026-10-19", now }), /data-as-of/);
   assert.throws(() => assessLive({ live: { ...live, buildDate: "2026-10-24" }, repoAsOf: "2026-10-19", now }), /Impossible build-date/);
   assert.throws(() => assessLive({ live: { ...live, buildSha: "bad" }, repoAsOf: "2026-10-19", now }), /Invalid build-sha/);
   assert.equal(assessLive({ live: { ...live, asOf: "2026-10-20" }, repoAsOf: "2026-10-19", now }).status, "RACE");
+});
+
+test("EU marker must be present and not behind the repository week", () => {
+  assert.equal(assessEu("2026-12-07", "2026-12-07"), "2026-12-07");
+  assert.throws(() => assessEu(null, "2026-12-07"), /eu-reference-as-of/);
+  assert.throws(() => assessEu("2026-11-30", "2026-12-07"), /Deployment lag: live EU/);
+});
+
+test("France live check validates pointer, status, tiles and cache headers", () => {
+  const version = "a".repeat(64);
+  const pointer = { isJson: true, cacheControl: "public, max-age=300, must-revalidate", json: { schema: "karburanti.station-retail.v1", version, checkedAt: "2026-12-11T06:00:00.000Z", cells: ["195_9"] } };
+  const status = { isJson: true, json: { version, checkedAt: "2026-12-11T06:00:00.000Z", state: "fresh", latestObservedAt: "2026-12-11T05:00:00Z" } };
+  const tiles = [{ key: "195_9", isJson: true, cacheControl: "public, max-age=31536000, immutable", json: [{ id: "fr-prix-carburants:1" }] }];
+  const at = new Date("2026-12-11T08:00:00Z");
+  assert.equal(assessFrance({ pointer, status, tiles }, at).warnings.length, 0);
+  assert.equal(assessFrance({ pointer, status, tiles }, new Date("2026-12-11T20:00:00Z")).warnings.length, 1);
+  assert.throws(() => assessFrance({ pointer: { isJson: false, json: null }, status, tiles }, at), /SPA fallback/);
+  assert.throws(() => assessFrance({ pointer, status: { isJson: true, json: { ...status.json, version: "b".repeat(64) } }, tiles }, at), /status\.json/);
+  assert.throws(() => assessFrance({ pointer, status, tiles: [{ ...tiles[0], json: "<html>" }] }, at), /tile 195_9/);
+  assert.throws(() => assessFrance({ pointer, status, tiles: [{ ...tiles[0], cacheControl: "max-age=300" }] }, at), /immutable/);
+  assert.throws(() => assessFrance({ pointer, status, tiles }, new Date("2026-12-14T08:00:00Z")), /72-hour gate/);
 });

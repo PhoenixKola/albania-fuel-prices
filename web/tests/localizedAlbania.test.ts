@@ -34,7 +34,7 @@ test("unverified observations are never upgraded into publication dates; missing
   assert.match(model.dateLabel, /Vëzhguar/);
   assert.equal(sqAlbaniaSchema(unverified).dateModified, undefined);
   assert.equal(albaniaSqModel(null, null, now).fuels[0].eur, null);
-  assert.match(albaniaSqModel(null, null, now).answer, /Nuk kemi/);
+  assert.match(albaniaSqModel(null, null, now).answer, /nuk kemi/i);
 });
 
 test("lek estimates require a plausible rate and recent valid rate date", () => {

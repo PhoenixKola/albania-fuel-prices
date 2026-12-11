@@ -48,12 +48,24 @@ function context(): PriceContext {
 test("static homepage and ranking tables qualify markets with their own date and drop 'Today's'", () => {
   const home = renderHomeSnapshot(context());
   assert.ok(!home.includes("Today's"));
-  assert.match(home, /main source reading: 16 November 2026/);
+  assert.match(home, /EU reference prices at a glance \(week of 16 November 2026\)/);
   assert.match(home, /Kosovo<\/a><br><small>Observed 20 October 2026; publication unverified<\/small>/);
   assert.match(home, /Croatia<\/a><br><small>Unverified<\/small>/);
   assert.match(home, /Italy<\/a><br><small>Source date 12 November 2026<\/small>/);
   assert.ok(!/Albania<\/a><br><small>/.test(home) && !/Greece<\/a><br><small>/.test(home));
   assert.match(renderRankingsTable(context()), /Kosovo<\/a><br><small>Observed 20 October 2026/);
+});
+
+test("a market with no licensed reference never inherits the feed date, source or a price table", () => {
+  const unavailable = { country: "Albania", gasoline95_eur: null, diesel_eur: null, lpg_eur: null, provenance: "unavailable" as const };
+  assert.deepEqual(marketDate(unavailable, data.as_of), { status: "unavailable" });
+  assert.equal(describeMarketDate(marketDate(unavailable, data.as_of), "sq").value, "Pa referencë aktuale");
+  assert.deepEqual(marketSource(unavailable, data, "en"), { name: "No licensed national reference for this market", url: null });
+  const ctx = { ...context(), prices: new Map([...context().prices].filter(([name]) => name !== "Albania")) };
+  const albania = renderCountryPriceSection(ctx, { dataCountryName: "Albania", label: "Albania" });
+  assert.match(albania, /no licensed current national reference price for Albania/);
+  assert.match(albania, /official decision below/);
+  assert.ok(!/€\d/.test(albania));
 });
 
 test("the country price note links the feed source only for markets that came from it", () => {

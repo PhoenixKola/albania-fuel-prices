@@ -76,7 +76,7 @@ export function healthAlerts(status: StatusFile, reports: StreamReport[], now: D
     if (age(state.since) >= (ALERT_AFTER_DAYS[r.id] ?? 3)) alerts.push(`**${r.id}**: ${state.status} since ${state.since} — ${state.detail}`);
   }
   const europe = status.streams.europe;
-  if (europe?.source_date && age(europe.source_date) >= EUROPE_STALE_DAYS) alerts.push(`**europe**: newest accepted publication is ${europe.source_date} (${age(europe.source_date)} days old).`);
+  if (europe?.status !== "disabled" && europe?.source_date && age(europe.source_date) >= EUROPE_STALE_DAYS) alerts.push(`**europe**: newest accepted publication is ${europe.source_date} (${age(europe.source_date)} days old).`);
   const bulletin = status.streams["eu-weekly"];
   if (bulletin?.source_date && age(bulletin.source_date) >= ALERT_AFTER_DAYS["eu-weekly"]) alerts.push(`**eu-weekly**: newest accepted bulletin is ${bulletin.source_date} (${age(bulletin.source_date)} days old).`);
   return alerts;

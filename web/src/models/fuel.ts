@@ -7,7 +7,8 @@ export type CountryPrices = {
   source_url?: string;
   source_as_of?: string;
   last_observed_at?: string;
-  provenance?: "historical-fallback" | "date-unverified";
+  /** "unavailable": no licensed current reference; the row keeps only its identity. */
+  provenance?: "historical-fallback" | "date-unverified" | "unavailable";
 };
 
 export type LatestEurope = {

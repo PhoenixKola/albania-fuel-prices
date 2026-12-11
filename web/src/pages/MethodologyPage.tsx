@@ -84,35 +84,31 @@ export default function MethodologyPage({ t }: Props) {
       <section className="contentSection">
         <h2 className="contentHeading">How we build our historical record</h2>
         <p className="contentBody">
-          Since <strong>{ANALYSIS_META.startLabel || "February 2026"}</strong> we have collected
-          public source readings in our own history file: <strong>{ANALYSIS_META.daysObserved || 0}
-          collection days</strong> across {ANALYSIS_META.countriesAnalysed || 0} markets. Older
-          collection-day records did not always verify the upstream publication date, and repeated
-          values may appear on multiple days. The current snapshot separates its source date from
-          the time our job fetched it. We calculate ranges and trends from the collected record
-          with those limits in mind.
+          Charts and changes use the Commission's own weekly series: <strong>{ANALYSIS_META.weeksObserved || 0}
+          weeks</strong> from {ANALYSIS_META.startLabel || "—"} to {ANALYSIS_META.endLabel || "—"} across{" "}
+          {ANALYSIS_META.countriesAnalysed || 0} member states, backfilled only from the Commission's history
+          workbook after it matched the accepted weeks exactly. Each point is a Monday reading, not a daily
+          price, and a 30- or 90-day change names the week it compares against. The earlier aggregator
+          history is not joined to this series.
         </p>
       </section>
 
       <section className="contentSection">
         <h2 className="contentHeading">How the analysis is calculated</h2>
         <p className="contentBody">
-          Every derived figure on this site is computed from that history file at build time. None
-          of it comes from the upstream source:
+          Every derived figure is computed at build time from the accepted Commission weeks, and the
+          same values appear in the page source and in the app:
         </p>
         <ul className="contentList">
-          <li><strong>Period low, high and average</strong> — the minimum, maximum and arithmetic mean of all daily readings we hold for that country and fuel, with the dates on which the extremes occurred.</li>
-          <li><strong>Observations below (percentile)</strong> — the share of collected readings strictly below the last recorded value. Equal readings are not counted as lower.</li>
-          <li><strong>Volatility</strong> — the standard deviation of day-to-day percentage price changes across the full record. Higher values mean a market that reprices frequently and unpredictably.</li>
-          <li><strong>30/90-observation change</strong> — the percentage difference between the last recorded price and readings 30 or 90 observations earlier.</li>
-          <li><strong>Historical position</strong> — a description of where the last reading sits in our collected range, not a price forecast or refuelling recommendation.</li>
-          <li><strong>Cross-border spread history</strong> — the daily difference between two countries' prices, tracked over time.</li>
+<li><strong>Weekly reference</strong> — the national consumer price including taxes that each EU member state reported to the European Commission for the Monday of the week, converted from EUR per 1,000 litres to EUR per litre.</li>
+          <li><strong>Series low and high</strong> — the lowest and highest weekly values among the accepted Commission weeks shown for that country and fuel.</li>
+          <li><strong>30- and 90-day change</strong> — the difference against the newest accepted week at least 30 or 90 days earlier; the table names that baseline week, and shows nothing if the series is too short.</li>
+          <li><strong>EU-27 average and ranking</strong> — computed only from member states reported for the same week; comparisons between weeks use only member states reported in both.</li>
         </ul>
         <p className="contentBody">
-          Statistics are only produced for a country and fuel once we hold at least 30 daily
-          readings for it; below that threshold we show nothing rather than something unreliable.
-          Countries absent from the upstream feed are excluded from search indexing rather than
-          padded with placeholder content.
+          Markets outside the bulletin show no national figure rather than an estimate, and country
+          pages with neither a licensed reference nor an official decision module are excluded from
+          search indexing.
         </p>
       </section>
 

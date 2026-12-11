@@ -1,6 +1,6 @@
 export const en = {
   title: "Fuel Today",
-  subtitleAsOf: (d: string) => `As of ${d}`,
+  subtitleAsOf: (d: string) => `EU reference week ${d}`,
   subtitleLoading: "Loading latest data…",
   region: (r: string) => `Region: ${r}`,
   selectCountry: "Select a country",
@@ -475,11 +475,11 @@ export const en = {
 
   methodologyNamedSourceTitle: "Named European source",
   methodologyNamedSourceP1: (source: string) =>
-    `Most of the European readings on this site come from the ${source} Europe fuel prices table, a third-party aggregator of national reference prices. It is not a regulator or fuel authority, and it does not publish a figure for every market. When we change provider, trend lines restart from the new provider's first reading rather than joining two methods. Source page:`,
+    `National reference prices for the 27 EU member states come from the ${source}: consumer prices including taxes that each member state reports for the Monday of the week, published by the Commission in EUR per 1,000 litres and shown here in EUR per litre. Rankings and averages are EU-27 figures for the same week, and charts use the Commission's own weekly series; earlier aggregator readings are not joined to it. Source page:`,
   methodologyNamedSourceP2:
     "These are national reference values. They are not official regulatory maximums, such as ceilings set by Albania's Transparency Board, which we show separately with their decision date and source and never mix into these values, and they are not prices at an individual pump. The time our job fetched the feed is also not the date a figure was published, so each page shows the source date it can verify.",
   methodologyNamedSourceP3:
-    "A market that the feed does not cover, or whose date cannot be verified, is not given the feed's date. It is shown with its own observation date, or marked unverified, and its previously collected value stays visible as a fallback. Kosovo is an example of a market that can appear this way.",
+    "The bulletin covers EU member states only. Albania, Kosovo, Switzerland, the United Kingdom and other non-EU markets have no licensed current national reference on this site, so they show no figure rather than an estimate or an older aggregator value. Albania's and Kosovo's official decisions appear separately with their own dates and status.",
 
   methodologyProcessTitle: "Data processing",
   methodologyProcessP1:
@@ -497,11 +497,11 @@ export const en = {
   methodologyAccuracyP1:
     "Country-level fuel prices represent broad reference values from available datasets. They do not reflect the exact pump price at any specific station. Several factors can cause the price at a station near you to differ from the displayed figure: local competition, brand markups, time-of-day pricing, promotions, and how recently the station received a wholesale delivery.",
   methodologyAccuracyP2:
-    "The Nearby Stations feature uses mapped station locations and any listed opening hours. It does not show station-level pump prices. Use it for locations, and treat country fuel values as dated planning references.",
+    "The Nearby Stations feature uses mapped station locations and any listed opening hours. Station prices appear only for France, from the French government's open fuel-price feed, each with its own reported time; elsewhere it shows locations only. Treat country fuel values as dated planning references.",
 
   methodologyUpdateTitle: "Update frequency",
   methodologyUpdateP1:
-    "Our fetch job runs on a schedule, but the upstream publisher may update less often. The source date describes the published reading; the fetch time describes when our job retrieved it. A recent fetch does not make an older source reading current.",
+    "The EU reference is weekly: each figure carries the Monday it describes, and a week older than ten days is marked delayed. Our checks run daily (France station prices about every six hours), but a recent check never makes an older reading current.",
 
   methodologyEditorialTitle: "Editorial layer",
   methodologyEditorialP1:

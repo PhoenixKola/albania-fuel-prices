@@ -19,11 +19,8 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
   const sq = lang === "sq";
 
   const jumps = [
-    { id: "market-summary", label: sq ? "Përmbledhja" : "Summary" },
-    { id: "market-movers", label: sq ? "Lëvizjet" : "Movers" },
-    { id: "market-volatility", label: sq ? "Paqëndrueshmëria" : "Volatility" },
-    { id: "market-rankings", label: sq ? "Renditja" : "Ranking" },
-    { id: "market-methodology", label: report.methodology },
+    { id: "market-diesel", label: sq ? "Nafta" : "Diesel" },
+    { id: "market-petrol", label: sq ? "Benzina" : "Petrol" },
   ];
 
   const markets = data?.countries
@@ -50,7 +47,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
 
   const figures = [
     { key: "cheap", label: sq ? "Më i liri" : "Cheapest", value: cheapest ? `€${cheapest.price.toFixed(3)}` : "—", note: cheapest?.country ?? "—", tone: "good" },
-    { key: "avg", label: sq ? "Mesatarja evropiane" : "Europe average", value: average == null ? "—" : `€${average.toFixed(3)}`, note: `${markets.length || ANALYSIS_META.countriesAnalysed} ${sq ? "tregje" : "markets"}`, tone: "" },
+    { key: "avg", label: sq ? "Mesatarja BE-27" : "EU-27 average", value: average == null ? "—" : `€${average.toFixed(3)}`, note: `${markets.length || ANALYSIS_META.countriesAnalysed} ${sq ? "tregje" : "markets"}`, tone: "" },
     { key: "dear", label: sq ? "Më i shtrenjti" : "Most expensive", value: dearest ? `€${dearest.price.toFixed(3)}` : "—", note: dearest?.country ?? "—", tone: "bad" },
     { key: "spread", label: sq ? "Diferenca" : "Spread", value: spread == null ? "—" : `€${spread.toFixed(3)}`, note: sq ? "për litër" : "per litre", tone: "" },
   ];
@@ -68,7 +65,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
           </p>
         </div>
         <h1>{report.title}</h1>
-        <p className="reportLede">{report.lede(ANALYSIS_META.daysObserved)}</p>
+        <p className="reportLede">{report.lede(ANALYSIS_META.weeksObserved)}</p>
 
         <div className="reportFigures">
           {figures.map((figure) => (
@@ -89,8 +86,8 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
       {ANALYSIS_META.stale ? (
         <p className="reportStaleNotice" role="status">
           {sq
-            ? `Burimi i çmimeve u përditësua më ${ANALYSIS_META.asOf}. Shifrat mund të jenë të vjetruara.`
-            : `The price feed was last updated on ${ANALYSIS_META.asOf}. Figures may be out of date while the daily update is restored.`}
+            ? `Java më e re e pranuar e buletinit të BE-së është ajo e ${ANALYSIS_META.asOf}. Një javë më e re ende nuk është pranuar.`
+            : `The newest accepted EU weekly bulletin is the week of ${ANALYSIS_META.asOf}. A newer week has not been accepted yet.`}
         </p>
       ) : null}
 

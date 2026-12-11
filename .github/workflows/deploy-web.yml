@@ -6,11 +6,20 @@ name: Deploy web
 # commits kept landing. So we build here and upload the result.
 #
 # Runs on: code/data pushes to main, after the daily data update (called by
-# update-data.yml), and manually.
+# update-data.yml), every six hours to refresh French station prices, and manually.
 #
 # Required repository secrets:
 #   CLOUDFLARE_API_TOKEN  — token with the "Cloudflare Pages: Edit" permission
 #   CLOUDFLARE_ACCOUNT_ID — account ID from the Cloudflare dashboard URL
+#
+# France station prices (VITE_FR_STATION_PILOT) are on by default and fail closed:
+# the pilot is built only when a validated snapshot no older than 72 hours exists.
+# Rollback switch: set the repository variable FR_STATION_PILOT_DISABLED=true.
+#
+# The last published snapshot is kept as the "fr-station-snapshot" artifact
+# (7-day retention) of the last successful main deployment. A clean checkout has
+# no station data, so every run restores it, re-validates it and either reuses it
+# (when checked under 3 hours ago) or refreshes it from the official feed.
 
 on:
   push:
@@ -19,17 +28,32 @@ on:
       - "web/**"
       - "shared/**"
       - "data/**"
+      - "ingest/stationPrices.ts"
+      - "ingest/providers/franceStations.ts"
       - ".github/workflows/deploy-web.yml"
+  schedule:
+    - cron: "40 */6 * * *"
   workflow_call:
   workflow_dispatch:
+    inputs:
+      refresh_france:
+        description: "Fetch a new French station snapshot even if the last one is recent"
+        type: boolean
+        default: true
 
-concurrency:
-  group: deploy-web
-  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+  issues: write
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Serialized, never cancelled: one deployment runs, the newest waiting run replaces
+    # older waiting ones, and every run builds the current tip of main.
+    concurrency:
+      group: deploy-web-production
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,15 +69,56 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            ingest/package-lock.json
 
       - name: Install dependencies
-        working-directory: web
-        run: npm ci
+        run: |
+          npm ci --prefix web
+          npm ci --prefix ingest
 
       - name: Verify calculations and monetization guards
         working-directory: web
         run: npm test
+
+      # Only artifacts from this repository's successful main-branch production runs
+      # are trusted. Everything restored is re-validated by prepareStations.ts.
+      - name: Restore last published France snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/fr-restored"
+          mkdir -p "$dest"
+          candidates=$(gh api "repos/$REPO/actions/artifacts?name=fr-station-snapshot&per_page=20" \
+            --jq '.artifacts[] | select(.expired == false and .size_in_bytes < 60000000) | "\(.id) \(.workflow_run.id)"') || candidates=""
+          found=""
+          while read -r artifact run; do
+            [ -n "${artifact:-}" ] || continue
+            ok=$(gh api "repos/$REPO/actions/runs/$run" --jq \
+              "select(.conclusion == \"success\" and .head_branch == \"main\" and .head_repository.full_name == \"$REPO\" and .event != \"pull_request\" and .event != \"pull_request_target\" and (.path == \".github/workflows/deploy-web.yml\" or .path == \".github/workflows/update-data.yml\")) | .id" || true)
+            if [ -n "$ok" ]; then found="$artifact"; echo "Using snapshot artifact $artifact from run $run"; break; fi
+          done <<< "$candidates"
+          if [ -z "$found" ]; then echo "No trusted France snapshot artifact; starting fresh."; exit 0; fi
+          gh api "repos/$REPO/actions/artifacts/$found/zip" > "$RUNNER_TEMP/fr.zip"
+          # Bounded, path-checked extraction: only pointer/status files and version/tile JSON.
+          if unzip -Z1 "$RUNNER_TEMP/fr.zip" | grep -Ev '^((latest|previous|status)\.json|[a-f0-9]{64}/|[a-f0-9]{64}/[0-9]{3}_-?[0-9]{1,2}\.json)$'; then
+            echo "::warning::Snapshot artifact contains unexpected paths; ignoring it."; exit 0
+          fi
+          total=$(unzip -Zt "$RUNNER_TEMP/fr.zip" | awk '{print $3}')
+          if [ "${total:-0}" -gt 80000000 ]; then echo "::warning::Snapshot artifact expands to $total bytes; ignoring it."; exit 0; fi
+          unzip -q "$RUNNER_TEMP/fr.zip" -d "$dest"
+
+      - name: Prepare France station snapshot
+        id: france
+        working-directory: web
+        env:
+          FR_STATION_PILOT_DISABLED: ${{ vars.FR_STATION_PILOT_DISABLED }}
+        run: >-
+          npx tsx scripts/prepareStations.ts --restored "$RUNNER_TEMP/fr-restored"
+          ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_france)) && '--refresh' || '' }}
 
       # Regenerates the analysis from data/history.json, then builds and
       # prerenders. This is what bakes today's prices into the static HTML.
@@ -61,6 +126,7 @@ jobs:
         working-directory: web
         env:
           VITE_DEPLOY_ENV: production
+          VITE_FR_STATION_PILOT: ${{ steps.france.outputs.pilot }}
           VITE_ADSTERRA_ENABLED: ${{ vars.VITE_ADSTERRA_ENABLED }}
           VITE_RENTAL_URL: ${{ vars.VITE_RENTAL_URL }}
           VITE_RENTAL_URL_CALCULATOR: ${{ vars.VITE_RENTAL_URL_CALCULATOR }}
@@ -71,21 +137,26 @@ jobs:
         run: npm run build
 
       # Guards against silently shipping an old build: if the HTML we are about
-      # to upload does not carry the same date as the data in the repo, the
+      # to upload does not carry the same dates as the data in the repo, the
       # checkout or the generate step went wrong and we want to know loudly.
       - name: Verify build matches repo data
         run: |
           set -euo pipefail
           REPO_AS_OF=$(python3 -c "import json;print(json.load(open('data/latest.json'))['as_of'])")
+          REPO_EU=$(python3 -c "import json;print(max(w['as_of'] for w in json.load(open('data/v2/eu-weekly.json'))['weeks']))")
           BUILT_AS_OF=$(grep -o '<meta name="data-as-of" content="[^"]*"' web/dist/index.html | sed 's/.*content="//; s/"//')
+          BUILT_EU=$(grep -o '<meta name="eu-reference-as-of" content="[^"]*"' web/dist/index.html | sed 's/.*content="//; s/"//')
           BUILT_SHA=$(grep -o '<meta name="build-sha" content="[^"]*"' web/dist/index.html | sed 's/.*content="//; s/"//')
           CHECKOUT_SHA=$(git rev-parse HEAD)
-          echo "repo data as_of : $REPO_AS_OF"
+          echo "repo data as_of : $REPO_AS_OF (legacy app feed)"
           echo "built HTML as_of: $BUILT_AS_OF"
+          echo "repo EU week    : $REPO_EU"
+          echo "built EU week   : $BUILT_EU"
           echo "built commit SHA: $BUILT_SHA"
           echo "pages           : $(find web/dist -name '*.html' | wc -l)"
-          if [ "$REPO_AS_OF" != "$BUILT_AS_OF" ]; then
-            echo "::error::Built HTML carries $BUILT_AS_OF but the repo has $REPO_AS_OF. Refusing to deploy a stale build."
+          echo "files           : $(find web/dist -type f | wc -l)"
+          if [ "$REPO_AS_OF" != "$BUILT_AS_OF" ] || [ "$REPO_EU" != "$BUILT_EU" ]; then
+            echo "::error::Built HTML markers ($BUILT_AS_OF / $BUILT_EU) do not match the repo ($REPO_AS_OF / $REPO_EU). Refusing to deploy a stale build."
             exit 1
           fi
           if [ "$BUILT_SHA" != "$CHECKOUT_SHA" ]; then
@@ -100,3 +171,54 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: web
           command: pages deploy dist --project-name=karburanti-sot --branch=main
+
+      # Saved only after a successful deployment, so a later run never restores
+      # data that was not published.
+      - name: Keep published France snapshot
+        if: steps.france.outputs.pilot == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fr-station-snapshot
+          path: web/public/station-data/fr/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Reconcile France station health issue
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          FR_STATE: ${{ steps.france.outputs.state }}
+          JOB_STATUS: ${{ job.status }}
+        with:
+          script: |
+            const title = 'France station prices health';
+            const { owner, repo } = context.repo;
+            const state = process.env.FR_STATE || 'not prepared';
+            const failed = process.env.JOB_STATUS !== 'success';
+            const healthy = !failed && ['fresh', 'reused', 'disabled'].includes(state);
+            const reasons = {
+              degraded: 'The official French feed could not be refreshed. The last validated snapshot is still published with its original check time.',
+              unavailable: 'No validated snapshot newer than 72 hours exists, so the France station price feature was built switched off.',
+              'not prepared': 'The snapshot step did not run.',
+            };
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            try {
+              const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+              const existing = issues.find(item => !item.pull_request && item.title === title);
+              if (healthy) {
+                if (existing) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body: `Recovered: snapshot state \`${state}\`, deployment succeeded ([run](${run})).` });
+                  await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed', state_reason: 'completed' });
+                }
+                return;
+              }
+              const body = [
+                failed ? `The web deployment job did not succeed (status \`${process.env.JOB_STATUS}\`). The live site keeps its previous deployment.` : reasons[state] ?? `Snapshot state: \`${state}\`.`,
+                '', `Snapshot state: \`${state}\`. See the run summary for check times and errors: [run](${run}).`,
+                '', 'This issue closes automatically after the next healthy deployment.',
+              ].join('\n');
+              if (!existing) await github.rest.issues.create({ owner, repo, title, body });
+              else if (existing.body !== body) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            } catch (error) {
+              core.warning(`Could not reconcile France station health issue: ${error.message}`);
+            }

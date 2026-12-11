@@ -17,7 +17,10 @@ import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, albaniaAlternates, albaniaSqModel, sq
 const dist = resolve(import.meta.dirname, "../dist");
 const stationTiles = validateStationAssets(dist, { ...loadEnv("production", resolve(dist, ".."), "VITE_"), ...process.env });
 if (stationTiles) console.log(`Validated ${stationTiles} France station tiles against the immutable manifest.`);
-const data = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../data/latest.json"), "utf8")) as LatestEurope;
+import { WEB_REFERENCE } from "../src/config/webReference";
+const data: LatestEurope = WEB_REFERENCE;
+// Legacy aggregator values are not licensed for the website; they must not leak into its HTML.
+const legacy = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../data/latest.json"), "utf8")) as LatestEurope;
 const sitemap = readFileSync(resolve(dist, "sitemap.xml"), "utf8");
 const required = [
   SQ_ALBANIA_PATH,
@@ -36,9 +39,14 @@ for (const route of required) {
     for (const value of [market.gasoline95_eur, market.diesel_eur]) if (value != null) assert.ok(html.includes(value.toFixed(3)), `${route}: accepted price`);
     const date = market.source_as_of ?? (market.provenance ? market.last_observed_at : data.as_of);
     if (date) assert.ok(html.includes(date), `${route}: market date`);
+    const old = legacy.countries.find(row => row.country === market.country);
+    if (market.provenance === "unavailable") for (const value of [old?.gasoline95_eur, old?.diesel_eur]) if (value != null) assert.ok(!html.includes(`€${value.toFixed(3)}`) && !html.includes(`${value.toFixed(3)} EUR`), `${route}: no legacy aggregator price`);
     for (const target of ["/compare", "/trip-cost-calculator", "/fuel-detour-calculator"]) assert.ok(html.includes(`href="${target}"`), `${route}: crawlable ${target}`);
   }
   const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1] ?? "";
+  assert.ok(head.includes(`<meta name="eu-reference-as-of" content="${data.as_of}"`), `${route}: EU reference marker`);
+  assert.ok(head.includes(`<meta name="data-as-of" content="${legacy.as_of}"`), `${route}: legacy data marker`);
+  assert.doesNotMatch(html, /cargopedia/i, `${route}: no unlicensed source`);
   const count = (pattern: RegExp) => [...head.matchAll(pattern)].length;
   assert.equal(count(/<title>/g), 1, `${route}: title`);
   assert.equal(count(/<meta name="description"/g), 1, `${route}: description`);

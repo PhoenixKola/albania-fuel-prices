@@ -1,7 +1,7 @@
 import { ALBANIAN_ENABLED } from "../config/features";
 import { useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { Routes, Route, useLocation, useParams, useNavigate } from "react-router-dom";
-import acceptedSnapshot from "../../../data/latest.json";
+import { EU_REFERENCE_PATH, WEB_REFERENCE, WEB_TRENDS, resolveFetchedReference } from "../config/webReference";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, pairedAlbaniaPath, sqDate } from "../config/localizedAlbania";
 import "../styles/sq-fuel.css";
 import { normalizeCanonicalPath } from "../utils/canonical";
@@ -13,7 +13,6 @@ import type { Currency } from "../models/currency";
 import { i18n } from "../locales";
 import type { TDict } from "../locales";
 import {
-  DATA_URL,
   STORAGE_LANG_KEY,
   STORAGE_COUNTRY_KEY,
   STORAGE_CURRENCY_KEY,
@@ -24,7 +23,6 @@ import { useLocalStorageState } from "../hooks/useLocalStorageState";
 import { useTheme } from "../hooks/useTheme";
 import { useFuelData } from "../hooks/useFuelData";
 import { useFxRates } from "../hooks/useFxRates";
-import { useTrends } from "../hooks/useTrends";
 import { useWatchlist } from "../hooks/useWatchlist";
 import { useToast } from "../hooks/useToast";
 
@@ -160,13 +158,15 @@ export default function App() {
   });
 
   const { data, error, loading, refreshing, countries, selected, refresh } = useFuelData({
-    url: DATA_URL,
+    initial: WEB_REFERENCE,
+    url: EU_REFERENCE_PATH,
+    resolve: resolveFetchedReference,
     country,
     setCountry,
   });
 
   const fx = useFxRates();
-  const trends = useTrends();
+  const trends = WEB_TRENDS;
   const { watchlist, add, remove, has } = useWatchlist();
   const { toast, show } = useToast();
 
@@ -218,7 +218,7 @@ export default function App() {
           }
         >
         <Routes>
-          <Route path={SQ_ALBANIA_PATH} element={<AlbaniaSqPage data={data ?? acceptedSnapshot as LatestEurope} fx={fx.rates?.ALL && fx.date ? { rate: fx.rates.ALL, date: fx.date } : null} />} />
+          <Route path={SQ_ALBANIA_PATH} element={<AlbaniaSqPage data={data} fx={fx.rates?.ALL && fx.date ? { rate: fx.rates.ALL, date: fx.date } : null} />} />
           <Route
             path="/"
             element={

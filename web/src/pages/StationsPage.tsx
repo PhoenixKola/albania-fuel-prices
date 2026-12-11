@@ -6,6 +6,7 @@ import RoadStatusLink from "../components/road/RoadStatusLink";
 import type { Lang } from "../models/i18n";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import { ALBANIA_PLACE_LIST_RETRIEVED, ALBANIA_STATION_SNAPSHOT_DATE } from "../config/stationSnapshot";
+import { FR_STATION_PILOT } from "../config/features";
 
 type Props = { t: TDict; lang: Lang; radiusM: number; setRadiusM: (value: number) => void };
 
@@ -13,6 +14,9 @@ export default function StationsPage({ t, lang, radiusM, setRadiusM }: Props) {
   const sq = lang === "sq";
   return (
     <>
+      {FR_STATION_PILOT ? <p className="travelNotice stationPilotEntry"><strong>{sq ? "Në Francë?" : "Driving in France?"}</strong>{" "}
+        {sq ? "Shihni çmimet e raportuara në stacione sipas qytetit, pa ndarë vendndodhjen." : "See reported station prices by city, without sharing your location."}{" "}
+        <a className="inlineLink" href="#station-pilot-title">{sq ? "Çmimet në stacionet e Francës" : "Station prices in France"} →</a></p> : null}
       <NearbyStationsCard pilotLang={lang} t={t} radiusM={radiusM} setRadiusM={setRadiusM} />
       <RoadStatusLink lang={lang} />
       <AndroidDiscovery lang={lang} stations />
@@ -27,7 +31,9 @@ export default function StationsPage({ t, lang, radiusM, setRadiusM }: Props) {
           <p className="contentBody">{t.stationsPlacesSource(ALBANIA_PLACE_LIST_RETRIEVED)} <a className="inlineLink" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames (CC BY 4.0)</a></p>
           <p className="contentBody">{sq
             ? "Kjo faqe nuk shfaq çmime aktuale në pompa të veçanta. Vlerat në faqen kryesore dhe në renditje janë referenca kombëtare të datuara. Konfirmoni çmimin dhe orarin te pika përpara një devijimi të posaçëm."
-            : "The OpenStreetMap results do not include individual pump prices. Home and ranking values are dated country-level references. Confirm the station's price and hours before making a special detour."}</p>
+            : "The OpenStreetMap results do not include individual pump prices. Home and ranking values are dated country-level references. Confirm the station's price and hours before making a special detour."}{FR_STATION_PILOT ? (sq
+            ? " Përjashtim: për Francën metropolitane shfaqim çmimet që stacionet raportojnë në rrjedhën zyrtare franceze të çmimeve (Licence Ouverte 2.0), secilin me orën e vet të vëzhgimit."
+            : " The exception is metropolitan France, where we show prices stations report to the official French fuel-price feed (Licence Ouverte 2.0), each with its own observation time.") : ""}</p>
         </section>
         <section className="contentSection">
           <h2 className="contentHeading">{sq ? "Vendndodhja dhe privatësia" : "Location and privacy"}</h2>

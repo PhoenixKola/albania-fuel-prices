@@ -20,4 +20,6 @@ jobs:
           ref: main
           fetch-depth: 0
       - name: Check deployment integrity and source age
+        env:
+          FR_STATION_PILOT_DISABLED: ${{ vars.FR_STATION_PILOT_DISABLED }}
         run: node .github/scripts/verify-live.mjs

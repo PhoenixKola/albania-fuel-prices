@@ -65,7 +65,76 @@ function perLitre(raw: string | undefined): number | undefined {
   return Math.round(n) / 1000;
 }
 
-export type BulletinWeek = { as_of: string; countries: Record<string, Partial<Record<"gasoline95" | "diesel" | "lpg", number>>> };
+/** The Commission's own price-history workbook on the same bulletin page (all weeks since 2005). */
+export function bulletinHistoryUrl(pageHtml: string): string | null {
+  const m = pageHtml.match(/href="(\/document\/download\/[0-9a-f-]+_en\?filename=Weekly_Oil_Bulletin_Prices_History[^"]*\.xlsx)"/i);
+  return m ? new URL(m[1].replace(/&amp;/g, "&"), "https://energy.ec.europa.eu").toString() : null;
+}
+
+const HISTORY_FUELS = { euro95: "gasoline95", diesel: "diesel", LPG: "lpg" } as const;
+
+function rowCells(rowXml: string, strings: string[]) {
+  const cells = new Map<string, string>();
+  for (const m of rowXml.matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    const v = m[3]?.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+    if (v !== undefined) cells.set(m[1], /t="s"/.test(m[2]) ? strings[Number(v)] ?? "" : v);
+  }
+  return cells;
+}
+
+/**
+ * Reads the newest `maxWeeks` rows of the "Prices with taxes" history sheet.
+ * Columns are located by their `XX_price_with_tax_<fuel>` headers; any layout,
+ * unit or date-order surprise fails closed.
+ */
+export function parseBulletinHistory(xlsx: Buffer, now: Date, maxWeeks: number): BulletinWeek[] {
+  const meta = unzipEntries(xlsx, ["xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/sharedStrings.xml"]);
+  const sheetId = meta["xl/workbook.xml"].match(/<sheet [^>]*name="Prices with taxes"[^>]*r:id="([^"]+)"/)?.[1];
+  const target = sheetId && meta["xl/_rels/workbook.xml.rels"].match(new RegExp(`<Relationship [^>]*Id="${sheetId}"[^>]*Target="([^"]+)"`))?.[1];
+  if (!target || !/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(target)) throw new Error("history sheet 'Prices with taxes' not found");
+  const sheetPath = target.startsWith("/") ? target.slice(1) : `xl/${target}`;
+  const sheet = unzipEntries(xlsx, [sheetPath], 40_000_000)[sheetPath];
+  const strings = [...meta["xl/sharedStrings.xml"].matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => xmlText(m[1]).replace(/\s+/g, " ").trim());
+
+  const codes = new Set(Object.values(EU27));
+  const weeks: BulletinWeek[] = [];
+  let columns: Array<{ col: string; code: string; fuel: "gasoline95" | "diesel" | "lpg" }> = [];
+  for (const m of sheet.matchAll(/<row r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)) {
+    const row = Number(m[1]);
+    const cells = rowCells(m[2], strings);
+    if (row === 1) {
+      for (const [col, name] of cells) {
+        const h = name.match(/^([A-Z]{2})_price_with_tax_(euro95|diesel|LPG)$/);
+        if (h && codes.has(h[1])) columns.push({ col, code: h[1], fuel: HISTORY_FUELS[h[2] as keyof typeof HISTORY_FUELS] });
+      }
+      if (new Set(columns.map((c) => c.code)).size !== codes.size) throw new Error("history sheet does not list every member state");
+      continue;
+    }
+    if (row === 3) {
+      if (cells.get("A") !== "Date" || columns.some((c) => cells.get(c.col) !== "1000 l")) throw new Error("history unit row changed");
+      continue;
+    }
+    if (row < 4) continue;
+    if (!columns.length) throw new Error("history header missing");
+    const serial = Number(cells.get("A"));
+    if (!Number.isInteger(serial) || serial < 38000) throw new Error(`history row ${row} has no date`);
+    const as_of = serialDate(serial);
+    if (Date.parse(`${as_of}T00:00:00Z`) > now.getTime() || new Date(`${as_of}T00:00:00Z`).getUTCDay() !== 1) throw new Error(`history date ${as_of} is not a past Monday`);
+    if (weeks.length && as_of >= weeks[weeks.length - 1].as_of) throw new Error("history dates are not strictly descending");
+    const countries: BulletinWeek["countries"] = {};
+    for (const { col, code, fuel } of columns) {
+      const value = perLitre(cells.get(col));
+      if (value !== undefined) (countries[code] ??= {})[fuel] = value;
+    }
+    if (Object.keys(countries).length < 25) throw new Error(`history week ${as_of} lists too few member states`);
+    weeks.push({ as_of, countries });
+    if (weeks.length >= maxWeeks) break;
+  }
+  if (!weeks.length) throw new Error("history sheet has no weeks");
+  return weeks;
+}
+
+export type BulletinWeek ={ as_of: string; countries: Record<string, Partial<Record<"gasoline95" | "diesel" | "lpg", number>>> };
 
 export function parseBulletinWorkbook(xlsx: Buffer, now = new Date()): BulletinWeek {
   const parts = unzipEntries(xlsx, ["xl/sharedStrings.xml", "xl/worksheets/sheet1.xml"]);

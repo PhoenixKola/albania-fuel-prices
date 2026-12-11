@@ -87,6 +87,10 @@ test("Albania stream accepts new decisions, keeps checked_on stable between refr
   // The index still lists the older pages; they are not refetched once a newer decision is known.
   const second = await runAlbaniaDecisions(settled, [], fetchText, now);
   assert.equal(second.outcome.status, "unchanged");
+  assert.match(second.outcome.alert ?? "", /no Board decision since 2026-10-10/, "a long silence in the Customs list is reported as a discovery gap");
+  assert.match(second.outcome.detail, /^Discovery gap/);
+  const recent = await runAlbaniaDecisions(settled, [], fetchText, new Date("2026-10-20T12:00:00Z"));
+  assert.equal(recent.outcome.alert, undefined);
   assert.equal(second.regulation.checked_on, "2026-12-09", "a healthy check does not rewrite the file daily");
   assert.equal(known.size, second.regulation.ceilings.length);
 
@@ -237,7 +241,8 @@ test("end to end: Europe providers all fail, official and EU streams still publi
   };
   const result = await main({ now, dataDir, reviewedDir, fetchText, fetchBuffer: async () => xlsx });
   assert.ok(!requested.some(url => /cargopedia|tolls\.eu|fuelo/.test(url)), "providers without redistribution permission are not fetched");
-  assert.equal(result.reports.find((r) => r.id === "europe")?.status, "unavailable");
+  assert.equal(result.reports.find((r) => r.id === "europe")?.status, "disabled");
+  assert.ok(!result.alerts.some((a) => a.includes("**europe**")), "a retired legacy stream is not an actionable alert");
   assert.ok(!result.written.includes("latest.json"), "legacy feed untouched when nothing new was accepted");
   const official = JSON.parse(fs.readFileSync(path.join(dataDir, "v2", "official.json"), "utf8"));
   assert.equal(official.markets.AL.ceilings[0].id, "AL-BT-2026-10-10-006");

@@ -13,7 +13,7 @@ import { commercialCopy } from "../src/config/commercialCopy";
 import { layoutCopy } from "../src/config/layoutCopy";
 import { ALBANIAN_ENABLED } from "../src/config/features";
 const context: PriceContext = { ok: true, asOf: "2026-09-08", asOfLabel: "8 September 2026", source: "Fixture", sourceUrl: "https://example.org", allPerEur: null,
-  prices: new Map([["Albania", { petrol: 1.9, diesel: 2, lpg: null }]]), trendDates: [], trends: {} };
+  prices: new Map([["Albania", { petrol: 1.9, diesel: 2, lpg: null }], ["Greece", { petrol: 1.9, diesel: 2, lpg: null }]]), trendDates: [], trends: {} };
 test("shared React prerender uses dated data, full guide content and configured referral attribution", () => {
   const config = readMonetizationConfig({ VITE_RENTAL_URL: "https://www.discovercars.com/albania?a_aid=render-fixture&chan=guide" });
   const guide = travelStaticContent("/albania-car-rental-guide", context, config);

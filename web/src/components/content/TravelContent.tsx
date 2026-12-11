@@ -35,7 +35,7 @@ export function TripExplanation({ lang }: { lang: Lang }) {
 
 export function TripExample({ lang, data }: { lang: Lang; data: LatestEurope | null }) {
   const c = travelCopy[lang];
-  const input = { ...defaultTrip(), legs: [{ country: "Albania", km: "500" }] };
+  const input = { ...defaultTrip(), legs: [{ country: "Greece", km: "500" }] };
   const result = calculateTrip(input, data?.countries ?? [], null);
   const price = result.legs[0].price;
   return <section className="travelSection travelExample"><span className="travelEyebrow">500 KM / 7 L/100 KM</span>

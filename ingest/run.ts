@@ -138,9 +138,11 @@ export async function main(deps: Deps) {
         if (!enabled) console.log(`Skipping ${p.id}: automation or redistribution is not approved`);
         return enabled;
       });
-      const selection = await selectEurope(providers.map((p) => ({ name: p.id, load: async () => ({ source: p.source, url: p.url, ...p.parser(await fetchText(p.url)) }) })), previous, now);
-      europeStatus = selection.status;
-      if (selection.status === "UPDATED") {
+      const selection = providers.length ? await selectEurope(providers.map((p) => ({ name: p.id, load: async () => ({ source: p.source, url: p.url, ...p.parser(await fetchText(p.url)) }) })), previous, now) : null;
+      if (selection) europeStatus = selection.status;
+      if (!selection) {
+        reports.push({ id: "europe", status: "disabled", detail: "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin.", sourceDate: previous?.as_of ?? null });
+      } else if (selection.status === "UPDATED") {
         europe = selection.table;
         reports.push({ id: "europe", status: "updated", detail: `${europe.source} ${europe.as_of}${selection.sourceBreak ? ` — provider changed from ${previous?.source}; trends restart from this reading` : ""}`, sourceDate: europe.as_of });
       } else if (selection.status === "SOURCE_DATE_CONFLICT") {

@@ -1,7 +1,14 @@
 import type { CountryPrices, FuelType } from "../models/fuel";
 import { getEurPrice } from "./fuel";
 
-export type TripLeg = { country: string; km: string };
+export type TripLeg = { country: string; km: string; price?: string };
+export const MAX_USER_PRICE = 10;
+
+export function userPrice(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  const n = positiveNumber(value, MAX_USER_PRICE);
+  return n !== null && n >= 0.1 ? n : null;
+}
 export type TripInput = { legs: TripLeg[]; consumption: string; fuel: FuelType; roundTrip: boolean };
 export const MAX_LEGS = 8;
 export const defaultTrip = (): TripInput => ({ legs: [{ country: "Albania", km: "100" }], consumption: "7", fuel: "diesel", roundTrip: false });
@@ -22,8 +29,10 @@ export function calculateTrip(input: TripInput, countries: CountryPrices[], allP
     const liters = distance === null || consumption === null ? null : distance * consumption / 100;
     const row = countries.find((country) => country.country === leg.country);
     const rawPrice = row ? getEurPrice(row, input.fuel) : null;
-    const price = rawPrice !== null && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
-    return { country: leg.country, distance, liters, price, cost: liters === null || price === null ? null : liters * price };
+    const reference = rawPrice !== null && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
+    const entered = reference === null ? userPrice(leg.price) : null;
+    const price = reference ?? entered;
+    return { country: leg.country, distance, liters, price, userEntered: entered !== null, needsPrice: reference === null, cost: liters === null || price === null ? null : liters * price };
   });
   const complete = valid && legs.every((leg) => leg.cost !== null);
   const totalEur = complete ? legs.reduce((sum, leg) => sum + leg.cost!, 0) : null;
@@ -48,15 +57,17 @@ export function parseTrip(search: string): { input: TripInput; invalid: boolean 
       typeof value.consumption !== "string" || positiveNumber(value.consumption, 100) === null ||
       !["gasoline95", "diesel", "lpg"].includes(value.fuel) || typeof value.roundTrip !== "boolean" ||
       !value.legs.every((leg: TripLeg) => leg && typeof leg.country === "string" && /^[\p{L} .'-]{1,80}$/u.test(leg.country) &&
-        typeof leg.km === "string" && positiveNumber(leg.km, 10000) !== null)) throw new Error("invalid");
-    return { input: { legs: value.legs.map((leg: TripLeg) => ({ country: leg.country, km: leg.km })), consumption: value.consumption, fuel: value.fuel, roundTrip: value.roundTrip }, invalid: false };
+        typeof leg.km === "string" && positiveNumber(leg.km, 10000) !== null &&
+        (leg.price === undefined || (typeof leg.price === "string" && userPrice(leg.price) !== null)))) throw new Error("invalid");
+    return { input: { legs: value.legs.map((leg: TripLeg) => (leg.price === undefined ? { country: leg.country, km: leg.km } : { country: leg.country, km: leg.km, price: leg.price })), consumption: value.consumption, fuel: value.fuel, roundTrip: value.roundTrip }, invalid: false };
   } catch {
     return { input: defaultTrip(), invalid: true };
   }
 }
 
 export function tripSearch(input: TripInput): string {
-  return `?${new URLSearchParams({ trip: JSON.stringify({ v: 1, ...input }) })}`;
+  const legs = input.legs.map((leg) => (userPrice(leg.price) === null ? { country: leg.country, km: leg.km } : leg));
+  return `?${new URLSearchParams({ trip: JSON.stringify({ v: 1, ...input, legs }) })}`;
 }
 
 export function isPriceStale(asOf: string, thresholdDays: number, now = Date.now()): boolean {

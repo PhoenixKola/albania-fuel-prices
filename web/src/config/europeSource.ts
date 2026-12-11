@@ -1,7 +1,4 @@
-import accepted from "../../../data/latest.json";
+import { EU_REFERENCE_SOURCE, EU_REFERENCE_URL } from "../models/webReference";
 
-/** The provider of the currently accepted Europe table; it changes when ingest switches provider. */
-export const EUROPE_SOURCE = {
-  name: typeof accepted.source === "string" && accepted.source ? accepted.source : "the named source",
-  url: typeof accepted.source_url === "string" && accepted.source_url.startsWith("https://") ? accepted.source_url : null,
-};
+/** The national-reference provider behind the website's EU table. */
+export const EUROPE_SOURCE = { name: EU_REFERENCE_SOURCE, url: EU_REFERENCE_URL };

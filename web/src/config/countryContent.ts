@@ -17,7 +17,7 @@ export const COUNTRY_EDITORIAL: CountryEditorial[] = [
     dataCountryName: "Albania",
     metaTitle: "Albania Fuel Prices | Petrol, Diesel & LPG per Litre",
     metaDescription:
-      "Albania reference prices per litre with EUR/ALL estimates, 50 L costs and Greece and Kosovo comparisons.",
+      "Albania fuel: the latest Transparency Board price-ceiling decision with its date and status, EU references for Greece and Italy, and nearby stations.",
     relatedLinks: [
       { label: "Calculate an Albania road trip", to: "/trip-cost-calculator" },
       { label: "Kosovo fuel prices", to: "/fuel-prices/kosovo" },
@@ -33,7 +33,7 @@ export const COUNTRY_EDITORIAL: CountryEditorial[] = [
     dataCountryName: "Kosovo",
     metaTitle: "Kosovo Fuel Prices | Petrol, Diesel & LPG | Fuel Today",
     metaDescription:
-      "Kosovo petrol and diesel reference prices versus Albania, with a 50 L example and a clear warning when this market's source date is unverified.",
+      "Kosovo fuel: the published margin rule with its status and source, nearby EU references, and trip planning with a price you enter.",
     relatedLinks: [
       { label: "Albania fuel prices", to: "/fuel-prices/albania" },
       { label: "Calculate the Tirana–Pristina trip", to: "/trip-cost-calculator" },

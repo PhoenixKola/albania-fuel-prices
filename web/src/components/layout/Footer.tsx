@@ -151,7 +151,7 @@ export default function Footer({ t, lang, dataAsOf }: Props) {
                   {ANALYSIS_META.historyOk ? (
                     <span className="footerStatusMeta">
                       {ANALYSIS_META.countriesAnalysed} {c.markets} ·{" "}
-                      {ANALYSIS_META.daysObserved} {c.history}
+                      {ANALYSIS_META.weeksObserved} {c.history}
                     </span>
                   ) : null}
                 </span>

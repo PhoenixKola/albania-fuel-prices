@@ -6,7 +6,7 @@ import type { Lang } from "../models/i18n";
 import type { FuelType, LatestEurope } from "../models/fuel";
 import type { FxRates } from "../utils/currency";
 import { travelCopy } from "../config/travelCopy";
-import { calculateTrip, parseTrip, positiveNumber, tripSearch, MAX_LEGS, type TripInput } from "../utils/trip";
+import { calculateTrip, parseTrip, positiveNumber, tripSearch, userPrice, MAX_LEGS, type TripInput } from "../utils/trip";
 import { COUNTRY_PAGES } from "../config/countryPages";
 import { isEuropeanCountry } from "../utils/regions";
 import { PriceDate, TravelHeader, TripExample, TripExplanation } from "../components/content/TravelContent";
@@ -50,6 +50,8 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
           <label>{c.distance}<input inputMode="decimal" value={leg.km} aria-invalid={positiveNumber(leg.km, 10000) === null} aria-describedby={!result.valid ? "trip-validation" : undefined}
             onChange={(event) => update({ ...input, legs: input.legs.map((item, i) => i === index ? { ...item, km: event.target.value } : item) })} /></label>
           <div className="tripDistanceChips" role="group" aria-label={`${c.quickDistance} ${index + 1}`}>{[100, 300, 500].map((km) => <button type="button" key={km} aria-pressed={Number(leg.km) === km} onClick={() => update({ ...input, legs: input.legs.map((item, i) => i === index ? { ...item, km: String(km) } : item) })}>{km} km</button>)}</div>
+          {result.legs[index]?.needsPrice ? <label>{c.yourPrice}<input inputMode="decimal" value={leg.price ?? ""} aria-invalid={leg.price !== undefined && leg.price !== "" && userPrice(leg.price) === null} aria-describedby={`trip-price-hint-${index}`}
+            onChange={(event) => update({ ...input, legs: input.legs.map((item, i) => i === index ? { ...item, price: event.target.value } : item) })} /><small id={`trip-price-hint-${index}`}>{c.yourPriceHint}</small></label> : null}
           {input.legs.length > 1 ? <button type="button" className="btn btn-ghost tripRemove" aria-label={`${c.remove} ${c.leg} ${index + 1}`} onClick={() => update({ ...input, legs: input.legs.filter((_, i) => i !== index) })}>{c.remove}</button> : null}
         </fieldset>)}
         <button type="button" className="btn btn-ghost" disabled={input.legs.length >= MAX_LEGS} onClick={() => update({ ...input, legs: [...input.legs, { country: "Albania", km: "100" }] })}>+ {c.add}</button>
@@ -74,7 +76,7 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
         <h3>{c.perLeg}</h3>
         <div className="tripRouteBar" aria-hidden="true">{result.legs.map((leg, index) => <span key={index} style={{ flexGrow: leg.distance ?? 0 }} />)}</div>
         <ul className="tripBreakdown">{result.legs.map((leg, index) => <li key={index}>
-          <div><strong>{countryLabel(leg.country, lang)}</strong><span>{num(leg.distance)} km · {num(leg.liters)} L{leg.price !== null ? ` · €${leg.price.toFixed(3)}/L` : ""}</span></div>
+          <div><strong>{countryLabel(leg.country, lang)}</strong><span>{num(leg.distance)} km · {num(leg.liters)} L{leg.price !== null ? ` · €${leg.price.toFixed(3)}/L${leg.userEntered ? ` (${c.userEntered})` : ""}` : ""}</span></div>
           <strong>{leg.price === null ? c.unavailable : money(leg.cost, "EUR")}</strong>
         </li>)}</ul>
         <PriceDate lang={lang} asOf={data?.as_of} />
