@@ -191,7 +191,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     path: "/market-report",
     title: "European Fuel Market Report | Fuel Today",
     description:
-      "Daily European diesel market analysis: country rankings, 30-day movers, market volatility, and where today's prices sit within our recorded historical range.",
+      "European diesel trends and a dated EU bulletin briefing with 50-litre petrol and diesel budgets for Greece, Croatia and Italy.",
     priority: 0.9,
     changefreq: "daily",
     jsonLdType: "Article",

@@ -5,6 +5,7 @@ import { MARKET_REPORT_HTML } from "../generated/marketReport";
 import { ANALYSIS_META } from "../generated/analysisMeta";
 import { isEuropeanCountry } from "../utils/regions";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
+import RegionalFuelReport from "../components/content/RegionalFuelReport";
 
 /**
  * A market report is read for its numbers, so the headline figures sit above
@@ -42,6 +43,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
           <h1>{report.unavailableTitle}</h1>
           <p className="reportLede">{report.unavailableText}</p>
         </header>
+        <RegionalFuelReport lang={lang} />
       </main>
     );
   }
@@ -80,6 +82,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
       </header>
 
       <nav className="reportJump" aria-label={copy.contents}>
+        <a href="#eu-weekly">{sq ? "Buletini i BE-së" : "EU bulletin"}</a>
         {jumps.map((jump) => <a key={jump.id} href={`#${jump.id}`}>{jump.label}</a>)}
       </nav>
 
@@ -93,6 +96,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
 
       <div className="reportBody marketReportHtml" dangerouslySetInnerHTML={{ __html: MARKET_REPORT_HTML }} />
       <AdsterraNativeAd location="market-report-after-analysis" />
+      <RegionalFuelReport lang={lang} />
     </main>
   );
 }

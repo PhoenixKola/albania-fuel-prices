@@ -3,7 +3,8 @@ import { isValidSourceDate, compareCountries } from "../models/countryComparison
 
 export const SQ_ALBANIA_PATH = "/sq/cmimet-e-karburanteve-ne-shqiperi";
 export const EN_ALBANIA_PATH = "/fuel-prices/albania";
-export const SQ_ALBANIA_UPDATED = "2026-11-15";
+export const SQ_ALBANIA_PUBLISHED = "2026-11-15";
+export const SQ_ALBANIA_UPDATED = "2026-12-11";
 export const SQ_ALBANIA_TITLE = "Çmimet e karburanteve në Shqipëri | Naftë, benzinë, gaz";
 export const SQ_ALBANIA_DESCRIPTION = "Nafta, benzina 95 dhe gazi LPG në Shqipëri: vlera orientuese me datën e burimit, EUR për litër dhe buxhet për 50 litra. Jo çmime të garantuara në pompë.";
 

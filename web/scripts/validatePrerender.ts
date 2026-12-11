@@ -7,6 +7,7 @@ import { countryPageContent } from "../src/config/countryPageContent";
 import { countryMetaDescription } from "../src/config/countryMetaDescription";
 import { isCountryIndexable } from "../src/generated/indexableCountries";
 import type { LatestEurope } from "../src/models/fuel";
+import { embedPath, euro, fuels, locales, markets, regionalFuelReport, themes } from "../src/config/regionalFuel";
 import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
 import { fuelDetourCopy } from "../src/config/fuelDetourCopy";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, albaniaAlternates, albaniaSqModel, sqAlbaniaSchema } from "../src/config/localizedAlbania";
@@ -86,3 +87,25 @@ for (const route of required) {
   assert.deepEqual(faq?.mainEntity?.map((question) => ({ question: question.name, answer: question.acceptedAnswer.text })), safe.faqs);
 }
 console.log(`Validated ${required.length} indexable prerendered routes, sitemap entries and country FAQ parity.`);
+
+const report = regionalFuelReport();
+const marketReport = readFileSync(resolve(dist, "market-report.html"), "utf8");
+assert.match(marketReport, /id="eu-weekly"/);
+if (report.asOf) assert.ok(marketReport.includes(`dateTime="${report.asOf}"`));
+assert.ok(!sitemap.includes("/embed/"));
+const headers = readFileSync(resolve(dist, "_headers"), "utf8");
+assert.match(headers, /^\/\*\r?\n {2}X-Frame-Options: SAMEORIGIN/m);
+for (const market of markets) for (const fuel of fuels) for (const lang of locales) for (const theme of themes) {
+  const path = embedPath({ market, fuel, lang, theme });
+  const html = readFileSync(resolve(dist, `.${path}.html`), "utf8");
+  assert.ok(html.includes(`<html lang="${lang}" data-theme="${theme}">`));
+  assert.match(html, /name="robots" content="noindex, follow"/);
+  assert.match(html, /name="referrer" content="no-referrer"/);
+  assert.ok(html.includes(report.source) && html.includes(report.license));
+  assert.doesNotMatch(html, /<(script|iframe|img|link|object)\b/i);
+  assert.ok(Buffer.byteLength(html) < 4_096);
+  assert.ok(headers.includes(`${path}\n  ! X-Frame-Options\n  Content-Security-Policy:`));
+  const price = report.rows.find(row => row.market === market && row.fuel === fuel)?.eurMilliPerL;
+  if (!report.delayed && price != null) assert.ok(html.includes(euro(price / 1000, lang, 3)));
+}
+console.log("Validated regional data on the prerendered market report and 36 isolated noindex fuel widget variants.");

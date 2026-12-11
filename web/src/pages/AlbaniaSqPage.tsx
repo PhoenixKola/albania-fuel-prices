@@ -45,6 +45,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
         <div><dt>Çmim në pompë</dt><dd>Çmimi që afishon pika ku furnizoheni. Verifikojeni aty para blerjes; harta jonë nuk ofron çmime të verifikuara për çdo pompë.</dd></div>
       </dl>
       <p>Lexoni <a href="/methodology">metodologjinë dhe kufijtë e të dhënave</a>. Koha e shkarkimit të skedarit nuk është data e publikimit të çmimit.</p>
+      <p>Për të verifikuar çmimin tavan, hapni <a href="https://www.dogana.gov.al/c/172/njoftime">njoftimet e Doganës Shqiptare</a>, gjeni vendimin e Bordit të Transparencës dhe kontrolloni orën e hyrjes në fuqi dhe kolonën e pakicës për karburantin tuaj. Kur ka një vendim më të ri, lexoni atë përpara se të përdorni një shifër nga arkivi.</p>
     </section>
 
     <section className="sqFuelSection" aria-labelledby="sq-plan">
@@ -58,6 +59,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
       <h3>Krahasime të datuara me vendet fqinje</h3>
       {m.comparisons.map(c => <p key={c.country}><strong>{c.label}: </strong>{c.text}</p>)}
       <p>Për udhëtime ndërkufitare shihni <a href="/fuel-prices/kosovo">referencat e karburanteve në Kosovë</a> dhe <a href="/fuel-prices/greece">referencat në Greqi</a>. Kosova mund të ketë vetëm një datë vëzhgimi; ajo nuk është domosdoshmërisht datë publikimi. Nuk premtojmë kursim në pompë nga krahasimi i vendeve.</p>
+      <p>Për një udhëtim drejt Greqisë, Italisë ose Kroacisë, <a href="/market-report#eu-weekly">buletini javor i BE-së</a> jep një buxhet për 50 litra nga e njëjta javë dhe me të njëjtat njësi. Ky buletin nuk përfshin Shqipërinë ose Kosovën.</p>
     </section>
 
     <section className="sqFuelSection" aria-labelledby="sq-faq">

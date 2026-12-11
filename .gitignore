@@ -53,3 +53,6 @@ web/playwright-report/
 
 # Generated station pilot assets (local or CI artifact)
 /web/public/station-data/
+
+# Local station contribution audit and moderator configuration
+/.local/station-contributions/

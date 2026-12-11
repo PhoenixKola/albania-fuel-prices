@@ -17,13 +17,16 @@ import { buildRoadRealityPrerenderRoutes } from "./roadRealityPrerender";
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import RegionalFuelReport from "../src/components/content/RegionalFuelReport";
+import { writeFuelEmbeds } from "./fuelEmbeds";
+import { regionalFuelReport } from "../src/config/regionalFuel";
 import { execFileSync } from "node:child_process";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
 import OfficialRegulationCard from "../src/components/fuel/OfficialRegulationCard";
 import { EUROPE_SOURCE } from "../src/config/europeSource";
-import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_UPDATED, albaniaAlternates, sqAlbaniaSchema } from "../src/config/localizedAlbania";
+import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_PUBLISHED, SQ_ALBANIA_UPDATED, albaniaAlternates, sqAlbaniaSchema } from "../src/config/localizedAlbania";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { COUNTRY_EDITORIAL } from "../src/config/countryContent";
@@ -626,11 +629,12 @@ const STATIC_ROUTES: RouteEntry[] = [
   {
     path: "/market-report",
     title: `European Fuel Market Report — ${ANALYSIS_META.endLabel || "Daily Analysis"} | Fuel Today`,
-    description: `European diesel market analysis from ${ANALYSIS_META.daysObserved} days of our own observations: rankings, 30-day movers and volatility.`,
+    description: "European diesel trends and a dated EU bulletin briefing with 50-litre petrol and diesel budgets for Greece, Croatia and Italy.",
     jsonLdType: "Article",
     datePublished: "2026-08-05",
+    dateModified: regionalFuelReport().asOf ?? undefined,
     priceBearing: true,
-    content: `<article class="contentPage reportPage">${freshnessNotice()}<div class="reportBody marketReportHtml">${MARKET_REPORT_HTML}</div></article>`,
+    content: `<article class="contentPage reportPage">${freshnessNotice()}<div class="reportBody marketReportHtml">${MARKET_REPORT_HTML}</div>${renderToStaticMarkup(createElement(RegionalFuelReport, { lang: "en", interactive: false }))}</article>`,
   },
   {
     path: "/daily-challenge",
@@ -1044,7 +1048,7 @@ async function main() {
   }
 
   const routes = [...STATIC_ROUTES.map(redesignedStaticContent).map((route) => ({ ...route, dateModified: ROUTE_CONFIGS.find((config) => config.path === route.path)?.lastmod ?? route.dateModified })), ...buildRoadRealityPrerenderRoutes(), ...buildCountryRoutes(ctx), ...buildInsightRoutes()];
-  routes.push({ path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, jsonLdType: "WebPage", datePublished: SQ_ALBANIA_UPDATED, dateModified: SQ_ALBANIA_UPDATED, priceBearing: true, content: renderToStaticMarkup(createElement(AlbaniaSqPage, { data: ctx.latest, fx: ctx.allPerEur && ctx.fxDate ? { rate: ctx.allPerEur, date: ctx.fxDate } : null })) });
+  routes.push({ path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, jsonLdType: "WebPage", datePublished: SQ_ALBANIA_PUBLISHED, dateModified: SQ_ALBANIA_UPDATED, priceBearing: true, content: renderToStaticMarkup(createElement(AlbaniaSqPage, { data: ctx.latest, fx: ctx.allPerEur && ctx.fxDate ? { rate: ctx.allPerEur, date: ctx.fxDate } : null })) });
 
   let count = 0;
   for (const route of routes) {
@@ -1096,6 +1100,7 @@ async function main() {
     process.exit(1);
   }
 
+  writeFuelEmbeds(DIST);
   console.log(`✓ Prerendered ${count} routes to ${DIST}`);
 }
 

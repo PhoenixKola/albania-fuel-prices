@@ -9,7 +9,8 @@
     "run": "tsx run.ts",
     "review": "tsx review.ts",
     "trends": "tsx trends.ts",
-    "stations:fr": "tsx stationPrices.ts"
+    "stations:fr": "tsx stationPrices.ts",
+    "stations:al-review": "tsx albaniaContributions.ts"
   },
   "keywords": [],
   "author": "",
