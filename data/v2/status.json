@@ -8,10 +8,10 @@
       "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
     },
     "kosovo-reference": {
-      "status": "unavailable",
+      "status": "disabled",
       "since": "2026-12-11",
       "source_date": null,
-      "detail": "fuelo.net lists no dated Kosovo row with a real price (zero placeholders only)."
+      "detail": "Retired: Fuelo redistribution is not verified; regional notices are separate."
     },
     "al-decisions": {
       "status": "ok",
