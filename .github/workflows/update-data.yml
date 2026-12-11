@@ -105,12 +105,51 @@ jobs:
               core.warning(`Could not reconcile stream health issue: ${error.message}`);
             }
 
+      - name: Scan official road notices
+        id: roads
+        if: always()
+        continue-on-error: true
+        working-directory: ingest
+        run: npx tsx roadScan.ts
+
+      - name: Reconcile road notice review issue
+        if: always() && steps.roads.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          ROAD_ALERTS: ${{ steps.roads.outputs.road_alerts }}
+        with:
+          script: |
+            const title = 'Road notices need review';
+            const { owner, repo } = context.repo;
+            const alerts = (process.env.ROAD_ALERTS || 'none').trim();
+            try {
+              const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+              const existing = issues.find(item => !item.pull_request && item.title === title);
+              if (alerts === 'none') {
+                if (existing) {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body: 'No unreviewed road notices remain.' });
+                  await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed', state_reason: 'completed' });
+                }
+                return;
+              }
+              const body = [
+                'The daily scan of ARRSH and State Police notices found items that may affect a road route on the site. Affected routes keep their last manual review date until these are checked.',
+                '', alerts,
+                '', 'After checking, update the route data and set `ROAD_DATA_CHECKED_AT` in `web/src/data/roadRoutes.ts`; the next scan then clears this issue.',
+                '', `Latest [scan run](${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}). Scan state is in \`data/road-scan.json\`.`,
+              ].join('\n');
+              if (!existing) await github.rest.issues.create({ owner, repo, title, body });
+              else if (existing.body !== body) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            } catch (error) {
+              core.warning(`Could not reconcile road notice issue: ${error.message}`);
+            }
+
       - name: Commit changes (if any)
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/latest.json data/history.json data/trends.json data/v2/*.json
+          git add data/latest.json data/history.json data/trends.json data/v2/*.json data/road-scan.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else

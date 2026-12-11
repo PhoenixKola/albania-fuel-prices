@@ -1,4 +1,5 @@
 import type { RoadCoordinate, RoadRoute, RoadSection, RoadSource } from "../models/road";
+import roadScanFile from "../../../data/road-scan.json";
 
 export const ROAD_DATA_CHECKED_AT = "2026-12-11T22:29:00+01:00";
 
@@ -112,7 +113,21 @@ function section(id: string, name: string, restriction = false): RoadSection {
   };
 }
 
+const roadScan = roadScanFile as {
+  checkedAt: string;
+  sources: { ok: boolean }[];
+  pending: { url: string; title: string; publishedAt: string; source: string; routes: string[] }[];
+};
+
+// The daily feed scan only extends freshness when every source answered and no unreviewed notice names this route.
+function scanFor(slug: string) {
+  const pending = roadScan.pending.filter(row => row.routes.includes(slug));
+  const usable = roadScan.sources.length > 0 && roadScan.sources.every(source => source.ok) && Date.parse(roadScan.checkedAt) > Date.parse(ROAD_DATA_CHECKED_AT);
+  return { pending, checkedAt: usable && !pending.length ? roadScan.checkedAt : ROAD_DATA_CHECKED_AT, automated: usable && !pending.length };
+}
+
 function makeRoute(seed: Seed): RoadRoute {
+  const scan = scanFor(seed.slug);
   const scope = `${seed.from} to ${seed.to}`;
   const sections = seed.sectionNames.map((name, index) => section(`${seed.slug}-${index + 1}`, name, seed.restriction));
   const status = seed.restriction ? "RESTRICTED" : "UNKNOWN";
@@ -127,13 +142,15 @@ function makeRoute(seed: Seed): RoadRoute {
     statusExplanation: seed.restriction
       ? "A State Police notice restricts heavy vehicles and buses at Arrat e Gurrës until a further notice. No newer route-specific reopening notice was verified in this review."
       : "No route-specific current authority statement was verified in the sources reviewed. This is not evidence that the road is open.",
-    lastCheckedAt: ROAD_DATA_CHECKED_AT,
+    lastCheckedAt: scan.checkedAt,
     lastChangedAt: seed.restriction ? "2026-08-29T00:00:00+02:00" : null,
     confidence: "LOW",
     routeSections: sections,
     sources: seed.restriction ? restrictionSources(scope) : reviewSources(scope),
     notes: [
       "Conditions can change after the latest verification.",
+      ...(scan.automated ? ["Official ARRSH and State Police notice feeds were scanned automatically; no new notice naming this route was found since the last manual review."] : []),
+      ...scan.pending.map(row => `A newer ${row.source} notice that may affect this route is awaiting review: ${row.title} (${row.publishedAt.slice(0, 10)}).`),
       ...(seed.restriction ? ["Press reports on 10 Dec 2026 described a collapse on the new Qukës–Qafë Plloçë road near Malinë, with traffic on that stretch temporarily stopped by police. No official ARRSH or State Police statement was found in this review; check before using that road."] : []),
       seed.mountain
         ? "This route includes mountain or remote access where weather, rockfall, roadworks, and local restrictions can change conditions quickly."

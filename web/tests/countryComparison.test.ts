@@ -1,3 +1,4 @@
+import roadScan from "../../data/road-scan.json";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { LatestEurope } from "../src/models/fuel";
@@ -65,7 +66,7 @@ test("rendering a stored road review cannot advance its review timestamp", () =>
   const before = route.lastCheckedAt;
   renderRoadRealityStatic(route);
   assert.equal(route.lastCheckedAt, before);
-  assert.equal(before, ROAD_DATA_CHECKED_AT);
+  assert.ok([ROAD_DATA_CHECKED_AT, roadScan.checkedAt].includes(before));
 });
 
 test("an unverified market date is named in words, never shown as a bare question mark", () => {
