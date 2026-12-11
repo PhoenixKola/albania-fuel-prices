@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import type { Lang } from "../models/i18n";
 import type { FuelType, LatestEurope } from "../models/fuel";
 import type { FxRates } from "../utils/currency";
+import { resolveRegionalPrice, regionalAmount, regionalDate, regionalNames, regionalLabel, regionalScope } from "../config/regionalNotices";
 import { travelCopy } from "../config/travelCopy";
 import { calculateTrip, parseTrip, positiveNumber, tripSearch, userPrice, MAX_LEGS, type TripInput } from "../utils/trip";
 import { COUNTRY_PAGES } from "../config/countryPages";
@@ -27,7 +28,7 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
   const [input, setInput] = useState<TripInput>(initial.input);
   const [share, setShare] = useState<{ url: string; copied: boolean } | null>(null);
   const c = travelCopy[lang];
-  const result = calculateTrip(input, data?.countries ?? [], fxRates?.ALL ?? null);
+  const result = calculateTrip(input, data?.countries ?? [], fxRates?.ALL ?? null, resolveRegionalPrice);
   const countries = Array.from(new Set([
     ...COUNTRY_PAGES.map((country) => country.dataCountryName),
     ...(data?.countries ?? []).filter((country) => isEuropeanCountry(country.country)).map((country) => country.country),
@@ -76,10 +77,10 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
         <h3>{c.perLeg}</h3>
         <div className="tripRouteBar" aria-hidden="true">{result.legs.map((leg, index) => <span key={index} style={{ flexGrow: leg.distance ?? 0 }} />)}</div>
         <ul className="tripBreakdown">{result.legs.map((leg, index) => <li key={index}>
-          <div><strong>{countryLabel(leg.country, lang)}</strong><span>{num(leg.distance)} km · {num(leg.liters)} L{leg.price !== null ? ` · €${leg.price.toFixed(3)}/L${leg.userEntered ? ` (${c.userEntered})` : ""}` : ""}</span></div>
+          <div><strong>{countryLabel(leg.country, lang)}</strong><span>{num(leg.distance)} km · {num(leg.liters)} L{leg.regional ? ` · ${regionalAmount(String(leg.regional.amount), leg.regional.notice.currency, lang)}/L` : leg.price !== null ? ` · €${leg.price.toFixed(3)}/L${leg.userEntered ? ` (${c.userEntered})` : ""}` : ""}</span>{leg.regional ? <span>{regionalNames[leg.regional.fuel][lang === "sq" ? 1 : 0]} · {regionalLabel(leg.regional.notice, lang)} · {regionalDate(leg.regional.notice.date, lang)}. {regionalScope(leg.regional.notice, lang)}</span> : null}</div>
           <strong>{leg.price === null ? c.unavailable : money(leg.cost, "EUR")}</strong>
         </li>)}</ul>
-        <PriceDate lang={lang} asOf={data?.as_of} />
+        {result.legs.some(leg => !leg.regional && !leg.userEntered && leg.price !== null) ? <PriceDate lang={lang} asOf={data?.as_of} /> : null}
         <button className="btn btn-primary" type="button" disabled={!result.valid} onClick={async () => {
           const url = `${window.location.origin}/trip-cost-calculator${tripSearch(input)}`;
           try { await navigator.clipboard.writeText(url); setShare({ url, copied: true }); }

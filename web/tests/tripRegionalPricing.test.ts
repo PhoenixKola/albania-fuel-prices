@@ -3,9 +3,12 @@ import { test } from "node:test";
 import { resolveRegionalPrice } from "../src/config/regionalNotices";
 import { calculateTrip, type TripInput } from "../src/utils/trip";
 
+const now = Date.parse("2026-12-11T19:00:00Z");
+const resolver: import("../src/utils/trip").TripRegionalResolver = (country, fuel, rate) => resolveRegionalPrice(country, fuel, rate, now);
+
 test("regional calculator pricing resolves Albania and Kosovo from dated notices", () => {
-  const al = resolveRegionalPrice("Albania", "gasoline95", 100);
-  const xk = resolveRegionalPrice("Kosovo", "lpg", 100);
+  const al = resolver("Albania", "gasoline95", 100);
+  const xk = resolver("Kosovo", "lpg", 100);
   assert.ok(al);
   assert.ok(xk);
   assert.equal(al?.fuel, "gasoline");
@@ -26,7 +29,7 @@ test("trip calculator stops asking manual prices when regional notice pricing ex
     fuel: "gasoline95",
     roundTrip: false,
   };
-  const result = calculateTrip(input, [], 100);
+  const result = calculateTrip(input, [], 100, resolver);
   assert.equal(result.valid, true);
   assert.equal(result.complete, true);
   assert.equal(result.legs[0]?.needsPrice, false);
@@ -35,4 +38,15 @@ test("trip calculator stops asking manual prices when regional notice pricing ex
   assert.equal(result.legs[1]?.userEntered, false);
   assert.equal(result.legs[0]?.cost?.toFixed(2), "11.41");
   assert.equal(result.legs[1]?.cost?.toFixed(2), "9.38");
+});
+
+
+test("injected regional data never leaks into isolated trip calculations", () => {
+  const input: TripInput = { legs: [{ country: "Albania", km: "100" }], consumption: "7", fuel: "diesel", roundTrip: false };
+  assert.equal(calculateTrip(input, [], 100).totalEur, null);
+  const regional = calculateTrip(input, [], 100, resolver);
+  assert.equal(regional.totalEur?.toFixed(2), "12.95");
+  assert.equal(regional.legs[0].regional?.notice.date, "2026-12-11");
+  assert.equal(regional.legs[0].regional?.fuel, "diesel");
+  assert.equal(calculateTrip(input, [], null, resolver).complete, false);
 });

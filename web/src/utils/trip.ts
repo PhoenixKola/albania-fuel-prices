@@ -1,6 +1,8 @@
 import type { CountryPrices, FuelType } from "../models/fuel";
 import { getEurPrice } from "./fuel";
-import { resolveRegionalPrice } from "../config/regionalNotices";
+import type { ResolvedRegionalPrice } from "../config/regionalNotices";
+
+export type TripRegionalResolver = (country: string, fuel: FuelType, allPerEur: number | null) => ResolvedRegionalPrice | null;
 
 export type TripLeg = { country: string; km: string; price?: string };
 export const MAX_USER_PRICE = 10;
@@ -20,7 +22,7 @@ export function positiveNumber(value: string, max: number): number | null {
   return Number.isFinite(n) && n > 0 && n <= max ? n : null;
 }
 
-export function calculateTrip(input: TripInput, countries: CountryPrices[], allPerEur: number | null) {
+export function calculateTrip(input: TripInput, countries: CountryPrices[], allPerEur: number | null, resolveRegional?: TripRegionalResolver) {
   const consumption = positiveNumber(input.consumption, 100);
   const valid = consumption !== null && input.legs.length > 0 && input.legs.length <= MAX_LEGS &&
     input.legs.every((leg) => leg.country.length > 0 && positiveNumber(leg.km, 10000) !== null);
@@ -29,12 +31,12 @@ export function calculateTrip(input: TripInput, countries: CountryPrices[], allP
     const distance = km === null ? null : km * (input.roundTrip ? 2 : 1);
     const liters = distance === null || consumption === null ? null : distance * consumption / 100;
     const row = countries.find((country) => country.country === leg.country);
-    const rawPrice = resolveRegionalPrice(leg.country, input.fuel, allPerEur)
-      ?.eur ?? (row ? getEurPrice(row, input.fuel) : null);
+    const regional = resolveRegional?.(leg.country, input.fuel, allPerEur) ?? null;
+    const rawPrice = regional?.eur ?? (row ? getEurPrice(row, input.fuel) : null);
     const reference = rawPrice !== null && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
     const entered = reference === null ? userPrice(leg.price) : null;
     const price = reference ?? entered;
-    return { country: leg.country, distance, liters, price, userEntered: entered !== null, needsPrice: reference === null, cost: liters === null || price === null ? null : liters * price };
+    return { country: leg.country, distance, liters, price, regional, userEntered: entered !== null, needsPrice: reference === null, cost: liters === null || price === null ? null : liters * price };
   });
   const complete = valid && legs.every((leg) => leg.cost !== null);
   const totalEur = complete ? legs.reduce((sum, leg) => sum + leg.cost!, 0) : null;
