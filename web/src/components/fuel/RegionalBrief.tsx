@@ -26,6 +26,18 @@ function Notice({ row, lang, compact }: { row: RegionalNotice; lang: Lang; compa
   </>;
 }
 
+export function RegionalHistoryTable({ rows, lang }: { rows: RegionalNotice[]; lang: Lang }) {
+  const sq = lang === "sq";
+  const fuels = [...new Set(rows.flatMap(row => Object.keys(row.prices) as RegionalFuel[]))];
+  return <div className="regionalHistoryWrap"><table className="regionalHistoryTable">
+    <thead><tr><th scope="col">{sq ? "Data" : "Date"}</th>{fuels.map(fuel => <th scope="col" key={fuel}>{regionalNames[fuel][sq ? 1 : 0].split(" (")[0]}</th>)}</tr></thead>
+    <tbody>{rows.map(row => <tr key={row.date + row.tier}>
+      <th scope="row"><time dateTime={row.date}>{regionalDate(row.date, lang)}</time></th>
+      {fuels.map(fuel => { const amount = row.prices[fuel]; return <td key={fuel}>{amount === undefined ? "—" : regionalAmount(amount, row.currency, lang)}</td>; })}
+    </tr>)}</tbody>
+  </table></div>;
+}
+
 export default function RegionalBrief({ market, lang, compact = false }: { market: RegionalMarket; lang: Lang; compact?: boolean }) {
   const sq = lang === "sq";
   const [latest, ...history] = regionalNotices(market);
@@ -35,7 +47,7 @@ export default function RegionalBrief({ market, lang, compact = false }: { marke
     {latest ? <Notice row={latest} lang={lang} compact={compact} /> : <h2>{sq ? "Nuk ka çmim tavan të verifikuar" : "No verified regional ceiling available"}</h2>}
     {newer && <p><a href={newer.url}>{sq ? "Njoftim më i ri, në verifikim" : "Newer notice awaiting review"} · {regionalDate(newer.date, lang)}</a></p>}
     {!compact && history.length > 0 && <details><summary>{sq ? "Njoftime të mëparshme" : "Earlier announcements"}</summary>
-      {history.slice(0, 3).map(row => <Notice key={row.date + row.tier} row={row} lang={lang} compact />)}
+      <RegionalHistoryTable rows={history.slice(0, 6)} lang={lang} />
     </details>}
     <p><a href={authority.url}>{sq ? "Kontrolloni autoritetin" : "Check the authority"} · {authority.name}</a>
       {" · "}<a href="/trip-cost-calculator">{sq ? "Vendosni çmimin për udhëtimin" : "Enter your own price for a trip"}</a></p>

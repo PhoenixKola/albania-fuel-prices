@@ -750,3 +750,15 @@
 .homeEditorialPanel .contentList strong span { color: var(--home-emerald); font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 680px) { .homeEditorialPanel .contentList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 360px) { .homeEditorialPanel .contentList { grid-template-columns: minmax(0, 1fr); } }
+
+@keyframes homeEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes homeFade { from { opacity: 0; } to { opacity: 1; } }
+.homeExperience { animation: homeFade 0.5s ease-out both; }
+.lrHeroEyebrow, .lrHeroTitle, .lrHeroText, .lrHeroActions, .lrHeroLinks { animation: homeEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lrHeroTitle { animation-delay: 0.08s; }
+.lrHeroText { animation-delay: 0.16s; }
+.lrHeroActions { animation-delay: 0.24s; }
+.lrHeroLinks { animation-delay: 0.32s; }
+@media (prefers-reduced-motion: reduce) {
+  .homeExperience, .lrHeroEyebrow, .lrHeroTitle, .lrHeroText, .lrHeroActions, .lrHeroLinks { animation: none; }
+}

@@ -28,7 +28,8 @@ import { isUnverifiedMarket, marketSource } from "../models/marketDate";
 import { europeRank, marketAverage, rankableMarkets } from "../models/marketRanking";
 import TrendCard from "../components/fuel/TrendCard";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
-import RegionalBrief from "../components/fuel/RegionalBrief";
+import RegionalBrief, { RegionalHistoryTable } from "../components/fuel/RegionalBrief";
+import { regionalAmount, regionalDate, regionalFuelForSlot, regionalMarket, regionalNotices } from "../config/regionalNotices";
 import { EditorialCallout, EditorialMetrics, EditorialSection, EditorialShell } from "../components/content/EditorialLayout";
 
 type Props = {
@@ -110,6 +111,23 @@ export default function CountryFuelPricesPage({
   const source = marketSource(row, data, lang);
   const sourceStale = ANALYSIS_META.stale || !data?.as_of || row?.provenance === "date-unverified" || row?.provenance === "historical-fallback";
   const analysisHtml = getCountryAnalysis(slug);
+  const regional = regionalMarket(countryName);
+  const notices = regional ? regionalNotices(regional) : [];
+  const latestNotice = notices[0];
+  const noticeFuel = regionalFuelForSlot(latestNotice, fuelType);
+  const noticeAmount = latestNotice && noticeFuel ? latestNotice.prices[noticeFuel] : undefined;
+  const hasTrend = (getTrendSeries(trends, countryName, fuelType)?.filter(v => typeof v === "number" && Number.isFinite(v)).length ?? 0) >= 2;
+  const neighborFigure = (name: string) => {
+    const market = regionalMarket(name);
+    if (market) {
+      const notice = regionalNotices(market)[0];
+      const key = regionalFuelForSlot(notice, fuelType);
+      const amount = notice && key ? notice.prices[key] : undefined;
+      return notice && amount ? `${regionalAmount(amount, notice.currency, lang)}/L · ${lang === "sq" ? "tavan" : "ceiling"} ${regionalDate(notice.date, lang)}` : null;
+    }
+    const value = eurPrice(data?.countries.find(item => item.country === name) ?? null, fuelType);
+    return value == null ? null : `${value.toFixed(3)} EUR/L · ${lang === "sq" ? "referencë BE" : "EU reference"}`;
+  };
   const decisionCopy = lang === "sq" ? {
     fillTitle: "Kostoja e një furnizimi prej 50 L",
     fillText: (fuel: string) => `Me çmimin orientues të datuar të ${fuel.toLowerCase()}, 50 litra kushtojnë:`,
@@ -206,7 +224,9 @@ export default function CountryFuelPricesPage({
 
       <AdsterraNativeAd location="country-after-current-prices" enabled={hasAnyPrice && !loading} />
       <EditorialSection id="country-trend" index="02" title={c.trend(editorial.label)} intro={c.trendIntro(editorial.label)}>
-        <div className="contentToolEmbed"><TrendCard t={t} trends={trends} country={countryName} fuelType={fuelType} setFuelType={setFuelType} /></div>
+        {hasTrend || !notices.length
+          ? <div className="contentToolEmbed"><TrendCard t={t} trends={trends} country={countryName} fuelType={fuelType} setFuelType={setFuelType} />{hasTrend ? null : <p>{copy.unavailable}</p>}</div>
+          : <><RegionalHistoryTable rows={notices.slice(0, 10)} lang={lang} /><p className="contentBody">{lang === "sq" ? "Njoftimet e datuara të çmimeve tavan, më të rejat në krye. Çmimet në pompë mund të ndryshojnë." : "Dated ceiling announcements, newest first. Pump prices may differ."}</p></>}
       </EditorialSection>
 
       {analysisHtml ? <EditorialSection id="country-history" index="03" title={lang === "sq" ? "Çfarë tregon historiku" : "What the history says"}><div className="countryAnalysisHtml" dangerouslySetInnerHTML={{ __html: analysisHtml }} /></EditorialSection> : null}
@@ -218,8 +238,10 @@ export default function CountryFuelPricesPage({
           <div className="countryDecisionGrid">
             <div className="editorialCard countryFillCard">
               <b>{decisionCopy.fillTitle}</b>
-              <p>{decisionCopy.fillText(fuelLabel(t, fuelType))}</p>
-              <strong className="countryDecisionValue">{selectedPrice == null ? "—" : formatMoney(selectedPrice * 50, "EUR")}</strong>
+              <p>{selectedPrice == null && noticeAmount && latestNotice
+                ? (lang === "sq" ? `Me çmimin tavan të ${regionalDate(latestNotice.date, lang)} (${fuelLabel(t, fuelType).toLowerCase()}), 50 litra kushtojnë:` : `At the ${regionalDate(latestNotice.date, lang)} ceiling for ${fuelLabel(t, fuelType).toLowerCase()}, 50 litres cost:`)
+                : decisionCopy.fillText(fuelLabel(t, fuelType))}</p>
+              <strong className="countryDecisionValue">{selectedPrice != null ? formatMoney(selectedPrice * 50, "EUR") : noticeAmount && latestNotice ? regionalAmount(noticeAmount, latestNotice.currency, lang, 50) : copy.unavailable}</strong>
               {localValue == null ? null : <small>{formatMoney(localValue * 50, localCurrency)}</small>}
               <Link className="editorialAction editorialActionPrimary" to="/trip-cost-calculator">{decisionCopy.calculator}</Link>
             </div>
@@ -229,8 +251,9 @@ export default function CountryFuelPricesPage({
                 {[{ name: "Kosovo", slug: "kosovo" }, { name: "Greece", slug: "greece" }].map((neighbor) => {
                   const comparisonResult = compareCountries(data, neighbor.name, "Albania", fuelType);
                   const difference = comparisonResult?.differenceForTank ?? null;
+                  const figure = difference == null ? neighborFigure(neighbor.name) : null;
                   const comparison = difference == null
-                    ? decisionCopy.unavailable(neighbor.name)
+                    ? figure ?? decisionCopy.unavailable(neighbor.name)
                     : Math.abs(difference) < 0.05
                       ? decisionCopy.level(neighbor.name)
                       : difference < 0

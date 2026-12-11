@@ -281,7 +281,7 @@
 }
 
 #country-explore .editorialHeroActions {
-  margin-top: 0;
+  margin-top: 18px;
 }
 
 #country-explore .editorialActionPrimary {
@@ -1187,3 +1187,11 @@
   .aboutAction:hover,
   .aboutActionPrimary:hover { transform: none; }
 }
+
+.regionalHistoryWrap { overflow-x: auto; margin: 10px 0 4px; }
+.regionalHistoryTable { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.regionalHistoryTable th, .regionalHistoryTable td { padding: 7px 10px; text-align: left; border-bottom: 1px solid rgba(45,212,191,0.12); white-space: nowrap; }
+.regionalHistoryTable thead th { font-size: 11px; font-weight: 600; opacity: 0.7; }
+.regionalHistoryTable tbody th { font-weight: 500; }
+.regionalNotice details .regionalHistoryTable { font-size: 12px; }
+.regionalNotice details .regionalHistoryTable th, .regionalNotice details .regionalHistoryTable td { padding: 5px 6px; }
