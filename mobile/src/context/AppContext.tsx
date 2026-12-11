@@ -1,5 +1,7 @@
+import { checkStationAlerts, stationAlertsEnabled } from "../notifications/stationAlerts";
+import { presentPriceAlertNotificationAsync } from "../notifications/priceAlerts";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Linking } from "react-native";
+import { Alert, AppState, Linking } from "react-native";
 import { useReturnInterstitial } from "../hooks/useReturnInterstitial";
 import { useRewardUnlock } from "../hooks/useRewardUnlock";
 
@@ -188,6 +190,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const fx = useFxRates();
   const trends = useTrends();
   const priceAlerts = usePriceAlerts(data, t);
+  useEffect(() => {
+    if (!stationAlertsEnabled) return;
+    const check = () => { void checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {}); };
+    check();
+    const subscription = AppState.addEventListener("change", state => { if (state === "active") check(); });
+    return () => subscription.remove();
+  }, [lang]);
 
   useEffect(() => {
     if (!ADS_ENABLED) return;
@@ -361,7 +370,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     showToast(t.toastRefreshing);
     nearby.refresh?.();
     refresh();
-  }, [nearby.refresh, refresh, showToast, t]);
+    void checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {});
+  }, [nearby.refresh, refresh, showToast, t, lang]);
 
   const [rateOpen, setRateOpen] = useState(false);
 

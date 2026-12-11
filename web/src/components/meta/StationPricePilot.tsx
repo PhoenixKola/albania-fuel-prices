@@ -1,3 +1,5 @@
+import SharePriceButton from "../content/SharePriceButton";
+import { savingsShare } from "../../../../shared/priceShare";
 import { useEffect, useState } from "react";
 import { coveredArea, decimalInput, frenchPlaces, pilotCopy, pricedRows, stationDisplayNumber, stationGrades, stationLicence, stationQuery, stationSource, trueSavings, type Center, type Grade, type StationSearch } from "../../../../shared/stationPrices";
 
@@ -70,6 +72,12 @@ export default function StationPricePilot({ center, radius, lang }: { center: Ce
       {selected && <><div className="stationPilotFields">{inputs.map(([name]) =>
         <label key={name}>{copy[name]}<input inputMode="decimal" value={values[name]} onChange={e => setValues(v => ({ ...v, [name]: e.target.value }))} /></label>)}</div>
         <p role="status">{estimate ? `${copy.net}: ${num(estimate.net)} EUR · ${estimate.breakEvenKm == null ? copy.noGap : `${copy.breakEven}: ${num(estimate.breakEvenKm, 1)} km`}` : copy.invalid}</p></>}
+      {estimate && selected && baseline ? <SharePriceButton lang={lang} text={savingsShare({
+        grade, baselineEur: baseline.reading!.eur, candidateEur: selected.reading!.eur,
+        baselineDate: baseline.reading!.observedAt, candidateDate: selected.reading!.observedAt,
+        litres: decimalInput(values.litres), km: decimalInput(values.distance), consumption: decimalInput(values.consumption),
+        travel: decimalInput(values.travel), net: estimate.net,
+      }, lang)} /> : null}
       <p>{copy.limits}</p>
     </div>}
   </section>;

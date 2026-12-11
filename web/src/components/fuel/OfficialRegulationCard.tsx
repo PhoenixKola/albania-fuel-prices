@@ -1,3 +1,5 @@
+import SharePriceButton from "../content/SharePriceButton";
+import { publicSite } from "../../../../shared/priceShare";
 import { formatMarketDate } from "../../models/marketDate";
 import { sqDate } from "../../config/localizedAlbania";
 import { marketOfficial, statedLocalTime, type MarketOfficialView, type RegulationStatus } from "../../models/official";
@@ -96,6 +98,12 @@ export function OfficialRegulationView({ view, lang }: { view: MarketOfficialVie
       </dl>
       <p>{c.meaning} {c.decision(decision.decision_number, day(decision.decision_date, lang), fromLabel)}{historical ? ` ${c.unconfirmed}` : ""}</p>
       {view.status === "current" ? <p>{c.fill(retail.map((p) => `${amount(Number(p.amount) * 50)} (${c.fuel[p.fuel].toLowerCase()})`).join(", "))}</p> : null}
+      {view.status === "current" && retail.length > 0 ? <SharePriceButton lang={lang} text={[
+        lang === "sq" ? "Çmimi tavan zyrtar në Shqipëri" : "Official retail ceiling in Albania",
+        c.decision(decision.decision_number, decision.decision_date, decision.effective_from),
+        ...retail.map(p => `${c.fuel[p.fuel]}: ${p.amount} ALL/L`), c.meaning,
+        decision.source_url, publicSite + (lang === "sq" ? "/sq/cmimet-e-karburanteve-ne-shqiperi" : "/fuel-prices/albania"),
+      ].join("\n")} /> : null}
       <p className="officialModuleSource"><a href={decision.source_url} target="_blank" rel="noopener noreferrer">{c.ceilingSource}</a></p>
     </aside>
   );

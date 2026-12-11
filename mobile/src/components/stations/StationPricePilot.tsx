@@ -1,5 +1,8 @@
+import { savingsShare } from "../../../../shared/priceShare";
+import StationAlertEditor from "./StationAlertEditor";
+import { stationAlertsEnabled } from "../../notifications/stationAlerts";
 import React, { useEffect, useState } from "react";
-import { Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Share, Linking, Pressable, Text, TextInput, View } from "react-native";
 import type { Theme } from "../../theme/theme";
 import { stationsPalette } from "./stations.styles";
 import { coveredArea, decimalInput, frenchPlaces, pilotCopy, pricedRows, stationDisplayNumber, stationGrades, stationQuery, stationSource, trueSavings, type Center, type Grade, type StationSearch } from "../../../../shared/stationPrices";
@@ -19,6 +22,7 @@ type Props = {
 export default function StationPricePilot({ center, radius, lang, theme, favorites, toggleFavorite }: Props) {
   const c = pilotCopy[lang];
   const palette = stationsPalette(theme);
+  const [alertStation, setAlertStation] = useState<string | null>(null);
   const [expanded, expand] = useState(false);
   const [place, setPlace] = useState("");
   const [grade, setGrade] = useState<Grade>("Gazole");
@@ -66,6 +70,8 @@ export default function StationPricePilot({ center, radius, lang, theme, favorit
     {expanded && <>
       <Text style={muted}>{c.intro}</Text>
       {button(c.source, () => { void Linking.openURL(stationSource).catch(() => {}); })}
+      {stationAlertsEnabled && button(lang === "sq" ? "Menaxho alarmet" : "Manage station alerts", () => setAlertStation(""))}
+      {stationAlertsEnabled && alertStation !== null && <StationAlertEditor key={alertStation + grade} station={rows.find(row => row.id === alertStation && row.comparable && favorites.has(row.id)) ?? null} grade={grade} lang={lang} theme={theme} close={() => setAlertStation(null)} />}
       <Text style={ink}>{c.place}</Text>
       <View style={group}>{button(c.gps, () => { setPlace(""); setPage(0); }, place === "")}
         {frenchPlaces.map(p => button(p.name, () => { setPlace(p.name); setPage(0); }, place === p.name))}</View>
@@ -85,6 +91,7 @@ export default function StationPricePilot({ center, radius, lang, theme, favorit
         <Text style={muted}>{row.reading ? `${num(+row.reading.eur, 3)} EUR/L · ${c.observed} ${stamp(row.reading.observedAt)}${row.comparable ? "" : ` · ${c.older}`}` : c.missing}</Text>
         <View style={group}>
           {button(favorites.has(row.id) ? c.unfavorite : c.favorite, () => toggleFavorite(row.id), favorites.has(row.id))}
+          {stationAlertsEnabled && row.comparable && favorites.has(row.id) && button(lang === "sq" ? "Alarm ?mimi" : "Price alert", () => setAlertStation(row.id))}
           {row.comparable && row.id !== baseline?.id && button(c.candidate, () => setCandidate(row.id), selected?.id === row.id)}
         </View>
       </View>)}
@@ -102,6 +109,15 @@ export default function StationPricePilot({ center, radius, lang, theme, favorit
           </View>)}
           <Text accessibilityLiveRegion="polite" style={ink}>{estimate ? `${c.net}: ${num(estimate.net)} EUR · ${estimate.breakEvenKm == null ? c.noGap : `${c.breakEven}: ${num(estimate.breakEvenKm, 1)} km`}` : c.invalid}</Text>
         </>}
+        {estimate && selected && baseline && button(lang === "sq" ? "Ndaj kursimin" : "Share savings", () => {
+          const message = savingsShare({
+            grade, baselineEur: baseline.reading!.eur, candidateEur: selected.reading!.eur,
+            baselineDate: baseline.reading!.observedAt, candidateDate: selected.reading!.observedAt,
+            litres: decimalInput(values.litres), km: decimalInput(values.distance), consumption: decimalInput(values.consumption),
+            travel: decimalInput(values.travel), net: estimate.net,
+          }, lang);
+          void Share.share({ message }).catch(() => {});
+        })}
         <Text style={muted}>{c.limits}</Text>
       </View>}
     </>}

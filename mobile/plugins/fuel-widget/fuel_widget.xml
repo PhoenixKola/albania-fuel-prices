@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fuel_widget_root" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="12dp" android:gravity="center_vertical"
+    android:background="@drawable/fuel_widget_background">
+    <TextView android:id="@+id/fuel_widget_title" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/fuel_widget_text"
+        android:textSize="13sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+    <TextView android:id="@+id/fuel_widget_price" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/fuel_widget_text"
+        android:textSize="19sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+    <TextView android:id="@+id/fuel_widget_meta" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textColor="@color/fuel_widget_text"
+        android:textSize="11sp" android:maxLines="4" android:ellipsize="end" />
+</LinearLayout>

@@ -1,3 +1,7 @@
+import AndroidDiscovery from "../components/content/AndroidDiscovery";
+import SharePriceButton from "../components/content/SharePriceButton";
+import { verifiedReference, referenceShare } from "../../../shared/priceShare";
+import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
 import type { LatestEurope } from "../models/fuel";
 import { albaniaSqModel, EN_ALBANIA_PATH, sqDate } from "../config/localizedAlbania";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
@@ -5,6 +9,7 @@ import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 /** Shared verbatim by React and the static HTML build; no English analysis fragments. */
 export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null; fx?: { rate: number; date: string } | null }) {
   const m = albaniaSqModel(data, fx);
+  const shareValue = data ? verifiedReference(data, "Albania", "diesel") : null;
   return <main className="editorialExperience sqFuelPage" id="sq-price-answer">
     <header className="sqFuelHero">
       <p className="sqFuelEyebrow">Shqipëri · Referencë për buxhetin e karburantit</p>
@@ -13,6 +18,8 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
       <p className="sqFuelDate">{m.dateLabel}. Burimi: {m.sourceUrl ? <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer">{m.source}</a> : m.source}.</p>
       <p className="sqFuelNotice" role="status">{m.stale ? "Lexim i mëparshëm: këto vlera nuk vërtetojnë çmimin e sotëm në pompë. Kontrolloni datën dhe çmimin e pikës para furnizimit." : "Publikimi është i afërt në kohë, por çmimi në pompë mund të ndryshojë nga kjo referencë."}</p>
       <a className="editorialAction" href={EN_ALBANIA_PATH} hrefLang="en">Lexo versionin në anglisht →</a>
+      <SharePriceButton lang="sq" text={shareValue ? referenceShare(shareValue, "Shqipëri", "Naftë", "sq", SQ_ALBANIA_PATH) : null} />
+      <AndroidDiscovery lang="sq" />
     </header>
 
     <section className="sqFuelSection" aria-labelledby="sq-fuels">

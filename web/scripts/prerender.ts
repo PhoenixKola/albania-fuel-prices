@@ -1,3 +1,4 @@
+import AndroidDiscovery from "../src/components/content/AndroidDiscovery";
 import { loadEnv } from "vite";
 import { readMonetizationConfig } from "../src/config/monetization";
 import { travelStaticContent, travelStaticLinks } from "./travelPrerender";
@@ -1050,6 +1051,9 @@ async function main() {
     const description =
       typeof route.description === "function" ? route.description(ctx) : route.description;
     let content = typeof route.content === "function" ? route.content(ctx) : route.content;
+    if (route.path === "/stations" || route.path === "/fuel-prices/albania") {
+      content += renderToStaticMarkup(createElement(AndroidDiscovery, { lang: "en", stations: route.path === "/stations" }));
+    }
     if (["/", "/road-trip-fuel-guide", "/fuel-prices/albania"].includes(route.path)) {
       content += travelStaticLinks(route.path === "/" ? null : route.path === "/fuel-prices/albania" ? "albania" : "roadTrip", revenueConfig);
     }

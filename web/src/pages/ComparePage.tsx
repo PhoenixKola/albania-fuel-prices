@@ -1,3 +1,5 @@
+import SharePriceButton from "../components/content/SharePriceButton";
+import { publicSite, verifiedReference } from "../../../shared/priceShare";
 import { Link } from "react-router-dom";
 import type { TDict } from "../locales";
 import type { Lang } from "../models/i18n";
@@ -29,13 +31,18 @@ export default function ComparePage({
   t, lang, data, watchlist, has, current, onAdd, onRemove, onOpen,
   fuelType, currency, fxRates, trends,
 }: Props) {
-  const examples = ["Kosovo", "Greece", "Italy", "Montenegro"].map((country) => ({
-    country,
-    sentence: comparisonSentence(
-      compareCountries(data, country, "Albania", fuelType),
-      country, "Albania", fuelType, lang,
-    ),
-  }));
+  const baseline = data ? verifiedReference(data, "Albania", fuelType) : null;
+  const examples = ["Kosovo", "Greece", "Italy", "Montenegro"].map(country => {
+    const reading = data ? verifiedReference(data, country, fuelType) : null;
+    const result = compareCountries(data, country, "Albania", fuelType);
+    const sentence = comparisonSentence(result, country, "Albania", fuelType, lang);
+    const old = lang === "sq" ? "Lexime orientuese të mëparshme." : "Older national reference readings.";
+    const share = reading && baseline && result ? [
+      sentence, `${country}: ${reading.source} ? ${reading.date}`, `Albania: ${baseline.source} ? ${baseline.date}`,
+      result.stale ? old : "", `${publicSite}/compare`,
+    ].filter(Boolean).join("\n") : null;
+    return { country, sentence, share };
+  });
   return (
     <>
       <WatchlistCard
@@ -56,10 +63,11 @@ export default function ComparePage({
           <p className="contentBody">{lang === "sq"
             ? "Krahasimet më poshtë përdorin leximet orientuese të datuara. Ndryshoni karburantin për të parë se si mund të ndryshojë drejtimi i diferencës."
             : "These examples use the dated national reference readings. Switch fuel type to see how the direction of a gap can change."}</p>
-          {examples.map(({ country, sentence }) => (
+          {examples.map(({ country, sentence, share }) => (
             <div key={country}>
               <h3 className="contentHeading">{country} / {lang === "sq" ? "Shqipëri" : "Albania"}</h3>
               <p className="contentBody">{sentence}</p>
+              <SharePriceButton lang={lang} text={share} />
             </div>
           ))}
         </section>

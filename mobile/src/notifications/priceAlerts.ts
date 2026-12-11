@@ -1,3 +1,4 @@
+import { checkStationAlerts, readStationAlerts, stationAlertsEnabled } from "./stationAlerts";
 import { evaluatePriceAlerts, type PriceAlertRule } from "./evaluateAlerts";
 export { evaluatePriceAlerts, type PriceAlertRule } from "./evaluateAlerts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -112,11 +113,13 @@ export async function syncPriceAlertBackgroundTaskAsync(hasRules: boolean) {
     const available = await TaskManager.isAvailableAsync();
     if (!available) return false;
     const registered = await TaskManager.isTaskRegisteredAsync(PRICE_ALERT_TASK);
-    if (hasRules && !registered) {
+    const hasStationRules = stationAlertsEnabled && (await readStationAlerts().catch(() => [])).some(rule => !rule.paused);
+    const shouldRegister = hasRules || hasStationRules;
+    if (shouldRegister && !registered) {
       const status = await BackgroundTask.getStatusAsync();
       if (status !== BackgroundTask.BackgroundTaskStatus.Available) return false;
       await BackgroundTask.registerTaskAsync(PRICE_ALERT_TASK, { minimumInterval: BACKGROUND_INTERVAL_MINUTES });
-    } else if (!hasRules && registered) {
+    } else if (!shouldRegister && registered) {
       await BackgroundTask.unregisterTaskAsync(PRICE_ALERT_TASK);
     }
     return true;
@@ -129,15 +132,22 @@ if (!TaskManager.isTaskDefined(PRICE_ALERT_TASK)) {
   TaskManager.defineTask(PRICE_ALERT_TASK, async () => {
     try {
       const rules = parsePriceAlertRules(await AsyncStorage.getItem(STORAGE_PRICE_ALERTS_KEY));
-      if (!rules.length) return BackgroundTask.BackgroundTaskResult.Success;
-      const response = await fetch(DATA_URL, { cache: "no-store" });
-      if (!response.ok) return BackgroundTask.BackgroundTaskResult.Failed;
-      const data = (await response.json()) as LatestEurope;
-      if (!Array.isArray(data?.countries) || !data.as_of) return BackgroundTask.BackgroundTaskResult.Failed;
       const storedLang = await AsyncStorage.getItem(STORAGE_LANG_KEY);
       const lang: Lang = storedLang === "sq" ? "sq" : "en";
-      await checkPriceAlertsAsync(data, rules, i18n[lang]);
-      return BackgroundTask.BackgroundTaskResult.Success;
+      if (!rules.length) {
+        await checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {});
+        return BackgroundTask.BackgroundTaskResult.Success;
+      }
+      try {
+        const response = await fetch(DATA_URL, { cache: "no-store" });
+        if (!response.ok) return BackgroundTask.BackgroundTaskResult.Failed;
+        const data = (await response.json()) as LatestEurope;
+        if (!Array.isArray(data?.countries) || !data.as_of) return BackgroundTask.BackgroundTaskResult.Failed;
+        await checkPriceAlertsAsync(data, rules, i18n[lang]);
+        return BackgroundTask.BackgroundTaskResult.Success;
+      } finally {
+        await checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {});
+      }
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed;
     }

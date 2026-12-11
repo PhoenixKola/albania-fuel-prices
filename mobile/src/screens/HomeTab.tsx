@@ -1,3 +1,5 @@
+import { useFuelWidget } from "../hooks/useFuelWidget";
+import { verifiedReference, referenceShare } from "../../../shared/priceShare";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -40,7 +42,6 @@ import JourneyCard from "../components/home/livingRoad/JourneyCard";
 import { journeyProgress } from "../utils/roadPath";
 
 import { ADS_ENABLED } from "../constants/ads";
-import { PLAY_STORE_URL } from "../constants/urls";
 import { fuelLabel } from "../utils/fuel";
 import { getFlagForCountry } from "../utils/countryFlag";
 
@@ -54,6 +55,7 @@ export default function HomeTab() {
   const s = useMemo(() => makeHomeStyles(theme), [theme]);
   const p = useMemo(() => homePalette(theme), [theme]);
   const market = useHomeMarket();
+  const widget = useFuelWidget(ctx.data, ctx.lang);
 
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [countryModalOpen, setCountryModalOpen] = useState(false);
@@ -167,17 +169,16 @@ export default function HomeTab() {
   }, [signal.deltaEur, market, t]);
 
   const sharePrice = useCallback(async () => {
-    if (current == null || !ctx.data) return;
-    const message = [
-      "Karburanti Sot",
-      t.shareMessage(fuelName, ctx.country, `${market.fmt(current)}/L`, formatShortDate(ctx.data.as_of, t)),
-      "",
-      PLAY_STORE_URL,
-    ].join("\n");
+    const reading = ctx.data ? verifiedReference(ctx.data, ctx.country, ctx.fuelType) : null;
+    if (!reading) return;
+    const path = ctx.country === "Albania"
+      ? (ctx.lang === "sq" ? "/sq/cmimet-e-karburanteve-ne-shqiperi" : "/fuel-prices/albania")
+      : ctx.country === "Kosovo" ? "/fuel-prices/kosovo" : "/";
+    const message = referenceShare(reading, ctx.country, fuelName, ctx.lang, path);
     try {
       await Share.share({ message });
     } catch {}
-  }, [current, ctx.data, ctx.country, fuelName, market, t]);
+  }, [ctx.data, ctx.country, ctx.fuelType, ctx.lang, fuelName]);
 
   const compareThis = useCallback(() => {
     if (!ctx.compareCountries.includes(ctx.country)) {
@@ -201,8 +202,16 @@ export default function HomeTab() {
       disabled: current == null,
       onPress: () => setAlertOpen(true),
     },
-    { key: "share", icon: "share-outline", label: t.shareAction, a11yLabel: t.shareAction, disabled: current == null, onPress: sharePrice },
+    { key: "share", icon: "share-outline", label: t.shareAction, a11yLabel: t.shareAction, disabled: !ctx.data || !verifiedReference(ctx.data, ctx.country, ctx.fuelType), onPress: sharePrice },
     { key: "compare", icon: "git-compare-outline", label: t.compareAction, a11yLabel: t.compareMarketA11y(ctx.country), onPress: compareThis },
+    ...(widget.available ? [{
+      key: "widget", icon: "apps-outline" as const,
+      label: ctx.lang === "sq" ? "Miniaplikacioni" : "Home widget",
+      a11yLabel: ctx.lang === "sq" ? "Zgjidh tregun dhe karburantin për miniaplikacionin" : "Select this market and fuel for the home widget",
+      onPress: () => { void widget.select(ctx.country, ctx.fuelType).then(saved => {
+        if (saved) ctx.showToast(ctx.lang === "sq" ? "Zgjedhja për miniaplikacionin u ruajt." : "Home widget selection saved.");
+      }); },
+    }] : []),
   ];
 
   const rewardChip = !ADS_ENABLED ? null : ctx.reward.unlocked ? (

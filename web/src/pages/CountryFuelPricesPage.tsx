@@ -1,3 +1,6 @@
+import AndroidDiscovery from "../components/content/AndroidDiscovery";
+import SharePriceButton from "../components/content/SharePriceButton";
+import { verifiedReference, referenceShare } from "../../../shared/priceShare";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import AdsterraBannerAd from "../components/ads/AdsterraBannerAd";
 import RentalReferral from "../components/ads/RentalReferral";
@@ -92,6 +95,7 @@ export default function CountryFuelPricesPage({
   const safe = countryPageContent(editorial, data, lang);
   const row = data?.countries.find((item) => item.country === countryName) ?? null;
   const hasAnyPrice = !!row && FUELS.some((fuel) => typeof eurPrice(row, fuel) === "number");
+  const shareValue = data ? verifiedReference(data, countryName, fuelType) : null;
   const selectedPrice = eurPrice(row, fuelType);
   const markets = rankableMarkets(data, fuelType);
   const average = marketAverage(markets);
@@ -179,6 +183,8 @@ export default function CountryFuelPricesPage({
       {sourceStale ? <p className="editorialStaleNotice" role="status">{lang === "sq" ? `Leximi burimor është i datës ${updated}; kontrollo çmimet në pompë para udhëtimit.` : `The source reading is dated ${updated}; check pump prices before travelling.`}</p> : null}
 
       <EditorialSection id="country-prices" index="01" title={c.currentPrices(editorial.label)} intro={c.currentIntro} tone="accent">
+        <SharePriceButton lang={lang} text={shareValue ? referenceShare(shareValue, countryName, fuelLabel(t, fuelType), lang, `/fuel-prices/${slug}`) : null} />
+        {slug === "albania" && <AndroidDiscovery lang={lang} />}
         {loading ? <p role="status">{c.loading}</p> : null}
         {!loading && !hasAnyPrice ? <EditorialCallout label={copy.unavailable} warning>{c.missing(editorial.label)}</EditorialCallout> : null}
         {!loading && hasAnyPrice ? (

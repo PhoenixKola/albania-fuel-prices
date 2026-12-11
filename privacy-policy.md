@@ -46,6 +46,12 @@ The App fetches fuel price information from publicly available online data sourc
 
 The nearby stations feature uses our stored OpenStreetMap extract for Albania. Searches outside Albania use a public global OpenStreetMap/Overpass service. The Android Albania place picker uses a bundled GeoNames extract and does not contact a live geocoding service.
 
+## Optional station alerts and home-screen widget
+
+Where station-price coverage and alerts are enabled, a station alert saves the public station identifier, exact fuel grade, price threshold and notification history on your device. It checks static price files hosted by Karburanti Sot using tile identifiers derived from the public station location. Alert checks do not request your device location. Notifications are generated on your device. Android can delay background checks.
+
+If you configure the home-screen widget, the app saves your selected market and fuel and the latest verified reference reading on your device. Android's launcher displays that information on your home screen. The widget uses the app's saved reading and does not request location or prices itself. Clear app data or uninstall to remove the saved records.
+
 ## Advertising
 
 The App displays ads and uses third-party advertising SDKs, such as Google Mobile Ads / AdMob.

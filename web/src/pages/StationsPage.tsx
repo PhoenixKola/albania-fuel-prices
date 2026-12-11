@@ -1,3 +1,4 @@
+import AndroidDiscovery from "../components/content/AndroidDiscovery";
 import { Link } from "react-router-dom";
 import type { TDict } from "../locales";
 import NearbyStationsCard from "../components/meta/NearbyStationsCard";
@@ -14,6 +15,7 @@ export default function StationsPage({ t, lang, radiusM, setRadiusM }: Props) {
     <>
       <NearbyStationsCard pilotLang={lang} t={t} radiusM={radiusM} setRadiusM={setRadiusM} />
       <RoadStatusLink lang={lang} />
+      <AndroidDiscovery lang={lang} stations />
       <AdsterraNativeAd location="stations-after-map-tool" />
       <article className="contentPage">
         <section className="contentSection">
