@@ -3,14 +3,14 @@
   "as_of": "2026-12-07",
   "source": "European Commission Weekly Oil Bulletin",
   "source_url": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-  "fetched_at_utc": "2026-12-12T14:23:58.057Z",
+  "fetched_at_utc": "2026-12-12T21:59:18.891Z",
   "unit": "EUR_per_liter",
   "countries": [
     {
       "country": "Albania",
-      "gasoline95_eur": 1.82,
-      "diesel_eur": 2.066,
-      "lpg_eur": 0.726,
+      "gasoline95_eur": 1.819,
+      "diesel_eur": 2.064,
+      "lpg_eur": 0.725,
       "source": "Shqiptarja.com",
       "source_url": "https://shqiptarja.com/lajm/bordi-ul-me-5-leke-naften-do-shitet-185-lekelitri-nuk-ndryshon-benzina-mbetet-163-lekelitri",
       "source_as_of": "2026-12-11"

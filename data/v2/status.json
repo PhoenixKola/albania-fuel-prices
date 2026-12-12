@@ -32,10 +32,10 @@
       "detail": "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible."
     },
     "xk-daily-ceilings": {
-      "status": "ok",
-      "since": "2026-12-11",
+      "status": "quarantined",
+      "since": "2026-12-12",
       "source_date": "2026-12-11",
-      "detail": "Latest ministry announcement reviewed."
+      "detail": "Ministry daily announcements require document review; dated reporting remains separate."
     },
     "eu-weekly": {
       "status": "ok",
