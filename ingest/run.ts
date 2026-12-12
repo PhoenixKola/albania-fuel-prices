@@ -12,6 +12,8 @@ import { healthAlerts, nextStatus, publish, type StreamReport } from "./v2/publi
 import { OFFICIAL_POLICY, validateCeiling, validateRule, type EuWeeklyFile, type MarginRule, type OfficialCeiling, type OfficialFile, type StatusFile } from "./v2/contracts";
 import { MINTI_NEWS, mintiDailyLinks, mintiNoticeImage, validateRegional } from "./v2/regional";
 import { createHash } from "node:crypto";
+import { composeAppFeed, EU_SOURCE, FX_URLS, parseAllPerEur, sameFeed } from "./streams/appFeed";
+import type { RegionalNotice } from "./v2/regional";
 
 export { getLastCountryFromHistory, upsertCountry } from "./streams/legacy";
 export { parseCargopediaEurope, parseKosovoFromFuelo, parseTollsEurope } from "./providers/europeTables";
@@ -131,7 +133,7 @@ export async function main(deps: Deps) {
   if (runs("europe") || runs("kosovo-reference")) {
     const previous = readJson<LatestEurope>("latest.json");
     if (previous && (previous.region !== "Europe" || previous.unit !== "EUR_per_liter" || !validSourceDate(previous.as_of, now))) throw new Error("Stored latest snapshot is invalid; refusing to overwrite it.");
-    if (previous) canonicalEurope(previous.countries);
+    if (previous && previous.source !== EU_SOURCE) canonicalEurope(previous.countries);
     const storedHistory = readJson<unknown>("history.json");
     const history: HistoryEurope = storedHistory ? validateHistory(storedHistory) : { region: "Europe", unit: "EUR_per_liter", series: [] };
 
@@ -145,7 +147,7 @@ export async function main(deps: Deps) {
       const selection = providers.length ? await selectEurope(providers.map((p) => ({ name: p.id, load: async () => ({ source: p.source, url: p.url, ...p.parser(await fetchText(p.url)) }) })), previous, now) : null;
       if (selection) europeStatus = selection.status;
       if (!selection) {
-        reports.push({ id: "europe", status: "disabled", detail: "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin.", sourceDate: previous?.as_of ?? null });
+        reports.push({ id: "europe", status: "disabled", detail: "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json is rebuilt for installed apps from the EU Weekly Oil Bulletin and dated regional notices.", sourceDate: previous?.as_of ?? null });
       } else if (selection.status === "UPDATED") {
         europe = selection.table;
         reports.push({ id: "europe", status: "updated", detail: `${europe.source} ${europe.as_of}${selection.sourceBreak ? ` — provider changed from ${previous?.source}; trends restart from this reading` : ""}`, sourceDate: europe.as_of });
@@ -172,7 +174,7 @@ export async function main(deps: Deps) {
       }
     }
 
-    const legacy = composeLegacy(previous, history, europe, kosovo, now);
+    const legacy = previous?.source === EU_SOURCE && !europe && !kosovo ? null : composeLegacy(previous, history, europe, kosovo, now);
     if (legacy?.changed) {
       files["latest.json"] = json(legacy.latest);
       files["history.json"] = json(legacy.history);
@@ -249,6 +251,22 @@ export async function main(deps: Deps) {
     if (file) files["v2/eu-weekly.json"] = json(file);
     reports.push({ id: "eu-weekly", ...outcome });
   } else if (eu) files["v2/eu-weekly.json"] = json(eu);
+
+  // ---- App feed (data/latest.json + data/trends.json) rebuilt from the licensed streams above.
+  if (runs("eu-weekly")) {
+    const parse = <T>(rel: string) => (files[rel] ? JSON.parse(files[rel]) as T : readJson<T>(rel));
+    let allPerEur: number | null = null;
+    for (const url of FX_URLS) {
+      allPerEur = await fetchText(url).then(parseAllPerEur, () => null);
+      if (allPerEur) break;
+    }
+    const feed = composeAppFeed(parse<EuWeeklyFile>("v2/eu-weekly.json") ?? null, parse<{ notices: RegionalNotice[] }>("v2/regional.json")?.notices ?? [], parse<OfficialFile>("v2/official.json") ?? null, allPerEur, now);
+    if (feed && !sameFeed({ latest: readJson("latest.json"), trends: readJson("trends.json") }, feed)) {
+      files["latest.json"] = json(feed.latest);
+      files["trends.json"] = JSON.stringify(feed.trends);
+    }
+    if (!allPerEur) console.log("App feed: no ALL/EUR rate available; Albania row omitted this run.");
+  }
 
   const previousStatus = readJson<StatusFile>("v2/status.json");
   const status = nextStatus(previousStatus, reports, now);

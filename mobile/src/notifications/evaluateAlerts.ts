@@ -21,7 +21,7 @@ export function evaluatePriceAlerts(data: LatestEurope, rules: PriceAlertRule[],
         (market.country === "Kosovo" && !market.source_as_of)) return rule;
     const readingDate = market.source_as_of ?? data.as_of;
     const publishedAt = new Date(`${readingDate}T00:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(readingDate) || !Number.isFinite(publishedAt.getTime()) || publishedAt.toISOString().slice(0,10) !== readingDate || publishedAt.getTime() > now.getTime() || now.getTime() - publishedAt.getTime() > 3 * 86400000) return rule;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(readingDate) || !Number.isFinite(publishedAt.getTime()) || publishedAt.toISOString().slice(0,10) !== readingDate || publishedAt.getTime() > now.getTime() || now.getTime() - publishedAt.getTime() > 10 * 86400000) return rule;
     const price = getFuelPrice(market, rule.fuelType);
     if (price == null) return rule;
     const hit = rule.direction === "below" ? price <= rule.targetEur : price >= rule.targetEur;

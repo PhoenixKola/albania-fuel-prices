@@ -7,13 +7,18 @@ export function isUnverifiedMarket(row: CountryPrices | null | undefined) {
   return row?.provenance === "historical-fallback" || row?.provenance === "date-unverified";
 }
 
+// Albania/Kosovo rows are dated regional notices (ceilings, station announcements), not national averages.
+function separateReference(row: CountryPrices) {
+  return isUnverifiedMarket(row) || Boolean(row.source && row.source_as_of);
+}
+
 export function rankableEurope(countries: CountryPrices[], fuelType: FuelType) {
   return countries
-    .filter((c) => isEuropeanCountry(c.country) && !isUnverifiedMarket(c))
+    .filter((c) => isEuropeanCountry(c.country) && !separateReference(c))
     .map((c) => ({ country: c.country, eur: getFuelPrice(c, fuelType) }))
     .filter((r): r is { country: string; eur: number } => typeof r.eur === "number" && Number.isFinite(r.eur));
 }
 
 export function excludedFromRanking(countries: CountryPrices[], fuelType: FuelType) {
-  return countries.filter((c) => isEuropeanCountry(c.country) && isUnverifiedMarket(c) && typeof getFuelPrice(c, fuelType) === "number").map((c) => c.country);
+  return countries.filter((c) => isEuropeanCountry(c.country) && separateReference(c) && typeof getFuelPrice(c, fuelType) === "number").map((c) => c.country);
 }

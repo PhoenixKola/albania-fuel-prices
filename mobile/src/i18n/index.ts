@@ -274,6 +274,7 @@ export type TDict = {
   dearestShort: string;
   lastSyncAt: (when: string) => string;
   sourceIs: (source: string) => string;
+  ceilingNote: string;
   unlockExtras: string;
   extrasTitle: string;
   extrasDetail: string;
@@ -688,6 +689,7 @@ export const i18n: Record<Lang, TDict> = {
     dearestShort: "Dearest",
     lastSyncAt: (when: string) => `Last sync ${when}`,
     sourceIs: (source: string) => `Source: ${source}`,
+    ceilingNote: "Albania figures are the announced maximum retail price (ceiling), converted to EUR. Pump prices may be lower.",
     unlockExtras: "Unlock extras",
     extrasTitle: "Extras",
     extrasDetail: "Watch a short ad to unlock bonus features for 30 minutes",
@@ -1095,6 +1097,7 @@ export const i18n: Record<Lang, TDict> = {
     dearestShort: "Më i shtrenjti",
     lastSyncAt: (when: string) => `Sinkronizimi i fundit ${when}`,
     sourceIs: (source: string) => `Burimi: ${source}`,
+    ceilingNote: "Shifrat për Shqipërinë janë çmimi maksimal i shpallur me pakicë (tavan), i konvertuar në EUR. Çmimet në pompë mund të jenë më të ulëta.",
     unlockExtras: "Zhblloko shtesat",
     extrasTitle: "Shtesat",
     extrasDetail: "Shiko një reklamë të shkurtër për të zhbllokuar veçori shtesë për 30 minuta",

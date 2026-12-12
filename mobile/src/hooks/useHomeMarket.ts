@@ -12,7 +12,8 @@ import { getTrendSeries, getWeeklyDeltaEur } from "./useTrends";
 export const FUEL_ORDER: FuelType[] = ["diesel", "gasoline95", "lpg"];
 
 /** Dataset older than this (days) is labelled as "no newer publication". */
-const STALE_AFTER_DAYS = 2;
+// The EU bulletin is weekly and published a few days after its Monday price date.
+const STALE_AFTER_DAYS = 10;
 const FLAT_EPSILON = 0.0005;
 
 export type Freshness =
@@ -148,7 +149,8 @@ export function useHomeMarket() {
       return { kind: "unverified", savedAt: selected.source_as_of ? formatShortDate(selected.source_as_of, t) : null };
     }
     if (selected?.source_as_of && selected.source_as_of !== data.as_of) {
-      return { kind: "fresh", asOf: formatShortDate(selected.source_as_of, t), stale: true };
+      const ownMs = new Date(`${selected.source_as_of}T12:00:00`).getTime();
+      return { kind: "fresh", asOf: formatShortDate(selected.source_as_of, t), stale: !Number.isFinite(ownMs) || (Date.now() - ownMs) / 86400000 > STALE_AFTER_DAYS };
     }
     if (ctx.isFromCache) {
       return {

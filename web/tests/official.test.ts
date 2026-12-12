@@ -71,7 +71,8 @@ test("the Kosovo margin rule is explanatory text, never a price figure", () => {
 });
 
 test("carried-forward markets stay out of rankings, averages and cheapest", () => {
-  const data = latest as LatestEurope;
+  const live = latest as LatestEurope;
+  const data: LatestEurope = { ...live, countries: live.countries.map((r) => r.country === "Kosovo" ? { ...r, provenance: "historical-fallback" as const } : r.country === "Albania" ? { country: "Albania", gasoline95_eur: 1.8, diesel_eur: 2, lpg_eur: 0.7 } : r) };
   const kosovo = data.countries.find((r) => r.country === "Kosovo")!;
   assert.equal(kosovo.provenance, "historical-fallback");
   const markets = rankableMarkets(data, "diesel");

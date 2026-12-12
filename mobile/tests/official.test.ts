@@ -59,16 +59,18 @@ test("legacy reader still accepts the published latest.json; stale Kosovo is nev
   const ranked = rankableEurope(data.countries, "diesel");
   assert.ok(ranked.length >= 25);
   assert.ok(!ranked.some((r) => r.country === "Kosovo"));
-  assert.deepEqual(excludedFromRanking(data.countries, "diesel"), ["Kosovo"]);
+  assert.ok(!ranked.some((r) => r.country === "Albania"));
+  assert.deepEqual(excludedFromRanking(data.countries, "diesel"), ["Albania", "Kosovo"]);
 });
 
 test("no price alert fires from a stale reference, and official files are not alert input", () => {
   const data = latest as LatestEurope;
   const rule = (country: string, direction: "below" | "above", targetEur: number): PriceAlertRule => ({ id: country, country, fuelType: "diesel", direction, targetEur, createdAtUtc: "2026-12-01T00:00:00Z" });
   const now = new Date(`${data.as_of}T12:00:00Z`);
-  const kosovo = evaluatePriceAlerts(data, [rule("Kosovo", "above", 0.01), rule("Kosovo", "below", 99)], now);
+  const stale = { ...data, countries: data.countries.map((row) => row.country === "Kosovo" ? { ...row, source_as_of: "2026-11-01" } : row) };
+  const kosovo = evaluatePriceAlerts(stale, [rule("Kosovo", "above", 0.01), rule("Kosovo", "below", 99)], now);
   assert.equal(kosovo.triggered.length, 0);
-  const albania = evaluatePriceAlerts(data, [rule("Albania", "above", 0.01)], now);
+  const albania = evaluatePriceAlerts(data, [rule("Greece", "above", 0.01)], now);
   assert.equal(albania.triggered.length, 1, "a current reference still alerts");
   assert.equal(evaluatePriceAlerts(official as unknown as LatestEurope, [rule("Albania", "above", 0.01)], now).triggered.length, 0);
 });

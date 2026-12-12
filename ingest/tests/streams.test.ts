@@ -243,7 +243,10 @@ test("end to end: Europe providers all fail, official and EU streams still publi
   assert.ok(!requested.some(url => /cargopedia|tolls\.eu|fuelo/.test(url)), "providers without redistribution permission are not fetched");
   assert.equal(result.reports.find((r) => r.id === "europe")?.status, "disabled");
   assert.ok(!result.alerts.some((a) => a.includes("**europe**")), "a retired legacy stream is not an actionable alert");
-  assert.ok(!result.written.includes("latest.json"), "legacy feed untouched when nothing new was accepted");
+  const appFeed = JSON.parse(fs.readFileSync(path.join(dataDir, "latest.json"), "utf8"));
+  assert.equal(appFeed.source, "European Commission Weekly Oil Bulletin", "the app feed is rebuilt from the licensed EU stream");
+  assert.equal(appFeed.as_of, "2026-12-07");
+  assert.ok(!appFeed.countries.some((row: { country: string }) => row.country === "Albania"), "no Albania row without an ALL/EUR rate");
   const official = JSON.parse(fs.readFileSync(path.join(dataDir, "v2", "official.json"), "utf8"));
   assert.equal(official.markets.AL.ceilings[0].id, "AL-BT-2026-10-10-006");
   assert.equal(official.markets.XK.rules[0].verification.reviewer, "Karburanti Sot team");
@@ -251,7 +254,7 @@ test("end to end: Europe providers all fail, official and EU streams still publi
   const manifest = JSON.parse(fs.readFileSync(path.join(dataDir, "v2", "manifest.json"), "utf8"));
   assert.deepEqual(Object.keys(manifest.files).sort(), ["eu-weekly", "official", "sources", "status"]);
   for (const entry of Object.values(manifest.files) as Array<{ path: string; bytes: number }>) assert.equal(fs.statSync(path.join(root, entry.path)).size, entry.bytes);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, "latest.json"), "utf8")).source, "cargopedia.net");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, "latest.json"), "utf8")).source, "European Commission Weekly Oil Bulletin");
   assert.equal(fs.readdirSync(path.join(dataDir, "v2")).some((n) => n.includes(".tmp")), false);
 
   const rerun = await main({ now, dataDir, reviewedDir, fetchText, fetchBuffer: async () => xlsx });

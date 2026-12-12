@@ -151,6 +151,7 @@ export default function HomeTab() {
   const alertRule = ctx.priceAlerts.getRule(ctx.country, ctx.fuelType) ?? null;
   const { signal, current } = market;
   const officialMarket = OFFICIAL_MARKETS[ctx.country] ?? null;
+  const ownSource = ctx.data?.countries.find((row) => row.country === ctx.country)?.source ?? null;
   const officialFile = useOfficial(officialMarket != null);
   const officialView = useMemo(() => (officialMarket ? marketOfficial(officialMarket, new Date(), officialFile) : null), [officialMarket, officialFile]);
 
@@ -359,7 +360,8 @@ export default function HomeTab() {
       <Animated.View style={[s.sourceNote, {
         opacity: opening.interpolate({ inputRange: [0, 0.91, 1], outputRange: [0, 0, 1], extrapolate: "clamp" }),
       }]}>
-        <Text style={s.sourceText}>{t.sourceIs(ctx.data.source)}</Text>
+        <Text style={s.sourceText}>{t.sourceIs(ownSource ?? ctx.data.source)}</Text>
+        {ctx.country === "Albania" && ownSource ? <Text style={s.sourceText}>{t.ceilingNote}</Text> : null}
         {ctx.cacheSavedAtUtc ? (
           <Text style={s.sourceText}>{t.lastSyncAt(formatShortDate(ctx.cacheSavedAtUtc, t, true))}</Text>
         ) : null}
