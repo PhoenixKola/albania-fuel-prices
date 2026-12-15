@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { regionalAmount, regionalFuelForSlot, regionalHistory, regionalLabel, regionalNotices, regionalScope } from "../src/config/regionalNotices";
+import { regionalAmount, regionalDateRange, regionalFuelForSlot, regionalHistory, regionalLabel, regionalNoticeExpired, regionalNotices, regionalScope } from "../src/config/regionalNotices";
 import { franceSnapshotAgeOk } from "../src/services/franceStationQuery";
 import { WEB_REFERENCE } from "../src/config/webReference";
 
 test("native reported ceilings stay separate from EU references and generate exact 50 L budgets", () => {
-  const [al] = regionalNotices("AL");
-  const [xk, previous] = regionalNotices("XK");
+  const asOf = Date.parse("2026-12-11T19:00:00Z");
+  const [al] = regionalNotices("AL", asOf);
+  const [xk, previous] = regionalNotices("XK", asOf);
   assert.equal(regionalAmount(al.prices.diesel!, "ALL", "en", 50), "9,250 ALL");
   assert.equal(regionalAmount(xk.prices.diesel!, "EUR", "en", 50), "79.00 EUR");
   assert.equal(regionalLabel(xk, "en"), "Dated official announcement");
@@ -14,6 +15,13 @@ test("native reported ceilings stay separate from EU references and generate exa
   for (const market of WEB_REFERENCE.countries.filter(row => ["Albania", "Kosovo"].includes(row.country))) {
     assert.equal(market.diesel_eur, null);
   }
+});
+
+test("Kosovo range remains dated and expires at the end of its last local day", () => {
+  const [notice] = regionalNotices("XK", Date.parse("2026-12-14T20:00:00Z"));
+  assert.equal(regionalDateRange(notice, "en"), "13 Dec 2026 – 14 Dec 2026");
+  assert.equal(regionalNoticeExpired(notice, Date.parse("2026-12-14T22:59:59Z")), false);
+  assert.equal(regionalNoticeExpired(notice, Date.parse("2026-12-14T23:00:00Z")), true);
 });
 
 test("France checks reject future or over-age snapshots without updating observation dates", () => {

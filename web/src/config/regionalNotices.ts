@@ -1,13 +1,15 @@
 import file from "../../../data/v2/regional.json";
-import type { RegionalNotice, RegionalMarket, RegionalFuel } from "../../../ingest/v2/regional";
+import type { RegionalNotice, RegionalMarket, RegionalFuel, RegionalLead } from "../../../ingest/v2/regional";
 import type { FuelType } from "../models/fuel";
 import type { Lang } from "../models/i18n";
 import { OFFICIAL, statedLocalTime } from "../models/official";
 
 const notices = file.notices as RegionalNotice[];
+const leads = file as { alLead?: RegionalLead | null; xkLead: RegionalLead | null };
+const localDay = (now: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
 export const regionalMarket = (country: string): RegionalMarket | null => country === "Albania" ? "AL" : country === "Kosovo" ? "XK" : null;
 export function regionalNotices(market: RegionalMarket, now = Date.now()) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
+  const today = localDay(now);
   const history = notices.filter(row => row.market === market && row.date <= today);
   for (const decision of OFFICIAL?.markets[market]?.ceilings ?? []) {
     if (Date.parse(decision.effective_from) > now) continue;
@@ -72,6 +74,12 @@ export function regionalDate(date: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z"));
 }
 
+export function regionalDateRange(row: Pick<RegionalNotice, "date" | "through">, lang: Lang) {
+  return row.through ? `${regionalDate(row.date, lang)} – ${regionalDate(row.through, lang)}` : regionalDate(row.date, lang);
+}
+
+export const regionalNoticeExpired = (row: RegionalNotice, now = Date.now()) => row.daily && (row.through ?? row.date) < localDay(now);
+
 export function regionalAmount(amount: string, currency: RegionalNotice["currency"], lang: Lang, volume = 1) {
   const [integer, fraction = ""] = amount.split(".");
   const mills = Number(integer) * 1000 + Number(fraction.padEnd(3, "0"));
@@ -85,9 +93,9 @@ export function regionalLabel(row: RegionalNotice, lang: Lang) {
     : (lang === "sq" ? "Çmim tavan i raportuar" : "Reported retail ceiling");
 }
 
-export function regionalDiscoveryLead(market: RegionalMarket, date: string) {
-  const lead = file.xkLead as ({ date: string; url: string; revision?: boolean } | null);
-  return market === "XK" && lead && (lead.date > date || (lead.date === date && lead.revision)) ? lead : null;
+export function regionalDiscoveryLead(market: RegionalMarket, row?: RegionalNotice) {
+  const lead = market === "AL" ? leads.alLead : leads.xkLead;
+  return lead && (!row || lead.date > row.date || (lead.date === row.date && (lead.revision || (lead.through ?? lead.date) > (row.through ?? row.date)))) ? lead : null;
 }
 
 /** A UI slot is not a claim about the grade or type of the published fuel. */
@@ -115,6 +123,7 @@ export function regionalHistory(rows: RegionalNotice[], fuel: FuelType) {
 }
 
 export function regionalScope(row: RegionalNotice, lang: Lang) {
+  if (row.through) return lang === "sq" ? "Vetëm për periudhën e shënuar. Çmimet në pompë mund të ndryshojnë." : "For the stated date range only. Pump prices may differ.";
   if (lang === "sq") return `${row.daily ? "Vetëm për datën e shënuar." : "Vlefshmëria aktuale nuk është konfirmuar."} ${row.tier === "reported-ceiling" ? "Teksti zyrtar nuk është verifikuar. " : ""}Çmimet në pompë mund të ndryshojnë.`;
   return `${row.daily ? "For the stated date only." : "Current validity unconfirmed."} ${row.tier === "reported-ceiling" ? "Official text not independently verified. " : ""}Pump prices may differ.`;
 }

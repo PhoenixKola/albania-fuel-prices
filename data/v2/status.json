@@ -1,6 +1,18 @@
 {
   "schema": "karburanti.status.v1",
   "streams": {
+    "xk-daily-ceilings": {
+      "status": "ok",
+      "since": "2026-12-15",
+      "source_date": "2026-12-15",
+      "detail": "Latest ministry announcement reviewed."
+    },
+    "al-notices": {
+      "status": "quarantined",
+      "since": "2026-12-11",
+      "source_date": "2026-12-15",
+      "detail": "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible."
+    },
     "europe": {
       "status": "disabled",
       "since": "2026-12-11",
@@ -24,18 +36,6 @@
       "since": "2026-12-11",
       "source_date": "2026-12-07",
       "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
-    },
-    "al-notices": {
-      "status": "quarantined",
-      "since": "2026-12-11",
-      "source_date": "2026-12-11",
-      "detail": "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible."
-    },
-    "xk-daily-ceilings": {
-      "status": "quarantined",
-      "since": "2026-12-12",
-      "source_date": "2026-12-11",
-      "detail": "Ministry daily announcements require document review; dated reporting remains separate."
     },
     "eu-weekly": {
       "status": "ok",

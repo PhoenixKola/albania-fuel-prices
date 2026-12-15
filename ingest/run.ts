@@ -10,7 +10,7 @@ import { alNoticeHealth } from "./streams/regionalHealth";
 import { runEuWeekly } from "./streams/euWeekly";
 import { healthAlerts, nextStatus, publish, type StreamReport } from "./v2/publish";
 import { OFFICIAL_POLICY, validateCeiling, validateRule, type EuWeeklyFile, type MarginRule, type OfficialCeiling, type OfficialFile, type StatusFile } from "./v2/contracts";
-import { MINTI_NEWS, mintiDailyLinks, mintiNoticeImage, validateRegional } from "./v2/regional";
+import { ALBANIA_NOTICE_FEED, MINTI_HOME, MINTI_NEWS, albaniaNoticeLinks, mintiDailyLinks, mintiNoticeImage, validateRegional, type RegionalLead } from "./v2/regional";
 import { createHash } from "node:crypto";
 import { composeAppFeed, EU_SOURCE, FX_URLS, parseAllPerEur, sameFeed } from "./streams/appFeed";
 import type { RegionalNotice } from "./v2/regional";
@@ -200,18 +200,20 @@ export async function main(deps: Deps) {
   for (const market of Object.values(nextOfficial.markets)) { market.ceilings.forEach(validateCeiling); market.rules.forEach(validateRule); }
   files["v2/official.json"] = json(nextOfficial);
 
-  const storedRegional = readJson<{ schema: string; notices: unknown; xkLead: { date: string; url: string; revision?: boolean } | null }>("v2/regional.json");
+  const storedRegional = readJson<{ schema: string; notices: unknown; alLead?: RegionalLead | null; xkLead: RegionalLead | null }>("v2/regional.json");
   const reviewedRegional = readJsonIn<unknown>(path.dirname(deps.reviewedDir), "regional.json") ?? storedRegional?.notices;
   if (reviewedRegional !== undefined) {
-    const today = now.toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     const notices = validateRegional(reviewedRegional, today);
+    let alLead = storedRegional?.alLead ?? null;
     let xkLead = storedRegional?.xkLead ?? null;
     if (runs("regional-notices")) {
       const al = notices.find(notice => notice.market === "AL");
-      reports.push(alNoticeHealth(al, nextOfficial.markets.AL?.ceilings ?? [], reports.find(report => report.id === "al-decisions"), now));
+      const alDiscovery = fetchText(ALBANIA_NOTICE_FEED).then(albaniaNoticeLinks).then(entries => entries.find(entry => entry.date <= today) ?? null).catch(() => null);
       const xk = notices.find(notice => notice.market === "XK");
       try {
         const results = await Promise.allSettled([
+          fetchText(MINTI_HOME),
           fetchText(MINTI_NEWS),
           (async () => {
             const index = await fetchText("https://minti.rks-gov.net/sitemap_index.xml");
@@ -222,26 +224,30 @@ export async function main(deps: Deps) {
           })(),
         ]);
         const lead = results.flatMap(result => result.status === "fulfilled" ? mintiDailyLinks(result.value) : [])
-          .filter(entry => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
+          .filter(entry => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || (b.through ?? b.date).localeCompare(a.through ?? a.date))[0];
         if (!lead) throw new Error("No dated daily notices found on the ministry news index.");
         let revision = false;
         if (xk?.document && xk.date === lead.date) {
           const source = xk.sources[0].url;
           if (!mintiDailyLinks(`<loc>${source}</loc>`).length) throw new Error("Reviewed MINTI notice URL is not a dated announcement.");
-          const document = mintiNoticeImage(await fetchText(source), xk.date);
+          const document = mintiNoticeImage(await fetchText(source), xk.date, xk.through);
           revision = document !== xk.document.url || createHash("sha256").update(await deps.fetchBuffer(xk.document.url)).digest("hex") !== xk.document.sha256.toLowerCase();
         }
         if (!xkLead || lead.date >= xkLead.date) xkLead = revision ? { ...lead, revision } : lead;
-        const pending = !xk || lead.date > xk.date || xk.tier === "reported-ceiling" || revision;
-        reports.push({ id: "xk-daily-ceilings", status: pending ? "quarantined" : xk.date < today ? "unavailable" : "unchanged", sourceDate: xk?.date ?? null,
-          detail: pending ? "Ministry daily announcements require document review; dated reporting remains separate." : "Latest ministry announcement reviewed.",
-          ...(pending ? { alert: `Kosovo: verify the ministry's station-price announcement for ${xk && xk.date > lead.date ? xk.date : lead.date}. Latest direct indexed notice: ${lead.url}` } : {}) });
+        const pending = !xk || xkLead.date > xk.date || (xkLead.date === xk.date && ((xkLead.through ?? xkLead.date) > (xk.through ?? xk.date) || xkLead.revision)) || xk.tier === "reported-ceiling";
+        const expired = !!xk && (xk.through ?? xk.date) < today;
+        reports.push({ id: "xk-daily-ceilings", status: pending ? "quarantined" : expired ? "unavailable" : "unchanged", sourceDate: xk?.date ?? null,
+          detail: pending ? "Ministry announcement awaiting document review." : expired ? "Reviewed Kosovo notice has expired; no newer reviewed prices available." : "Latest ministry announcement reviewed.",
+          ...(pending ? { alert: `Kosovo: review the ministry's announcement for ${xkLead.date}${xkLead.through ? ` through ${xkLead.through}` : ""}: ${xkLead.url}` } : {}) });
       } catch (error) {
         reports.push({ id: "xk-daily-ceilings", status: "unavailable", sourceDate: xk?.date ?? null,
           detail: error instanceof Error ? error.message : "MINTI daily index unavailable." });
       }
+      const alCandidate = await alDiscovery;
+      if (alCandidate && (!alLead || alCandidate.date >= alLead.date)) alLead = alCandidate;
+      reports.push(alNoticeHealth(al, nextOfficial.markets.AL?.ceilings ?? [], reports.find(report => report.id === "al-decisions"), now, alLead));
     }
-    files["v2/regional.json"] = json({ schema: "karburanti.regional-notices.v1", notices, xkLead });
+    files["v2/regional.json"] = json({ schema: "karburanti.regional-notices.v1", notices, alLead, xkLead });
   }
 
   // ---- EU Weekly Oil Bulletin (data/v2/eu-weekly.json), a separate series.

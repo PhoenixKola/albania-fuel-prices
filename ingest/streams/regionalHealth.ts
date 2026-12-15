@@ -1,13 +1,18 @@
 import type { OfficialCeiling } from "../v2/contracts";
-import type { RegionalNotice } from "../v2/regional";
+import type { RegionalLead, RegionalNotice } from "../v2/regional";
 import type { StreamReport } from "../v2/publish";
 
 /** Review status follows accepted evidence, not a hard-coded date or a presumed successful fetch. */
-export function alNoticeHealth(notice: RegionalNotice | undefined, ceilings: OfficialCeiling[], check: StreamReport | undefined, now: Date): StreamReport {
+export function alNoticeHealth(notice: RegionalNotice | undefined, ceilings: OfficialCeiling[], check: StreamReport | undefined, now: Date, lead?: RegionalLead | null): StreamReport {
   const decision = ceilings.filter(row => Date.parse(row.effective_from) <= now.getTime())
     .sort((a, b) => Date.parse(b.effective_from) - Date.parse(a.effective_from))[0];
   const primaryCurrent = decision && (!notice || decision.decision_date >= notice.date);
   const sourceDate = primaryCurrent ? decision.decision_date : notice?.date ?? null;
+  if (lead && (!sourceDate || lead.date > sourceDate)) {
+    return { id: "al-notices", status: "quarantined", sourceDate,
+      detail: "New Albania fuel notice awaiting corroboration.",
+      alert: `Albania: corroborate the newer report dated ${lead.date}: ${lead.url}` };
+  }
   if (notice?.tier === "reported-ceiling" && !primaryCurrent) {
     return { id: "al-notices", status: "quarantined", sourceDate,
       detail: "Latest reviewed media report is newer than the accepted primary decision; displayed as a dated report only.",

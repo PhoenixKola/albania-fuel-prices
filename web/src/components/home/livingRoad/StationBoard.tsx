@@ -9,7 +9,7 @@ import { getFlagImgUrl, getIso2ForCountry } from "../../../utils/countryFlag";
 import { boardDating, signed } from "./boardModel";
 import TripSelect from "../../content/TripSelect";
 import type { HomeFreshness, HomeHeroModel } from "../../content/HeroIntro";
-import { regionalAmount, regionalAuthority, regionalDate, regionalFuelForSlot, regionalLabel, regionalMarket, regionalNames, regionalNotices } from "../../../config/regionalNotices";
+import { regionalAmount, regionalAuthority, regionalDateRange, regionalDiscoveryLead, regionalFuelForSlot, regionalLabel, regionalMarket, regionalNames, regionalNoticeExpired, regionalNotices } from "../../../config/regionalNotices";
 
 export type StationBoardProps = {
   t: TDict;
@@ -67,6 +67,8 @@ export function StationBoard(props: StationBoardProps) {
   const { dated, source, shown } = boardDating(props);
   const market = regionalMarket(model.country);
   const notice = market ? regionalNotices(market)[0] : undefined;
+  const awaiting = market && regionalDiscoveryLead(market, notice);
+  const historical = notice && regionalNoticeExpired(notice);
   const boardLabel = notice ? regionalLabel(notice, lang) : market ? c.unavailable : c.board;
   const busy = !market && loading && !data;
 
@@ -80,7 +82,7 @@ export function StationBoard(props: StationBoardProps) {
             <TripSelect label={c.market} value={model.country} options={countries.map((country) => ({ value: country, label: country }))} onChange={onSelectCountry} />
           </div>
         </div>
-        <span className={`lrBoardBadge lrBoardBadge-${busy || market ? "unknown" : shown.state}`}>{notice ? regionalDate(notice.date, lang) : market ? "—" : busy ? "…" : shown.shortLabel}</span>
+        <span className={`lrBoardBadge lrBoardBadge-${busy || market ? "unknown" : shown.state}`}>{notice ? regionalDateRange(notice, lang) : market ? "—" : busy ? "…" : shown.shortLabel}</span>
       </div>
 
       <div className="lrBoardRows">
@@ -105,7 +107,7 @@ export function StationBoard(props: StationBoardProps) {
       </div>
 
       {market ? <p className="lrBoardFoot">
-        <span>{notice?.daily ? (lang === "sq" ? "Vetëm për datën e shënuar." : "For the stated date only.") : lang === "sq" ? "Vlefshmëria nuk është konfirmuar." : "Current validity unconfirmed."}</span>
+        <span>{awaiting ? (lang === "sq" ? "Njoftim i ri në verifikim." : "New notice awaiting review.") : historical ? (lang === "sq" ? "Njoftimi ka skaduar." : "Notice expired.") : notice?.daily ? (lang === "sq" ? "Vetëm për periudhën e shënuar." : "For the stated dates only.") : lang === "sq" ? "Vlefshmëria nuk është konfirmuar." : "Current validity unconfirmed."}</span>
         <a href={`/fuel-prices/${market === "AL" ? "albania" : "kosovo"}`}>{lang === "sq" ? "Burimet dhe hollësitë" : "Sources and details"}</a>
         {!notice && <a href={regionalAuthority[market].url}>{regionalAuthority[market].name}</a>}
       </p> : <p className="lrBoardFoot">

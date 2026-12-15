@@ -3,6 +3,7 @@ export type RegionalFuel = "diesel" | "gasoline" | "gasoline95" | "lpg" | "gas";
 export type RegionalNotice = {
   market: RegionalMarket;
   date: string;
+  through?: string;
   tier: "authority-announcement" | "reported-ceiling";
   time?: string;
   daily: boolean;
@@ -22,12 +23,15 @@ const publishers = {
   "minti.rks-gov.net": "MINTI",
   "shqiptarja.com": "Shqiptarja.com",
   "kohajone.com": "Koha Jonë",
+  "rtsh.al": "RTSH",
   "www.dukagjini.com": "Dukagjini",
   "zeri.info": "Zëri",
 } as const;
 const authorityHosts = { AL: ["www.dogana.gov.al", "financa.gov.al", "qbz.gov.al"], XK: ["minti.rks-gov.net"] };
-const reportHosts = { AL: ["shqiptarja.com", "kohajone.com"], XK: ["www.dukagjini.com", "zeri.info"] };
+const reportHosts = { AL: ["shqiptarja.com", "kohajone.com", "rtsh.al"], XK: ["www.dukagjini.com", "zeri.info"] };
 const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+const validRange = (date: string, through: string) => validDate(through) && through > date && Date.parse(through) - Date.parse(date) <= 7 * 86_400_000;
+export type RegionalLead = { url: string; date: string; through?: string; revision?: boolean };
 
 export function validateRegional(input: unknown, today: string) {
   if (!Array.isArray(input) || input.length > 60) throw new Error("Invalid regional records");
@@ -37,7 +41,7 @@ export function validateRegional(input: unknown, today: string) {
     if (!row || (row.market !== "AL" && row.market !== "XK") || !validDate(row.date) ||
       !validDate(row.reviewedOn) || row.reviewedOn < row.date || row.reviewedOn > today ||
       !["authority-announcement", "reported-ceiling"].includes(row.tier) ||
-      row.daily !== (row.market === "XK") ||
+      row.daily !== (row.market === "XK") || (row.through !== undefined && (!row.daily || !validRange(row.date, row.through))) ||
       row.currency !== (row.market === "AL" ? "ALL" : "EUR") ||
       row.unit !== "L" || (row.time !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(row.time)) ||
       (row.scope !== "retail" && !(row.scope === "station-announcement" && row.tier === "authority-announcement" && row.market === "XK"))) throw new Error("Invalid regional notice");
@@ -66,21 +70,38 @@ export function validateRegional(input: unknown, today: string) {
 }
 
 export function mintiDailyLinks(html: string) {
-  const links = new Map<string, { url: string; date: string }>();
+  const links = new Map<string, RegionalLead>();
   for (const [, href] of html.matchAll(/(?:href=["']|<loc>)(https:\/\/minti\.rks-gov\.net\/(?:sr\/|en\/)?news\/[^"'<>\s]+?)(?=["'<])/gi)) {
-    const m = href.match(/\/(?:cmimet-e-derivateve-te-naftes|cene-naftnih-derivata|prices-of-petroleum-products)[a-z-]*-(\d\d)-(\d\d)-(\d{4})\/?$/i);
+    const m = href.match(/\/(?:cmimet-e-derivateve-te-naftes|cene-naftnih-derivata|prices-of-petroleum-products)[a-z-]*-(\d{1,2})(?:-(\d{1,2}))?-(\d\d)-(\d{4})\/?$/i);
     if (m) {
-      const date = `${m[3]}-${m[2]}-${m[1]}`;
-      if (validDate(date)) links.set(href, { url: href, date });
+      const date = `${m[4]}-${m[3]}-${m[1].padStart(2, "0")}`;
+      const through = m[2] ? `${m[4]}-${m[3]}-${m[2].padStart(2, "0")}` : undefined;
+      if (validDate(date) && (!through || validRange(date, through))) links.set(href, through ? { url: href, date, through } : { url: href, date });
     }
   }
   return [...links.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export const MINTI_NEWS = "https://minti.rks-gov.net/lajme/";
+export const MINTI_HOME = "https://minti.rks-gov.net/";
+export const ALBANIA_NOTICE_FEED = "https://ata.gov.al/?s=bordi+transparences&feed=rss2";
 
-export function mintiNoticeImage(html: string, date: string) {
+/** The agency's RSS search is a discovery index. Its articles do not enter the price feed automatically. */
+export function albaniaNoticeLinks(rss: string): RegionalLead[] {
+  if (!/<rss\b/i.test(rss) || !/<channel\b/i.test(rss)) throw new Error("Albanian Telegraphic Agency search feed is unavailable.");
+  return [...rss.matchAll(/<item\b[^>]*>[\s\S]*?<\/item>/gi)].flatMap(([item]) => {
+    const title = item.match(/<title>([^<]+)<\/title>/i)?.[1] ?? "";
+    const url = item.match(/<link>(https:\/\/(?:www\.)?ata\.gov\.al\/\d{4}\/\d{2}\/\d{2}\/[a-z\d-]+\/)\s*<\/link>/i)?.[1];
+    if (!url || !/bordi\s+i\s+transparenc/i.test(title) || !/karburant|naft|benzin/i.test(title)) return [];
+    const date = new URL(url).pathname.slice(1, 11).replaceAll("/", "-");
+    return validDate(date) ? [{ url, date }] : [];
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function mintiNoticeImage(html: string, date: string, through?: string) {
   const heading = html.match(/<h1\b[^>]*>([^<]*)<\/h1>/i)?.[1];
-  if (!heading || !heading.includes(date.split("-").reverse().join("."))) return null;
+  const [year, month, day] = date.split("-");
+  const start = through ? `${day}-${through.slice(-2)}` : day;
+  if (!heading || !heading.replace(/[–—]/g, "-").replace(/\s*-\s*/g, "-").includes(`${start}.${month}.${year}`)) return null;
   return html.match(/<meta property="og:image" content="(https:\/\/minti\.rks-gov\.net\/wp-content\/uploads\/\d{4}\/\d{2}\/[a-z0-9_.-]+\.(?:jpg|png))"\s*\/?>/i)?.[1] ?? null;
 }

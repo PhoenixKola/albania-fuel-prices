@@ -60,4 +60,8 @@ test("regional deployment must publish both accepted dated notices", () => {
   assert.throws(() => assessRegional(al, regional, official, at), /Missing regional availability marker for XK/);
   assert.throws(() => assessRegional(al + xk.replace('prices="1"', 'prices="0"'), regional, official, at), /Regional deployment mismatch for XK/);
   assert.throws(() => assessRegional(al.replace('2026-12-11', '2026-12-09') + xk, regional, official, at), /Regional deployment mismatch for AL/);
+  const newer = { ...regional, alLead: { date: "2026-12-15", url: "https://ata.gov.al/notice" } };
+  const after = new Date("2026-12-15T19:00:00Z");
+  assert.throws(() => assessRegional(al + xk, newer, official, after), /Missing published review status for AL/);
+  assert.match(assessRegional(al.replace(">", ' data-regional-pending="2026-12-15">') + xk, newer, official, after)[0], /^::error::AL: notice 2026-12-15 is awaiting review/);
 });

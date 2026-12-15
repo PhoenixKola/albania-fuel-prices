@@ -90,6 +90,16 @@ export function assessRegional(html, regional, official, now = new Date()) {
     const liveDate = tag?.match(/data-regional-date="([^"]*)"/)?.[1];
     const count = Number(tag?.match(/data-regional-prices="(\d+)"/)?.[1]);
     if (!tag || !Number.isInteger(count)) throw new Error(`Missing regional availability marker for ${market}`);
+    const lead = market === "AL" ? regional.alLead : regional.xkLead;
+    const accepted = regional.notices?.find(row => row.market === market && row.date === expected);
+    const pending = lead && (!expected || lead.date > expected || (lead.date === expected && (lead.revision || (lead.through ?? lead.date) > (accepted?.through ?? expected))));
+    if (pending) {
+      const visible = tag.match(/data-regional-pending="([^"]*)"/)?.[1];
+      if (visible !== lead.date) throw new Error(`Missing published review status for ${market} notice ${lead.date}`);
+      lines.push(`::error::${market}: notice ${lead.date} is awaiting review. ${lead.url}`);
+    } else if (accepted?.daily && (accepted.through ?? accepted.date) < today) {
+      lines.push(`::warning::${market}: last reviewed notice expired ${accepted.through ?? accepted.date}.`);
+    }
     if (!expected) {
       if (count !== 0 || liveDate) throw new Error(`Unexpected regional prices for ${market}`);
       lines.push(`::warning::${market}: no accepted dated regional prices in repository.`);
@@ -172,6 +182,7 @@ export async function main() {
       }
       console.log(lines.join("\n"));
       if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Live site verification\n${lines.map((line) => `- ${line}`).join("\n")}\n`);
+      if (lines.some(line => line.startsWith("::error::"))) process.exitCode = 1;
       return;
     } catch (error) {
       lastError = error;

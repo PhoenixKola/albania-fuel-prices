@@ -88,7 +88,7 @@ export default function FuelPulse({
   const market = regionalMarket(country);
   const regionalRows = useMemo(() => market ? regionalNotices(market) : [], [market]);
   const notice = regionalRows[0];
-  const newer = market && notice ? regionalDiscoveryLead(market, notice.date) : null;
+  const newer = market ? regionalDiscoveryLead(market, notice) : null;
   const regionLabel = notice ? regionalLabel(notice, lang) : lang === "sq" ? "Njoftime të datuara" : "Dated announcements";
   const label = (fuel: FuelType) => {
     const key = regionalFuelForSlot(notice, fuel);

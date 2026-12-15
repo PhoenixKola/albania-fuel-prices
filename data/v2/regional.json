@@ -3,6 +3,85 @@
   "notices": [
     {
       "market": "AL",
+      "date": "2026-12-15",
+      "tier": "reported-ceiling",
+      "daily": false,
+      "scope": "retail",
+      "currency": "ALL",
+      "unit": "L",
+      "reviewedOn": "2026-12-15",
+      "time": "14:30",
+      "prices": {
+        "diesel": "181",
+        "gasoline": "161",
+        "gas": "66"
+      },
+      "sources": [
+        {
+          "publisher": "RTSH",
+          "url": "https://rtsh.al/bordi-i-transparences-vendos-cmimet-e-reja-te-karburanteve-ja-sa-do-te-shitet-nafta-benzina-dhe-gazi/"
+        },
+        {
+          "publisher": "Shqiptarja.com",
+          "url": "https://shqiptarja.com/lajm/bordi-i-transparences-ndryshon-cmimet-e-karburanteve-nafta-ulet-ne-181-leke-per-liter-sa-do-te-shiten-benzina-dhe-gazi"
+        }
+      ]
+    },
+    {
+      "market": "XK",
+      "date": "2026-12-15",
+      "tier": "authority-announcement",
+      "daily": true,
+      "scope": "retail",
+      "currency": "EUR",
+      "unit": "L",
+      "reviewedOn": "2026-12-15",
+      "time": "10:00",
+      "document": {
+        "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy-7.jpg",
+        "sha256": "a758fe2f5c62f4623d4b130fb4f634bf6d33e0867e5381af47084b93d0ae9b59"
+      },
+      "prices": {
+        "diesel": "1.55",
+        "gasoline": "1.35",
+        "gas": "0.80"
+      },
+      "sources": [
+        {
+          "publisher": "MINTI",
+          "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-15-12-2026/"
+        }
+      ]
+    },
+    {
+      "market": "XK",
+      "date": "2026-12-13",
+      "through": "2026-12-14",
+      "tier": "authority-announcement",
+      "daily": true,
+      "scope": "retail",
+      "currency": "EUR",
+      "unit": "L",
+      "reviewedOn": "2026-12-15",
+      "time": "10:00",
+      "document": {
+        "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip.jpg",
+        "sha256": "bd786269cf1712ba7d6ebd4181cc7f7075b5fda76a9cb8f90d5d516849c9b7b8"
+      },
+      "prices": {
+        "diesel": "1.56",
+        "gasoline": "1.35",
+        "gas": "0.80"
+      },
+      "sources": [
+        {
+          "publisher": "MINTI",
+          "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-datat-13-14-12-2026/"
+        }
+      ]
+    },
+    {
+      "market": "AL",
       "date": "2026-12-11",
       "tier": "reported-ceiling",
       "time": "14:00",
@@ -80,8 +159,12 @@
       ]
     }
   ],
+  "alLead": {
+    "url": "https://ata.gov.al/2026/12/15/bordi-i-transparences-vendos-cmimet-e-reja-te-karburanteve/",
+    "date": "2026-12-15"
+  },
   "xkLead": {
-    "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-12-12-2026/",
-    "date": "2026-12-12"
+    "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-15-12-2026/",
+    "date": "2026-12-15"
   }
 }

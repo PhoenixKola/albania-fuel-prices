@@ -1,12 +1,12 @@
 import type { Lang } from "../../models/i18n";
 import type { RegionalFuel, RegionalMarket, RegionalNotice } from "../../../../ingest/v2/regional";
-import { regionalAmount, regionalAuthority, regionalDate, regionalDiscoveryLead, regionalLabel, regionalNames, regionalNotices } from "../../config/regionalNotices";
+import { regionalAmount, regionalAuthority, regionalDateRange, regionalDiscoveryLead, regionalLabel, regionalNames, regionalNoticeExpired, regionalNotices } from "../../config/regionalNotices";
 
 function Notice({ row, lang, compact }: { row: RegionalNotice; lang: Lang; compact: boolean }) {
   const sq = lang === "sq";
   const prices = Object.entries(row.prices) as [RegionalFuel, string][];
   return <>
-    <h2>{regionalLabel(row, lang)} · <time dateTime={row.date}>{regionalDate(row.date, lang)}</time></h2>
+    <h2>{regionalLabel(row, lang)} · <time dateTime={row.date}>{regionalDateRange(row, lang)}</time></h2>
     <dl className="regionalNoticePrices">{prices.map(([fuel, amount]) => <div key={fuel}>
       <dt>{regionalNames[fuel][sq ? 1 : 0]}</dt>
       <dd><strong>{regionalAmount(amount, row.currency, lang)}/L</strong>
@@ -17,7 +17,7 @@ function Notice({ row, lang, compact }: { row: RegionalNotice; lang: Lang; compa
       ? (sq ? "Shifrat janë nga raportimet. Teksti zyrtar nuk u verifikua në mënyrë të pavarur." : "Figures are from corroborated reporting. The official text was not independently verified.")
       : (sq ? "Shifrat janë nga njoftimi i autoritetit për këtë datë." : "Figures are from the authority’s notice for this date.")}
       {" "}{row.daily
-        ? (sq ? "Vetëm për datën e shënuar." : "For the stated date only.")
+        ? (row.through ? (sq ? "Vetëm për periudhën e shënuar." : "For the stated date range only.") : (sq ? "Vetëm për datën e shënuar." : "For the stated date only."))
         : (sq ? "Vlefshmëria aktuale nuk është konfirmuar." : "Current legal validity is unconfirmed.")}
       {" "}{sq ? "Çmimet në pompë mund të ndryshojnë." : "Pump prices may differ."}</p>
     <p>{row.time && <>{sq ? "Ora e njoftuar e zbatimit" : "Stated start time"} {row.time} ({sq ? "ora lokale" : "local time"}). </>}
@@ -32,7 +32,7 @@ export function RegionalHistoryTable({ rows, lang }: { rows: RegionalNotice[]; l
   return <div className="regionalHistoryWrap"><table className="regionalHistoryTable">
     <thead><tr><th scope="col">{sq ? "Data" : "Date"}</th>{fuels.map(fuel => <th scope="col" key={fuel}>{regionalNames[fuel][sq ? 1 : 0].split(" (")[0]}</th>)}</tr></thead>
     <tbody>{rows.map(row => <tr key={row.date + row.tier}>
-      <th scope="row"><time dateTime={row.date}>{regionalDate(row.date, lang)}</time></th>
+      <th scope="row"><time dateTime={row.date}>{regionalDateRange(row, lang)}</time></th>
       {fuels.map(fuel => { const amount = row.prices[fuel]; return <td key={fuel}>{amount === undefined ? "—" : regionalAmount(amount, row.currency, lang)}</td>; })}
     </tr>)}</tbody>
   </table></div>;
@@ -42,10 +42,11 @@ export default function RegionalBrief({ market, lang, compact = false }: { marke
   const sq = lang === "sq";
   const [latest, ...history] = regionalNotices(market);
   const authority = regionalAuthority[market];
-  const newer = latest && regionalDiscoveryLead(market, latest.date);
-  return <section className="officialModule regionalNotice" data-regional-market={market} data-regional-date={latest?.date ?? ""} data-regional-prices={latest ? Object.keys(latest.prices).length : 0} aria-label={sq ? "Njoftime për çmimet tavan" : "Fuel ceiling notices"}>
+  const newer = regionalDiscoveryLead(market, latest);
+  return <section className="officialModule regionalNotice" data-regional-market={market} data-regional-date={latest?.date ?? ""} data-regional-prices={latest ? Object.keys(latest.prices).length : 0} data-regional-pending={newer?.date ?? ""} aria-label={sq ? "Njoftime për çmimet tavan" : "Fuel ceiling notices"}>
     {latest ? <Notice row={latest} lang={lang} compact={compact} /> : <h2>{sq ? "Nuk ka çmim tavan të verifikuar" : "No verified regional ceiling available"}</h2>}
-    {newer && <p><a href={newer.url}>{sq ? "Njoftim më i ri, në verifikim" : "Newer notice awaiting review"} · {regionalDate(newer.date, lang)}</a></p>}
+    {newer && <p><a href={newer.url}>{sq ? "Njoftim në verifikim" : "Notice awaiting review"} · {regionalDateRange(newer, lang)}</a></p>}
+    {latest && regionalNoticeExpired(latest) && <p>{sq ? "Njoftimi ka skaduar. Shifrat paraqiten vetëm për referencë historike." : "This notice has expired. The figures are shown for historical reference."}</p>}
     {!compact && history.length > 0 && <details><summary>{sq ? "Njoftime të mëparshme" : "Earlier announcements"}</summary>
       <RegionalHistoryTable rows={history.slice(0, 6)} lang={lang} />
     </details>}

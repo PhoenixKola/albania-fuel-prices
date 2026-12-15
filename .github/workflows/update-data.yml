@@ -3,6 +3,8 @@ name: Update fuel data (Europe)
 on:
   schedule:
     - cron: "15 6 * * *"
+    # A second pass after both markets generally publish their notices.
+    - cron: "20 15 * * *"
   workflow_dispatch:
 
 jobs:
