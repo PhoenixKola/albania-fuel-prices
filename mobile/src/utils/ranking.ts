@@ -1,6 +1,7 @@
 import type { CountryPrices, FuelType } from "../types/fuel";
 import { getFuelPrice } from "./fuel";
 import { isEuropeanCountry } from "./regions";
+import { isRegionalFuel } from "./regionalFuel";
 
 /** Carried-forward or date-unverified readings are history, not this week's market; they are never ranked. */
 export function isUnverifiedMarket(row: CountryPrices | null | undefined) {
@@ -8,8 +9,8 @@ export function isUnverifiedMarket(row: CountryPrices | null | undefined) {
 }
 
 // Albania/Kosovo rows are dated regional notices (ceilings, station announcements), not national averages.
-function separateReference(row: CountryPrices) {
-  return isUnverifiedMarket(row) || Boolean(row.source && row.source_as_of);
+export function separateReference(row?: CountryPrices | null) {
+  return isUnverifiedMarket(row) || isRegionalFuel(row) || Boolean(row?.source && row.source_as_of);
 }
 
 export function rankableEurope(countries: CountryPrices[], fuelType: FuelType) {

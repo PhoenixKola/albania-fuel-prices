@@ -69,11 +69,13 @@ export default function StationsTab() {
   const feed = useMemo(() => filtered.slice(1), [filtered]);
 
   // Stable handlers keep memoised rows from re-rendering on unrelated context changes (toasts, ads).
-  const latest = useRef({ markMapsOpened: ctx.markMapsOpened, t });
-  latest.current = { markMapsOpened: ctx.markMapsOpened, t };
+  const latest = useRef({ markMapsOpened: ctx.markMapsOpened, showToast: ctx.showToast, t });
+  latest.current = { markMapsOpened: ctx.markMapsOpened, showToast: ctx.showToast, t };
   const onDirections = useCallback((st: Station) => {
-    latest.current.markMapsOpened();
-    openMaps(st.lat, st.lon, stationTitle(st, latest.current.t));
+    void openMaps(st.lat, st.lon, stationTitle(st, latest.current.t)).then(opened => {
+      if (opened) latest.current.markMapsOpened();
+      else latest.current.showToast(latest.current.t.linkUnavailable);
+    });
   }, []);
 
   const isLocked = useCallback((radiusM: number) => radiusM > FREE_MAX_RADIUS_M && !reward.unlocked, [reward.unlocked]);
@@ -137,11 +139,11 @@ export default function StationsTab() {
   const locationContext = loc.mode === "city" && loc.city ? (
     <View style={s.centerCard} accessibilityLiveRegion="polite">
       <View style={s.centerIcon}><Ionicons name="map-outline" size={20} color={p.accent} /></View>
-      <View style={s.statusCopy}><Text style={s.statusTitle}>{t.stationsAroundCity(loc.city[lang])}</Text><Text style={s.statusMeta}>{t.cityCenterDistanceNote}</Text></View>
+      <View style={s.statusCopy}><Text style={s.statusTitle}>{t.stationsAroundCity(loc.city[lang])}</Text><Text style={s.statusMeta}>{loc.issue ? t.locationUsingPrevious : t.cityCenterDistanceNote}</Text></View>
       {loc.permission === "granted" ? <AnimatedPressable onPress={loc.locate} contentStyle={s.centerAction} reduceMotion={reduce} accessibilityLabel={t.updateMyLocation}><Ionicons name="locate-outline" size={18} color={p.accent} /><Text style={s.centerActionText}>{t.updateMyLocation}</Text></AnimatedPressable> : null}
     </View>
-  ) : loc.mode === "lastKnown" && loc.coords ? (
-    <View style={s.centerCard}><Ionicons name="time-outline" size={20} color={p.accent} /><Text style={s.centerHint}>{t.recentPositionNote}</Text><AnimatedPressable onPress={loc.locate} contentStyle={s.centerAction} reduceMotion={reduce} accessibilityLabel={t.updateMyLocation}><Text style={s.centerActionText}>{t.updateMyLocation}</Text></AnimatedPressable></View>
+  ) : loc.coords && (loc.mode === "lastKnown" || loc.issue) ? (
+    <View style={s.centerCard}><Ionicons name="time-outline" size={20} color={p.accent} /><Text style={s.centerHint}>{loc.issue ? t.locationUsingPrevious : t.recentPositionNote}</Text><AnimatedPressable onPress={loc.locate} contentStyle={s.centerAction} reduceMotion={reduce} accessibilityLabel={t.updateMyLocation}><Text style={s.centerActionText}>{t.updateMyLocation}</Text></AnimatedPressable></View>
   ) : null;
 
   const statusLine =

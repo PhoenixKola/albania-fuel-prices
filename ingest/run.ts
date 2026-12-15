@@ -258,8 +258,8 @@ export async function main(deps: Deps) {
     reports.push({ id: "eu-weekly", ...outcome });
   } else if (eu) files["v2/eu-weekly.json"] = json(eu);
 
-  // ---- App feed (data/latest.json + data/trends.json) rebuilt from the licensed streams above.
-  if (runs("eu-weekly")) {
+  // ---- App feed (data/latest.json + data/trends.json) rebuilt from accepted inputs.
+  if (runs("eu-weekly") || runs("regional-notices") || runs("app-feed")) {
     const parse = <T>(rel: string) => (files[rel] ? JSON.parse(files[rel]) as T : readJson<T>(rel));
     let allPerEur: number | null = null;
     for (const url of FX_URLS) {
@@ -271,7 +271,7 @@ export async function main(deps: Deps) {
       files["latest.json"] = json(feed.latest);
       files["trends.json"] = JSON.stringify(feed.trends);
     }
-    if (!allPerEur) console.log("App feed: no ALL/EUR rate available; Albania row omitted this run.");
+    if (!allPerEur) console.log("App feed: no ALL/EUR rate available; Albania prices retain their original ALL amounts.");
   }
 
   const previousStatus = readJson<StatusFile>("v2/status.json");

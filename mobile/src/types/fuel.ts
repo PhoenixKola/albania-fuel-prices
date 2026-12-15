@@ -1,3 +1,5 @@
+import type { MobileFuelNotice } from "../../../shared/mobileFuelNotice";
+
 export type FuelType = "gasoline95" | "diesel" | "lpg";
 
 export type CountryPrices = {
@@ -10,6 +12,7 @@ export type CountryPrices = {
   source_as_of?: string;
   last_observed_at?: string;
   provenance?: "historical-fallback" | "date-unverified";
+  regional_notice?: MobileFuelNotice;
 };
 
 export type LatestEurope = {

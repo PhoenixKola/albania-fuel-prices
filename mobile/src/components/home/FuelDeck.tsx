@@ -299,6 +299,11 @@ function FreshnessStamp(props: {
   if (f.kind === "fresh") {
     dot = f.stale ? p.warn : p.accent;
     label = `${t.pricesOf(f.asOf)} · ${f.stale ? t.freshStale : t.freshSynced}`;
+  } else if (f.kind === "expired") {
+    dot = p.warn;
+    label = `${t.regionExpired} · ${f.asOf}`;
+  } else if (f.kind === "none") {
+    label = t.dataUnavailable;
   } else if (f.kind === "unverified") {
     dot = p.warn;
     label = f.savedAt ? `${t.sourceDateUnverified} · ${f.savedAt}` : t.sourceDateUnverified;

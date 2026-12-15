@@ -246,7 +246,9 @@ test("end to end: Europe providers all fail, official and EU streams still publi
   const appFeed = JSON.parse(fs.readFileSync(path.join(dataDir, "latest.json"), "utf8"));
   assert.equal(appFeed.source, "European Commission Weekly Oil Bulletin", "the app feed is rebuilt from the licensed EU stream");
   assert.equal(appFeed.as_of, "2026-12-07");
-  assert.ok(!appFeed.countries.some((row: { country: string }) => row.country === "Albania"), "no Albania row without an ALL/EUR rate");
+  const appAlbania = appFeed.countries.find((row: { country: string }) => row.country === "Albania");
+  assert.equal(appAlbania.diesel_eur, null);
+  assert.ok(appAlbania.regional_notice.prices.diesel > 0, "Albania retains native amounts without an ALL/EUR rate");
   const official = JSON.parse(fs.readFileSync(path.join(dataDir, "v2", "official.json"), "utf8"));
   assert.equal(official.markets.AL.ceilings[0].id, "AL-BT-2026-10-10-006");
   assert.equal(official.markets.XK.rules[0].verification.reviewer, "Karburanti Sot team");

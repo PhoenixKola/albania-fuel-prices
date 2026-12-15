@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AppState } from "react-native";
 import type { LatestEurope } from "../types/fuel";
 import { STORAGE_FUEL_CACHE_KEY, STORAGE_FUEL_PREV_KEY } from "../constants/storage";
 import { acceptFuelRefresh, MAX_FUEL_BYTES, previousFuelPublication, readFuelCache, type FuelCacheEntry } from "../utils/fuelCache";
@@ -27,9 +28,7 @@ async function fetchPublication(url: string, signal: AbortSignal) {
   return json;
 }
 
-export function useFuelData({ url, country, setCountry }: { url: string; country: string; setCountry: (c: string) => void }) {
-  const countryRef = useRef(country);
-  useEffect(() => { countryRef.current = country; }, [country]);
+export function useFuelData({ url, country }: { url: string; country: string }) {
 
   const [data, setData] = useState<LatestEurope | null>(null);
   const [prevData, setPrevData] = useState<LatestEurope | null>(null);
@@ -41,10 +40,12 @@ export function useFuelData({ url, country, setCountry }: { url: string; country
   const cache = useRef<ReturnType<typeof readStoredPublications> | null>(null);
   const snapshot = useRef<{ current: LatestEurope | null; previous: LatestEurope | null }>({ current: null, previous: null });
   const pending = useRef<AbortController | null>(null);
+  const lastAttempt = useRef(0);
 
   const load = useCallback(async (isRefresh: boolean) => {
-    if (isRefresh) setRefreshing(true);
     if (pending.current) return;
+    if (isRefresh) setRefreshing(true);
+    lastAttempt.current = Date.now();
     setError("");
     const controller = new AbortController();
     pending.current = controller;
@@ -73,7 +74,6 @@ export function useFuelData({ url, country, setCountry }: { url: string; country
       const nowIso = new Date().toISOString();
       setCacheSavedAtUtc(nowIso);
       setIsFromCache(false);
-      if (!next.current.countries.some(c => c.country === countryRef.current)) setCountry(next.current.countries[0].country);
 
       const saved = (item: LatestEurope) => JSON.stringify({ data: item, savedAtUtc: nowIso } satisfies FuelCacheEntry);
       const entries: [string, string][] = [[STORAGE_FUEL_CACHE_KEY, saved(next.current)]];
@@ -90,18 +90,26 @@ export function useFuelData({ url, country, setCountry }: { url: string; country
         setRefreshing(false);
       }
     }
-  }, [url, setCountry]);
+  }, [url]);
 
   useEffect(() => {
     void load(false);
+    const refreshIfDue = () => {
+      if (AppState.currentState === "active" && Date.now() - lastAttempt.current >= 5 * 60_000) void load(false);
+    };
+    const sub = AppState.addEventListener("change", state => { if (state === "active") refreshIfDue(); });
+    const timer = setInterval(refreshIfDue, 60_000);
     return () => {
+      sub.remove();
+      clearInterval(timer);
       pending.current?.abort();
       pending.current = null;
     };
   }, [load]);
 
   const countries = useMemo(() => (data?.countries ?? []).map(c => c.country), [data]);
-  const selected = useMemo(() => data?.countries.find(c => c.country === country) ?? data?.countries[0] ?? null, [data, country]);
+  const selected = useMemo(() => data?.countries.find(c => c.country === country) ?? null, [data, country]);
   const prevSelected = useMemo(() => prevData?.countries.find(c => c.country === country) ?? null, [prevData, country]);
-  return { data, prevData, prevSelected, cacheSavedAtUtc, isFromCache, error, loading, refreshing, countries, selected, refresh: () => load(true) };
+  const refresh = useCallback(() => load(true), [load]);
+  return { data, prevData, prevSelected, cacheSavedAtUtc, isFromCache, error, loading, refreshing, countries, selected, refresh };
 }

@@ -44,6 +44,7 @@ import { journeyProgress } from "../utils/roadPath";
 
 import { ADS_ENABLED } from "../constants/ads";
 import { fuelLabel } from "../utils/fuel";
+import { isRegionalFuel, regionalExpired } from "../utils/regionalFuel";
 import { getFlagForCountry } from "../utils/countryFlag";
 
 const FLAT = 0.0005;
@@ -152,6 +153,12 @@ export default function HomeTab() {
   const { signal, current } = market;
   const officialMarket = OFFICIAL_MARKETS[ctx.country] ?? null;
   const ownSource = ctx.data?.countries.find((row) => row.country === ctx.country)?.source ?? null;
+  const region = ctx.selected?.regional_notice;
+  const expired = regionalExpired(ctx.selected);
+  const regionFuels = [
+    [t.diesel, region?.prices.diesel], [t.gasoline95, region?.prices.gasoline95], [t.lpg, region?.prices.lpg],
+    [t.regionPetrol, region?.prices.gasoline], [t.regionGas, region?.prices.gas],
+  ] as const;
   const officialFile = useOfficial(officialMarket != null);
   const officialView = useMemo(() => (officialMarket ? marketOfficial(officialMarket, new Date(), officialFile) : null), [officialMarket, officialFile]);
 
@@ -170,17 +177,22 @@ export default function HomeTab() {
     return { text: t.weekChange(market.fmtSigned(signal.deltaEur)), tone: toneOf(signal.deltaEur) };
   }, [signal.deltaEur, market, t]);
 
-  const sharePrice = useCallback(async () => {
-    const reading = ctx.data ? verifiedReference(ctx.data, ctx.country, ctx.fuelType) : null;
-    if (!reading) return;
+  const regionAmount = region?.prices[ctx.fuelType];
+  const shareReading = ctx.data && !isRegionalFuel(ctx.selected) ? verifiedReference(ctx.data, ctx.country, ctx.fuelType) : null;
+  const sharePrice = async () => {
     const path = ctx.country === "Albania"
       ? (ctx.lang === "sq" ? "/sq/cmimet-e-karburanteve-ne-shqiperi" : "/fuel-prices/albania")
       : ctx.country === "Kosovo" ? "/fuel-prices/kosovo" : "/";
-    const message = referenceShare(reading, ctx.country, fuelName, ctx.lang, path);
+    const message = region && regionAmount !== undefined && !expired ? [
+      `${ctx.country} · ${fuelName} · ${region.tier === "reported-ceiling" ? t.regionReported : t.regionNotice}`,
+      `${regionAmount} ${region.currency}/L · ${ctx.selected?.source_as_of} · ${ownSource ?? ""}`,
+      `https://karburantisot.com${path}`,
+    ].join("\n") : shareReading ? referenceShare(shareReading, ctx.country, fuelName, ctx.lang, path) : null;
+    if (!message) return;
     try {
       await Share.share({ message });
     } catch {}
-  }, [ctx.data, ctx.country, ctx.fuelType, ctx.lang, fuelName]);
+  };
 
   const compareThis = useCallback(() => {
     if (!ctx.compareCountries.includes(ctx.country)) {
@@ -201,10 +213,10 @@ export default function HomeTab() {
         ? `${t.priceAlert}: ${(alertRule.direction === "below" ? t.alertBelowShort : t.alertAboveShort)(`€${alertRule.targetEur.toFixed(3)}`)}`
         : t.priceAlert,
       active: !!alertRule,
-      disabled: current == null,
+      disabled: current == null && !alertRule,
       onPress: () => setAlertOpen(true),
     },
-    { key: "share", icon: "share-outline", label: t.shareAction, a11yLabel: t.shareAction, disabled: !ctx.data || !verifiedReference(ctx.data, ctx.country, ctx.fuelType), onPress: sharePrice },
+    { key: "share", icon: "share-outline", label: t.shareAction, a11yLabel: t.shareAction, disabled: !shareReading && (regionAmount === undefined || expired), onPress: sharePrice },
     { key: "compare", icon: "git-compare-outline", label: t.compareAction, a11yLabel: t.compareMarketA11y(ctx.country), onPress: compareThis },
     ...(widget.available ? [{
       key: "widget", icon: "apps-outline" as const,
@@ -275,6 +287,10 @@ export default function HomeTab() {
         <View style={twoColumn ? s.signTablet : null}>
           <SignFrame frame={frame}>{deckEl}</SignFrame>
         </View>
+        {region ? <View style={s.sourceNote}>
+          <Text style={s.sourceText}>{region.tier === "reported-ceiling" ? t.regionReported : t.regionNotice} · {formatShortDate(ctx.selected?.source_as_of, t)}{region.through && region.through !== ctx.selected?.source_as_of ? ` – ${formatShortDate(region.through, t)}` : ""}</Text>
+          <Text style={s.sourceText}>{regionFuels.flatMap(([label, value]) => value === undefined ? [] : [`${label} ${new Intl.NumberFormat(ctx.lang === "sq" ? "sq-AL" : "en-GB", { maximumFractionDigits: 3 }).format(value)} ${region.currency}/L`]).join(" · ")}</Text>
+        </View> : null}
       </View>
     ) : null
   ) : (
@@ -290,8 +306,9 @@ export default function HomeTab() {
       width={columnWidth}
       country={ctx.country}
       fuelType={ctx.fuelType}
-      prices={market.prices}
+      prices={expired ? { diesel: null, gasoline95: null, lpg: null } : market.prices}
       hasData={!!ctx.data}
+      regionalBasis={isRegionalFuel(ctx.selected)}
       dateText={market.freshness.kind === "fresh" || market.freshness.kind === "offline" ? market.freshness.asOf : null}
       format={market.fmt}
       mode={market.mode}
@@ -342,7 +359,7 @@ export default function HomeTab() {
         opacity: opening.interpolate({ inputRange: [0, 0.82, 0.96], outputRange: [0, 0, 1], extrapolate: "clamp" }),
         transform: [{ scale: opening.interpolate({ inputRange: [0.82, 0.98], outputRange: [0.985, 1], extrapolate: "clamp" }) }],
       }}>
-        <MarketPulse
+        {!isRegionalFuel(ctx.selected) ? <MarketPulse
           theme={theme}
           t={t}
           fuelName={fuelName}
@@ -354,14 +371,14 @@ export default function HomeTab() {
           rank={signal.rank}
           unverified={isUnverifiedMarket(ctx.selected)}
           format={market.fmt}
-        />
+        /> : null}
       </Animated.View>
       {officialView ? <OfficialModule theme={theme} t={t} view={officialView} /> : null}
       <Animated.View style={[s.sourceNote, {
         opacity: opening.interpolate({ inputRange: [0, 0.91, 1], outputRange: [0, 0, 1], extrapolate: "clamp" }),
       }]}>
         <Text style={s.sourceText}>{t.sourceIs(ownSource ?? ctx.data.source)}</Text>
-        {ctx.country === "Albania" && ownSource ? <Text style={s.sourceText}>{t.ceilingNote}</Text> : null}
+        {ctx.priceAlerts.rules.length && ctx.priceAlerts.backgroundAvailable === false ? <Text style={s.sourceText}>{t.alertForegroundOnly}</Text> : null}
         {ctx.cacheSavedAtUtc ? (
           <Text style={s.sourceText}>{t.lastSyncAt(formatShortDate(ctx.cacheSavedAtUtc, t, true))}</Text>
         ) : null}
@@ -470,14 +487,17 @@ export default function HomeTab() {
         currentEur={current}
         rule={alertRule}
         onSave={async (direction, target) => {
-          const saved = await ctx.priceAlerts.upsertRule(ctx.country, ctx.fuelType, direction, target);
-          if (saved) setAlertOpen(false);
-          else ctx.showToast(t.alertPermissionDenied, 3200);
-          return saved;
+          try {
+            const result = await ctx.priceAlerts.upsertRule(ctx.country, ctx.fuelType, direction, target);
+            if (result === "permission") { ctx.showToast(t.alertPermissionDenied, 3200); return false; }
+            setAlertOpen(false);
+            ctx.showToast(result === "foreground" ? t.alertForegroundOnly : t.alertSavedTitle, 3200);
+            return true;
+          } catch { ctx.showToast(t.alertSaveFailed, 3200); return false; }
         }}
         onRemove={() => {
-          if (alertRule) ctx.priceAlerts.removeRule(alertRule.id);
-          setAlertOpen(false);
+          if (!alertRule) return;
+          void ctx.priceAlerts.removeRule(alertRule.id).then(() => setAlertOpen(false)).catch(() => ctx.showToast(t.alertSaveFailed, 3200));
         }}
         onClose={() => setAlertOpen(false)}
       />

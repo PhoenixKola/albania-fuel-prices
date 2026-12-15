@@ -49,7 +49,8 @@ export function albaniaArea(center: Center): AlbaniaArea {
 type Elements = { elements: unknown[] };
 
 function asElements(json: unknown): Elements | null {
-  return json && typeof json === "object" && Array.isArray((json as { elements?: unknown }).elements) ? (json as Elements) : null;
+  const body = json as { elements?: unknown; remark?: unknown; error?: unknown } | null;
+  return body && !body.remark && !body.error && Array.isArray(body.elements) ? (body as Elements) : null;
 }
 
 /** Nominatim's amenity search, reshaped into the Overpass element format the parser already reads. */

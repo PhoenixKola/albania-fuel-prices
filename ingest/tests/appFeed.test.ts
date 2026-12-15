@@ -15,7 +15,7 @@ test("builds the app feed from the EU bulletin plus dated Albania and Kosovo not
   const feed = composeAppFeed(eu, regional, null, 100, now)!;
   assert.equal(feed.latest.as_of, "2026-12-07");
   assert.equal(feed.latest.source, "European Commission Weekly Oil Bulletin");
-  assert.deepEqual(feed.latest.countries.find(row => row.country === "Albania"), { country: "Albania", gasoline95_eur: 1.63, diesel_eur: 1.85, lpg_eur: 0.65, source: "Shqiptarja.com", source_url: "https://shqiptarja.com/x", source_as_of: "2026-12-11" });
+  assert.deepEqual(feed.latest.countries.find(row => row.country === "Albania"), { country: "Albania", gasoline95_eur: null, diesel_eur: 1.85, lpg_eur: 0.65, source: "Shqiptarja.com", source_url: "https://shqiptarja.com/x", source_as_of: "2026-12-11", regional_notice: { currency: "ALL", tier: "reported-ceiling", prices: { diesel: 185, gasoline: 163, lpg: 65 } } });
   assert.equal(feed.latest.countries.find(row => row.country === "Kosovo")?.diesel_eur, 1.61);
   assert.equal(feed.latest.countries.find(row => row.country === "Czechia")?.lpg_eur, null);
   assert.deepEqual(feed.trends.dates, ["2026-11-30", "2026-12-07"]);
@@ -23,11 +23,22 @@ test("builds the app feed from the EU bulletin plus dated Albania and Kosovo not
   assert.ok(sameFeed({ latest: { ...feed.latest, fetched_at_utc: "x" }, trends: { ...feed.trends, generated_at_utc: "y" } }, feed));
 });
 
-test("omits Albania without a sane exchange rate and rejects a thin bulletin week", () => {
+test("retains native Albania prices without exchange rates and rejects a thin bulletin week", () => {
   const now = new Date("2026-12-12T08:00:00Z");
   const feed = composeAppFeed(eu, [notice("AL", "2026-12-11", "ALL", { diesel: "185" })], null, null, now)!;
-  assert.ok(!feed.latest.countries.some(row => row.country === "Albania"));
+  const albania = feed.latest.countries.find(row => row.country === "Albania");
+  assert.equal(albania?.diesel_eur, null);
+  assert.equal(albania?.regional_notice?.prices.diesel, 185);
   assert.equal(composeAppFeed({ ...eu, weeks: [{ as_of: "2026-12-07", countries: { AT: { diesel: 2 } } }] }, [], null, 100, now), null);
   assert.equal(parseAllPerEur('{"eur":{"all":97.4}}'), 97.4);
   assert.equal(parseAllPerEur('{"eur":{"all":5}}'), null);
+});
+
+test("daily Kosovo ranges keep their own dates and expire independently", () => {
+  const xk = { ...notice("XK", "2026-12-13", "EUR", { diesel: "1.56", gas: "0.80" }), tier: "authority-announcement" as const, daily: true, through: "2026-12-14", time: "10:00" };
+  const rowAt = (time: string) => composeAppFeed(eu, [xk], null, null, new Date(time))!.latest.countries.find(row => row.country === "Kosovo");
+  assert.equal(rowAt("2026-12-13T08:59:00Z"), undefined);
+  assert.equal(rowAt("2026-12-14T22:59:00Z")?.provenance, undefined);
+  assert.equal(rowAt("2026-12-14T23:00:00Z")?.provenance, "historical-fallback");
+  assert.equal(rowAt("2026-12-14T23:00:00Z")?.lpg_eur, null);
 });

@@ -15,7 +15,6 @@ export async function acquireLocation(
   },
   onFix: (coords: Coords, source: LocationSource) => boolean,
   isCurrent: () => boolean,
-  hadPosition: () => boolean,
   limits = { services: 2500, recent: 2500, fresh: 9000 },
 ): Promise<LocationOutcome> {
   try {
@@ -32,8 +31,8 @@ export async function acquireLocation(
     const current = validPosition(await fresh);
     if (!isCurrent()) return { changed: false, issue: null, cancelled: true };
     if (current) changed = onFix(current, "device") || changed;
-    return { changed, issue: !current && !recentFix && !hadPosition() ? "noFix" : null };
+    return { changed, issue: !current && !recentFix ? "noFix" : null };
   } catch {
-    return { changed: false, issue: isCurrent() && !hadPosition() ? "noFix" : null };
+    return { changed: false, issue: isCurrent() ? "noFix" : null };
   }
 }

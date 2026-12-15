@@ -1,6 +1,7 @@
 import type { FuelType, LatestEurope } from "../types/fuel";
 import { getFuelPrice } from "../utils/fuel";
 import { validFuelPayload } from "../utils/validateFuel";
+import { regionalAlertEligible } from "../utils/regionalFuel";
 export type PriceAlertRule = {
   id: string;
   country: string;
@@ -18,7 +19,7 @@ export function evaluatePriceAlerts(data: LatestEurope, rules: PriceAlertRule[],
   const next = rules.map((rule) => {
     const market = byCountry.get(rule.country);
     if (!market || market.provenance === "historical-fallback" || market.provenance === "date-unverified" ||
-        (market.country === "Kosovo" && !market.source_as_of)) return rule;
+        !regionalAlertEligible(market, now)) return rule;
     const readingDate = market.source_as_of ?? data.as_of;
     const publishedAt = new Date(`${readingDate}T00:00:00Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(readingDate) || !Number.isFinite(publishedAt.getTime()) || publishedAt.toISOString().slice(0,10) !== readingDate || publishedAt.getTime() > now.getTime() || now.getTime() - publishedAt.getTime() > 10 * 86400000) return rule;
@@ -32,4 +33,17 @@ export function evaluatePriceAlerts(data: LatestEurope, rules: PriceAlertRule[],
     return updated;
   });
   return { next, triggered };
+}
+
+export async function deliverPriceAlerts(data: LatestEurope, rules: PriceAlertRule[], send: (rule: PriceAlertRule) => Promise<boolean>, persist: (rules: PriceAlertRule[]) => Promise<void>, now = new Date()) {
+  const { triggered } = evaluatePriceAlerts(data, rules, now);
+  const delivered: PriceAlertRule[] = [];
+  let next = rules;
+  for (const rule of triggered) {
+    if (!await send(rule).catch(() => false)) continue;
+    next = next.map(item => item.id === rule.id ? rule : item);
+    await persist(next);
+    delivered.push(rule);
+  }
+  return { next, triggered: delivered };
 }

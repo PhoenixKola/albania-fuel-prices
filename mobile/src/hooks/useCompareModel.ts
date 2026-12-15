@@ -4,7 +4,7 @@ import { useApp } from "../context/AppContext";
 import { getFuelPrice } from "../utils/fuel";
 import { getCurrencyForCountry } from "../utils/currency";
 import { hasRate } from "../utils/money";
-import { rankableEurope } from "../utils/ranking";
+import { rankableEurope, separateReference } from "../utils/ranking";
 import { getFlagForCountry } from "../utils/countryFlag";
 import { getWeeklyDeltaEur } from "./useTrends";
 import { formatAmount, formatSignedAmount } from "./useHomeMarket";
@@ -25,6 +25,7 @@ export type CompareLane = {
   position: number | null;
   isCheapest: boolean;
   isDearest: boolean;
+  comparable: boolean;
   weekEur: number | null;
 };
 
@@ -49,16 +50,17 @@ export function useCompareModel() {
   const lanes = useMemo(() => {
     const byName = new Map((data?.countries ?? []).map((c) => [c.country, c]));
     const raw = visible.map((country) => {
-      const v = getFuelPrice(byName.get(country) ?? null, fuelType);
-      return { country, eur: typeof v === "number" && Number.isFinite(v) ? v : null };
+      const row = byName.get(country);
+      const v = getFuelPrice(row, fuelType);
+      return { country, eur: typeof v === "number" && Number.isFinite(v) ? v : null, comparable: !!row && !separateReference(row) };
     });
-    const priced = raw.filter((r): r is { country: string; eur: number } => r.eur != null);
+    const priced = raw.filter((r): r is typeof r & { eur: number } => r.eur != null && r.comparable);
     const min = priced.length ? Math.min(...priced.map((r) => r.eur)) : null;
     const max = priced.length ? Math.max(...priced.map((r) => r.eur)) : null;
     const span = min != null && max != null ? max - min : 0;
     const distinct = priced.length >= 2 && span > 0.0005;
 
-    const out: CompareLane[] = raw.map(({ country, eur }) => {
+    const out: CompareLane[] = raw.map(({ country, eur, comparable }) => {
       const marketCurrency = getCurrencyForCountry(country);
       const differs = marketCurrency !== primaryCurrency;
       const canConvert = marketCurrency === "EUR" || hasRate(marketCurrency, fxRates);
@@ -66,7 +68,7 @@ export function useCompareModel() {
         eur == null || !differs || !canConvert
           ? null
           : formatAmount(eur, marketCurrency === "EUR" ? "eur" : "local", marketCurrency, fxRates);
-      const gap = eur != null && min != null ? eur - min : null;
+      const gap = comparable && eur != null && min != null ? eur - min : null;
       return {
         country,
         flag: getFlagForCountry(country),
@@ -78,16 +80,17 @@ export function useCompareModel() {
         gapEur: gap,
         position: gap == null ? null : span > 0 ? gap / span : 0,
         isCheapest: distinct && gap != null && gap < 0.0005,
-        isDearest: distinct && eur != null && max != null && max - eur < 0.0005,
-        weekEur: getWeeklyDeltaEur(trends, country, fuelType),
+        isDearest: comparable && distinct && eur != null && max != null && max - eur < 0.0005,
+        comparable,
+        weekEur: comparable ? getWeeklyDeltaEur(trends, country, fuelType) : null,
       };
     });
 
     // Priced markets ordered cheapest first; unreported ones keep their place at the end.
-    return [...out.filter((l) => l.eur != null).sort((a, b) => (a.eur as number) - (b.eur as number)), ...out.filter((l) => l.eur == null)];
+    return [...out.filter(l => l.comparable && l.eur != null).sort((a, b) => a.eur! - b.eur!), ...out.filter(l => !l.comparable || l.eur == null)];
   }, [data, visible, fuelType, primaryCurrency, fxRates, fmt, europe, trends]);
 
-  const priced = lanes.filter((l) => l.eur != null);
+  const priced = lanes.filter(l => l.comparable && l.eur != null);
   const cheapest = priced[0] ?? null;
   const dearest = priced.length ? priced[priced.length - 1] : null;
   const spreadEur = cheapest && dearest ? (dearest.eur as number) - (cheapest.eur as number) : null;

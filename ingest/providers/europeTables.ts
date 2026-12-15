@@ -1,3 +1,5 @@
+import type { MobileFuelNotice } from "../../shared/mobileFuelNotice";
+
 import * as cheerio from "cheerio";
 import { parseDateFromText, validSourceDate } from "../sourceDate";
 import { LEGACY_MARKETS } from "../markets";
@@ -13,6 +15,7 @@ export type CountryPrices = {
   source_as_of?: string;
   last_observed_at?: string;
   provenance?: "historical-fallback" | "date-unverified";
+  regional_notice?: MobileFuelNotice;
 };
 
 export const KOSOVO_FUELO_URL = "https://gr.fuelo.net/world/country/27?lang=en";

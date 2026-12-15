@@ -18,7 +18,7 @@ If you grant permission, your device coordinates are sent securely to our statio
 
 `fuel-proxy.fenixkola.workers.dev`
 
-For searches in Albania, the service searches a stored OpenStreetMap station snapshot dated 2026-10-20 and does not need a live Overpass request. For searches outside Albania, the app or website sends the selected search coordinates to a public global OpenStreetMap/Overpass service. In the Android app, you can also choose an Albanian town or place without granting device-location permission. Its approximate centre, rather than your phone's location, is then searched. Place names and coordinates are bundled from GeoNames (CC BY 4.0), so place search works offline. Station results and the chosen search centre may be cached locally on your device.
+For searches in Albania, the service normally searches a stored OpenStreetMap station snapshot. For international searches and when the snapshot service is unavailable, the Android app may send the selected search coordinates or a surrounding search area to public OpenStreetMap services, including Overpass and Nominatim. In the Android app, you can also choose an Albanian town or place without granting device-location permission. The search then uses the selected place's approximate centre. Place names and coordinates are bundled from GeoNames (CC BY 4.0), so place search works offline. Station results and the chosen search centre may be cached locally on your device.
 
 Your location is used only to provide nearby station results. We do not use your location to create a user profile, track your movements, or personalize advertising.
 

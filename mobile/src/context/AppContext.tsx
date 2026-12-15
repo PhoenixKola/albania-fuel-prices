@@ -6,6 +6,7 @@ import { useReturnInterstitial } from "../hooks/useReturnInterstitial";
 import { useRewardUnlock } from "../hooks/useRewardUnlock";
 
 import { ADS_ENABLED, AD_UNITS } from "../constants/ads";
+import { useAdsConsent } from "../hooks/useAdsConsent";
 import { DATA_URL, PLAY_STORE_URL } from "../constants/urls";
 import {
   STORAGE_COMPARE_KEY,
@@ -114,6 +115,9 @@ type AppContextType = {
   rate: ReturnType<typeof useRatePrompt>;
 
   adUnitId: string;
+  canLoadAds: boolean;
+  privacyOptions: boolean;
+  showPrivacyOptions: () => Promise<boolean>;
 
   refreshAll: () => void;
   markMapsOpened: () => void;
@@ -185,11 +189,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const t = i18n[lang];
 
   const { data, prevSelected, cacheSavedAtUtc, isFromCache, error, loading, refreshing, countries, selected, refresh } =
-    useFuelData({ url: DATA_URL, country, setCountry });
+    useFuelData({ url: DATA_URL, country });
 
   const fx = useFxRates();
   const trends = useTrends();
-  const priceAlerts = usePriceAlerts(data, t);
+  const priceAlerts = usePriceAlerts(isFromCache ? null : data, t);
   useEffect(() => {
     if (!stationAlertsEnabled) return;
     const check = () => { void checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {}); };
@@ -198,25 +202,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.remove();
   }, [lang]);
 
-  useEffect(() => {
-    if (!ADS_ENABLED) return;
-    const adsModule = require("react-native-google-mobile-ads");
-    const mobileAds = adsModule.default ?? adsModule;
-    mobileAds().initialize();
-  }, []);
-
-  const adUnitId = ADS_ENABLED ? AD_UNITS.banner : "";
-  const interstitialUnitId = ADS_ENABLED ? AD_UNITS.interstitial : "";
+  const { canLoadAds, privacyOptions, showPrivacyOptions } = useAdsConsent(ADS_ENABLED);
+  const adUnitId = canLoadAds ? AD_UNITS.banner : "";
+  const interstitialUnitId = canLoadAds ? AD_UNITS.interstitial : "";
   const { markMapsOpened } = useReturnInterstitial({
-    enabled: ADS_ENABLED,
+    enabled: canLoadAds,
     unitId: interstitialUnitId,
     cooldownMs: 2 * 60 * 1000,
     maxPerSession: 3,
     minBackgroundMs: 1200
   });
 
-  const rewardedUnitId = ADS_ENABLED ? AD_UNITS.rewarded : "";
-  const reward = useRewardUnlock({ enabled: ADS_ENABLED, unitId: rewardedUnitId, durationMinutes: 30 });
+  const rewardedUnitId = canLoadAds ? AD_UNITS.rewarded : "";
+  const reward = useRewardUnlock({ enabled: canLoadAds, unitId: rewardedUnitId, durationMinutes: 30 });
 
   const maxCompare = reward.unlocked ? 5 : 3;
 
@@ -228,12 +226,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const rate = useRatePrompt({ threshold: 4, cooldownDays: 7 });
 
-  useEffect(() => {
-    if (!data?.countries?.length) return;
-    const exists = new Set(data.countries.map((c) => c.country));
-    setFavorites((p) => p.filter((x) => exists.has(x)));
-    setCompareCountries((p) => p.filter((x) => exists.has(x)));
-  }, [data?.countries?.length, setFavorites, setCompareCountries]);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -325,7 +317,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const nowMs = Date.now();
-  const canAskReward = !reward.unlocked && nowMs >= rewardPromptCooldownUntil;
+  const canAskReward = canLoadAds && !reward.unlocked && nowMs >= rewardPromptCooldownUntil;
 
   const suppressRewardPromptFor30Min = () => {
     setRewardPromptCooldownUntil(Date.now() + 30 * 60 * 1000);
@@ -333,10 +325,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const openRewardModal = useCallback(
     (after?: () => void) => {
+      if (!canLoadAds) { showToast(t.adOptionsUnavailable); return; }
       pendingActionRef.current = after ?? null;
       setRewardModalOpen(true);
     },
-    []
+    [canLoadAds, showToast, t]
   );
 
   const closeRewardModal = useCallback(
@@ -479,6 +472,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reward,
       rate,
       adUnitId,
+      canLoadAds,
+      privacyOptions,
+      showPrivacyOptions,
       refreshAll,
       markMapsOpened: onOpenExternalMapTracked,
       openRewardModal,
@@ -536,6 +532,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reward,
       rate,
       adUnitId,
+      canLoadAds,
+      privacyOptions,
+      showPrivacyOptions,
       refreshAll,
       onOpenExternalMapTracked,
       openRewardModal,

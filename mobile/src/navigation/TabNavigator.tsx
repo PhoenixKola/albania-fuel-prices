@@ -11,7 +11,6 @@ import RewardUnlockModal from "../components/ads/RewardUnlockModal";
 import RateAppModal from "../components/feedback/RateAppModal";
 import GlobalToast from "../components/ui/GlobalToast";
 import AdBar from "../components/ads/AdBar";
-import { ADS_ENABLED } from "../constants/ads";
 
 import HomeTab from "../screens/HomeTab";
 import StationsTab from "../screens/StationsTab";
@@ -45,7 +44,7 @@ export default function TabNavigator() {
         </Tab.Navigator>
       </NavigationContainer>
 
-      {ADS_ENABLED && ctx.theme.m.isTablet ? (
+      {ctx.canLoadAds && ctx.theme.m.isTablet ? (
         <SafeAreaView style={{ backgroundColor: ctx.theme.colors.bg, paddingBottom: insets.bottom }} edges={["left", "right"]}>
           <View pointerEvents="none" style={{ height: 10, marginHorizontal: 16, borderTopWidth: 1, borderTopColor: ctx.theme.colors.border }} />
           <AdBar theme={ctx.theme} unitId={ctx.adUnitId} />
@@ -55,7 +54,7 @@ export default function TabNavigator() {
       <RewardUnlockModal
         theme={ctx.theme}
         t={ctx.t}
-        open={ctx.rewardModalOpen}
+        open={ctx.canLoadAds && ctx.rewardModalOpen}
         minutes={30}
         loadingAd={!ctx.reward.loaded}
         onClose={() => ctx.closeRewardModal(true)}

@@ -39,11 +39,11 @@ function clock(ms: number) {
 export function hoursInfo(st: Station, t: TDict): { tone: HoursTone; label: string; icon: "time-outline" | "infinite-outline" | "close-circle-outline" | "help-circle-outline" } {
   if (st.isOpen24Hours) return { tone: "open", label: t.hoursOpen24, icon: "infinite-outline" };
   if (st.isOpenNow === true) {
-    const change = st.hoursChangeAtMs ? ` · ${t.hoursClosesAt(clock(st.hoursChangeAtMs))}` : "";
+    const change = st.hoursChangeLocal ? ` · ${t.hoursClosesAt(st.hoursChangeLocal)}` : "";
     return { tone: "open", label: `${t.stationsNearbyOpenNow}${change}`, icon: "time-outline" };
   }
   if (st.isOpenNow === false) {
-    const change = st.hoursChangeAtMs ? ` · ${t.hoursOpensAt(clock(st.hoursChangeAtMs))}` : "";
+    const change = st.hoursChangeLocal ? ` · ${t.hoursOpensAt(st.hoursChangeLocal)}` : "";
     return { tone: "closed", label: `${t.hoursClosedNow}${change}`, icon: "close-circle-outline" };
   }
   return { tone: "unknown", label: t.stationsNearbyHoursUnknown, icon: "help-circle-outline" };

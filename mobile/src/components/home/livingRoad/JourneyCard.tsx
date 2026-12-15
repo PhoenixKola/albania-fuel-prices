@@ -34,6 +34,7 @@ type Props = {
   fuelType: FuelType;
   prices: Record<FuelType, number | null>;
   hasData: boolean;
+  regionalBasis: boolean;
   dateText: string | null;
   format: (eur: number | null) => string;
   mode: "eur" | "local";
@@ -85,7 +86,7 @@ const JourneyCard = forwardRef<View, Props>(function JourneyCard(props, ref) {
       <View style={s.head}>
         <Text style={s.kicker}>{t.tripKicker}</Text>
         <Text style={s.title} accessibilityRole="header">{t.tripTitle}</Text>
-        <Text style={s.intro}>{t.tripIntro}</Text>
+        <Text style={s.intro}>{props.regionalBasis ? t.regionTripIntro : t.tripIntro}</Text>
       </View>
 
       <View

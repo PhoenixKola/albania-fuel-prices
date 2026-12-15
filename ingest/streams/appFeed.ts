@@ -3,6 +3,7 @@ import type { CountryPrices } from "../providers/europeTables";
 import type { EuWeeklyFile, OfficialFile } from "../v2/contracts";
 import type { RegionalNotice } from "../v2/regional";
 import type { LatestEurope } from "./legacy";
+import { regionalLocalClock, type MobileFuelNotice } from "../../shared/mobileFuelNotice";
 
 /**
  * Installed Android apps read data/latest.json and data/trends.json. These are
@@ -17,12 +18,12 @@ export const FX_URLS = [
 ];
 
 type Fuel = "gasoline95" | "diesel" | "lpg";
-type Notice = { date: string; currency: "ALL" | "EUR"; prices: Partial<Record<Fuel, number>>; source: string; url: string };
+type Notice = MobileFuelNotice & { date: string; source: string; url: string };
 export type AppTrends = { unit: "EUR_per_liter"; generated_at_utc: string; dates: string[]; countries: Record<string, Partial<Record<Fuel, (number | null)[]>>> };
 
 const NAMES = Object.fromEntries(Object.entries(EU27).map(([name, code]) => [code, name]));
 const FUELS: Fuel[] = ["gasoline95", "diesel", "lpg"];
-const SLOT: Record<string, Fuel> = { gasoline95: "gasoline95", gasoline: "gasoline95", diesel: "diesel", lpg: "lpg", gas: "lpg" };
+const NOTICE_FUELS = ["gasoline95", "gasoline", "diesel", "lpg", "gas"] as const;
 const valid = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0.1 && value <= 10;
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -35,35 +36,38 @@ export function parseAllPerEur(body: string): number | null {
   }
 }
 
-function slotPrices(entries: [string, string | undefined][]) {
-  const prices: Partial<Record<Fuel, number>> = {};
-  for (const [fuel, raw] of entries) {
-    const slot = SLOT[fuel];
-    const amount = Number(raw);
-    if (slot && prices[slot] === undefined && Number.isFinite(amount) && amount > 0) prices[slot] = amount;
+function noticePrices(entries: [string, string | undefined][]) {
+  const prices: MobileFuelNotice["prices"] = {};
+  const byFuel = new Map(entries);
+  for (const fuel of NOTICE_FUELS) {
+    const amount = Number(byFuel.get(fuel));
+    if (Number.isFinite(amount) && amount > 0) prices[fuel] = amount;
   }
   return prices;
 }
 
-export function newestNotice(market: "AL" | "XK", regional: RegionalNotice[], official: OfficialFile | null, today: string): Notice | null {
+export function newestNotice(market: "AL" | "XK", regional: RegionalNotice[], official: OfficialFile | null, today: string, localTime = "23:59", now = new Date(`${today}T23:59:59Z`)): Notice | null {
   const rows: Notice[] = regional
-    .filter(row => row.market === market && row.date <= today && row.unit === "L")
-    .map(row => ({ date: row.date, currency: row.currency, prices: slotPrices(Object.entries(row.prices)), source: row.sources[0]?.publisher ?? market, url: row.document?.url ?? row.sources[0]?.url ?? "" }));
+    .filter(row => row.market === market && (row.date < today || row.date === today && (!row.time || row.time <= localTime)) && row.unit === "L")
+    .map(row => ({ date: row.date, currency: row.currency, tier: row.tier, ...(row.daily ? { through: row.through ?? row.date } : {}), ...(row.time ? { localStart: row.time } : {}), prices: noticePrices(Object.entries(row.prices)), source: row.sources[0]?.publisher ?? market, url: row.document?.url ?? row.sources[0]?.url ?? "" }));
   for (const ceiling of official?.markets[market]?.ceilings ?? []) {
     const currency = market === "AL" ? "ALL" : "EUR";
     const retail = ceiling.prices.filter(price => price.scope === "retail" && price.currency === currency && price.unit === "L");
-    if (ceiling.decision_date <= today && retail.length) rows.push({ date: ceiling.decision_date, currency, prices: slotPrices(retail.map(price => [price.fuel, price.amount])), source: ceiling.authority, url: ceiling.source_url });
+    if (ceiling.decision_date <= today && Date.parse(ceiling.effective_from) <= now.getTime() && retail.length) rows.push({ date: ceiling.decision_date, currency, tier: "authority-announcement", ...(market === "XK" ? { through: ceiling.decision_date } : {}), prices: noticePrices(retail.map(price => [price.fuel, price.amount])), source: ceiling.authority, url: ceiling.source_url });
   }
   return rows.filter(row => Object.keys(row.prices).length).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
 }
 
-function noticeRow(country: string, notice: Notice | null, allPerEur: number | null): CountryPrices | null {
+function noticeRow(country: string, notice: Notice | null, allPerEur: number | null, today: string): CountryPrices | null {
   if (!notice) return null;
+  const { source, url, date, ...regional_notice } = notice;
   const rate = notice.currency === "EUR" ? 1 : allPerEur;
-  if (!rate) return null;
-  const eur = (fuel: Fuel) => { const value = notice.prices[fuel]; return value === undefined ? null : round(value / rate); };
-  const row = { country, gasoline95_eur: eur("gasoline95"), diesel_eur: eur("diesel"), lpg_eur: eur("lpg"), source: notice.source, source_url: notice.url, source_as_of: notice.date };
-  return FUELS.every(fuel => row[`${fuel}_eur`] === null || valid(row[`${fuel}_eur`])) && FUELS.some(fuel => row[`${fuel}_eur`] !== null) ? row : null;
+  const eur = (fuel: Fuel) => {
+    const value = rate && round((notice.prices[fuel] ?? NaN) / rate);
+    return valid(value) ? value : null;
+  };
+  return { country, gasoline95_eur: eur("gasoline95"), diesel_eur: eur("diesel"), lpg_eur: eur("lpg"), source, source_url: url, source_as_of: date, regional_notice,
+    ...(notice.through && notice.through < today ? { provenance: "historical-fallback" as const } : {}) };
 }
 
 export function composeAppFeed(eu: EuWeeklyFile | null, regional: RegionalNotice[], official: OfficialFile | null, allPerEur: number | null, now: Date): { latest: LatestEurope; trends: AppTrends } | null {
@@ -76,9 +80,9 @@ export function composeAppFeed(eu: EuWeeklyFile | null, regional: RegionalNotice
     diesel_eur: valid(fuels.diesel) ? fuels.diesel : null,
     lpg_eur: valid(fuels.lpg) ? fuels.lpg : null,
   }] : []);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const { day: today, time } = regionalLocalClock(now);
   for (const [market, name] of [["AL", "Albania"], ["XK", "Kosovo"]] as const) {
-    const row = noticeRow(name, newestNotice(market, regional, official, today), allPerEur);
+    const row = noticeRow(name, newestNotice(market, regional, official, today, time, now), allPerEur, today);
     if (row) countries.push(row);
   }
   countries.sort((a, b) => a.country.localeCompare(b.country));

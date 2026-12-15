@@ -200,6 +200,20 @@ export type TDict = {
   stationsLoadError: string;
   stationsTimeoutCached: string;
   linkUnavailable: string;
+  locationUsingPrevious: string;
+  regionExpired: string;
+  regionNotice: string;
+  regionReported: string;
+  regionCompareNote: string;
+  regionPetrol: string;
+  regionGas: string;
+  regionTripIntro: string;
+  adPrivacyChoices: string;
+  adPrivacyDetail: string;
+  adOptionsUnavailable: string;
+  independentApp: string;
+  alertForegroundOnly: string;
+  alertSaveFailed: string;
   dataUnavailable: string;
   // Home trip estimate (Living Road)
   tripPlan: string;
@@ -612,6 +626,20 @@ export const i18n: Record<Lang, TDict> = {
     stationsLoadError: "No station map answered. Try again in a moment, or pick a town below.",
     stationsTimeoutCached: "Live station search is taking longer than usual. Your saved results are ready.",
     linkUnavailable: "This link is unavailable right now.",
+    locationUsingPrevious: "Couldn’t get a new location. Still showing the previous search area.",
+    regionExpired: "Notice expired · historical prices",
+    regionNotice: "Dated official fuel notice",
+    regionReported: "Reported retail ceilings",
+    regionCompareNote: "Regional notices are shown separately from comparable EU averages.",
+    regionPetrol: "Petrol (grade unspecified)",
+    regionGas: "Gas (type unspecified)",
+    regionTripIntro: "Estimate your fuel budget from a dated regional price. Pump prices can differ.",
+    adPrivacyChoices: "Advertising privacy choices",
+    adPrivacyDetail: "Review or change your advertising consent",
+    adOptionsUnavailable: "Advertising options are unavailable right now.",
+    independentApp: "Fuel Today is an independent app and does not represent a government authority.",
+    alertForegroundOnly: "Alert saved. Background checks are unavailable on this device right now.",
+    alertSaveFailed: "Your alert change couldn’t be saved. Check your saved alerts and try again.",
     dataUnavailable: "Data unavailable",
     tripPlan: "Plan this trip",
     tripPlanA11y: "Plan a trip: go to the fuel cost estimate",
@@ -1025,6 +1053,20 @@ export const i18n: Record<Lang, TDict> = {
     stationsLoadError: "Asnjë hartë nuk u përgjigj. Provo sërish pas pak, ose zgjidh një qytet më poshtë.",
     stationsTimeoutCached: "Kërkimi i drejtpërdrejtë po zgjat më shumë se zakonisht. Rezultatet e ruajtura janë gati.",
     linkUnavailable: "Kjo lidhje nuk është e disponueshme tani.",
+    locationUsingPrevious: "Vendndodhja nuk u përditësua. Po shfaqet ende zona e kërkimit të mëparshëm.",
+    regionExpired: "Njoftimi ka skaduar · çmime historike",
+    regionNotice: "Njoftim zyrtar i datuar për karburantet",
+    regionReported: "Çmime tavan të raportuara për pakicën",
+    regionCompareNote: "Njoftimet rajonale shfaqen veçmas nga mesataret e krahasueshme të BE-së.",
+    regionPetrol: "Benzinë (pa oktan të përcaktuar)",
+    regionGas: "Gaz (pa lloj të përcaktuar)",
+    regionTripIntro: "Vlerëso koston e udhëtimit me një çmim rajonal të datuar. Çmimet në pompë mund të ndryshojnë.",
+    adPrivacyChoices: "Zgjedhjet e privatësisë për reklamat",
+    adPrivacyDetail: "Shiko ose ndrysho pëlqimin për reklamat",
+    adOptionsUnavailable: "Zgjedhjet për reklamat nuk janë të disponueshme tani.",
+    independentApp: "Karburanti Sot është një aplikacion i pavarur dhe nuk përfaqëson asnjë autoritet shtetëror.",
+    alertForegroundOnly: "Alarmi u ruajt. Kontrollet në sfond nuk janë të disponueshme në këtë pajisje tani.",
+    alertSaveFailed: "Ndryshimi i alarmit nuk u ruajt. Kontrollo alarmet e ruajtura dhe provo sërish.",
     dataUnavailable: "Të dhënat nuk disponohen",
     tripPlan: "Planifiko udhëtimin",
     tripPlanA11y: "Planifiko një udhëtim: shko te vlerësimi i kostos së karburantit",

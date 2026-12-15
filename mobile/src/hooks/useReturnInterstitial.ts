@@ -53,6 +53,7 @@ export function useReturnInterstitial(opts: Options) {
 
   useEffect(() => {
     if (!ad) return;
+    let showTimer: ReturnType<typeof setTimeout> | undefined;
     const sub = AppState.addEventListener("change", (next) => {
       const prev = appStateRef.current;
       appStateRef.current = next;
@@ -81,7 +82,7 @@ export function useReturnInterstitial(opts: Options) {
         lastShownRef.current = now;
         shownThisSessionRef.current += 1;
 
-        setTimeout(() => {
+        showTimer = setTimeout(() => {
           ad.show().catch(() => {});
         }, 500);
       } else {
@@ -89,7 +90,7 @@ export function useReturnInterstitial(opts: Options) {
       }
     });
 
-    return () => sub.remove();
+    return () => { sub.remove(); if (showTimer) clearTimeout(showTimer); };
   }, [ad, loaded, cooldownMs, maxPerSession, minBackgroundMs]);
 
   return {

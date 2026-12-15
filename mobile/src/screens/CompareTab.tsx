@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useApp } from "../context/AppContext";
+import { isRegionalFuel, regionalExpired } from "../utils/regionalFuel";
 import { useCompareModel } from "../hooks/useCompareModel";
 import { formatShortDate } from "../hooks/useHomeMarket";
 import type { FuelType } from "../types/fuel";
@@ -113,7 +114,11 @@ export default function CompareTab() {
   // ── Blocks ────────────────────────────────────────────────────────────────
 
   const statusNotes = ctx.data ? [
-    ctx.data.countries.filter((row) => model.visible.includes(row.country) && (row.provenance || (row.source_as_of && row.source_as_of !== ctx.data?.as_of))).map((row) => `${row.country}: ${row.provenance ? t.sourceDateUnverified : t.pricesOf(formatShortDate(row.source_as_of, t))}`).join(", ") || null,
+    ctx.data.countries.filter(row => model.visible.includes(row.country) && (isRegionalFuel(row) || row.provenance || (row.source_as_of && row.source_as_of !== ctx.data?.as_of))).map(row => {
+      const label = regionalExpired(row) ? t.regionExpired : row.regional_notice?.tier === "authority-announcement" ? t.regionNotice : isRegionalFuel(row) ? t.regionReported : row.provenance ? t.sourceDateUnverified : t.pricesOf(formatShortDate(row.source_as_of, t));
+      return `${row.country}: ${label}${isRegionalFuel(row) && row.source_as_of ? ` · ${formatShortDate(row.source_as_of, t)}` : ""}`;
+    }).join(", ") || null,
+    model.lanes.some(lane => !lane.comparable && lane.eur != null) ? t.regionCompareNote : null,
     ctx.error ? t.refreshFailed : null,
   ].filter(Boolean).join(" · ") : "";
   const status = ctx.data ? (

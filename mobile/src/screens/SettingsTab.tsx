@@ -9,7 +9,6 @@ import BottomSheet from "../components/ui/BottomSheet";
 import AnimatedPressable from "../components/ui/AnimatedPressable";
 import { makeSettingsStyles } from "./SettingsTab.styles";
 import { PLAY_STORE_URL } from "../constants/urls";
-import { ADS_ENABLED } from "../constants/ads";
 import { formatShortDate } from "../hooks/useHomeMarket";
 
 declare const require: (name: string) => any;
@@ -94,7 +93,7 @@ export default function SettingsTab() {
         </View>
 
         <Section title={ctx.t.appSupport}>
-          {ADS_ENABLED ? (
+          {ctx.canLoadAds ? (
             <>
               <SettingsRow
                 icon="gift-outline"
@@ -114,12 +113,18 @@ export default function SettingsTab() {
         </Section>
 
         <Section title={ctx.t.aboutSection}>
+          {ctx.privacyOptions ? <>
+            <SettingsRow icon="options-outline" tone="violet" label={ctx.t.adPrivacyChoices} detail={ctx.t.adPrivacyDetail} onPress={async () => {
+              if (!await ctx.showPrivacyOptions()) ctx.showToast(ctx.t.adOptionsUnavailable);
+            }} />
+            <Divider />
+          </> : null}
           <SettingsRow icon="shield-checkmark-outline" tone="violet" label={ctx.t.privacyPolicy} detail={ctx.t.privacyPolicySubtitle} external onPress={() => openExternal(PRIVACY_URL)} />
           <Divider />
           <SettingsRow icon="document-text-outline" tone="slate" label={ctx.t.termsOfUse} detail={ctx.t.termsOfUseSubtitle} external onPress={() => openExternal(TERMS_URL)} />
         </Section>
 
-        <View style={s.footer}><Text style={s.footerBrand}>Karburanti Sot</Text>{version ? <Text style={s.footerVersion}>{ctx.t.version} {version}</Text> : null}</View>
+        <View style={s.footer}><Text style={s.footerBrand}>Karburanti Sot</Text><Text style={s.footerVersion}>{ctx.t.independentApp}</Text>{version ? <Text style={s.footerVersion}>{ctx.t.version} {version}</Text> : null}</View>
       </ScrollView>
 
       <BottomSheet theme={ctx.theme} open={languageOpen} title={ctx.t.chooseLanguage} closeLabel={ctx.t.close} onClose={() => setLanguageOpen(false)}>

@@ -6,7 +6,7 @@ import { acquireLocation, permissionStep } from "../src/utils/locationAcquisitio
 import { shouldLocateOnFocus, validPosition } from "../src/utils/locationPolicy";
 import { readStationCache } from "../src/utils/stationCache";
 import { albaniaArea, inAlbaniaSnapshotArea, nominatimToElements, requestStations } from "../src/utils/stationRequest";
-import { parseStationSnapshot } from "../src/utils/stationSnapshot";
+import { parseStationSnapshot, readHours, stationTimeZone } from "../src/utils/stationSnapshot";
 
 const position = (lat: number, lon: number, timestamp = Date.now(), accuracy = 30) => ({ timestamp, coords: { latitude: lat, longitude: lon, accuracy } });
 const center = { lat: 42.0683, lon: 19.5126 };
@@ -21,7 +21,8 @@ test("permission states map to locate, explanation, or Settings", () => {
 test("foreground and tab focus do not loop GPS or replace a chosen place", () => {
   assert.equal(shouldLocateOnFocus(false, "granted", "device", false, 0), false);
   assert.equal(shouldLocateOnFocus(true, "granted", "device", false, 0), true);
-  assert.equal(shouldLocateOnFocus(true, "granted", "device", true, 0), false);
+  assert.equal(shouldLocateOnFocus(true, "granted", "device", true, 290_000, 300_000, 290_000), false);
+  assert.equal(shouldLocateOnFocus(true, "granted", "device", true, 1_000, 300_000, 1_000), true);
   assert.equal(shouldLocateOnFocus(true, "granted", "city", true, 0), false);
   assert.equal(shouldLocateOnFocus(true, "granted", "lastKnown", true, 10_000, 70_001), true);
   assert.equal(shouldLocateOnFocus(true, "denied", "device", false, 0), false);
@@ -36,9 +37,9 @@ test("recent fix enforces age and accuracy; a fresh fix is not mislabelled", () 
 });
 
 test("services off and cold GPS timeout finish with actionable outcomes", async () => {
-  const off = await acquireLocation({ servicesEnabled: async () => false, recent: async () => null, fresh: async () => null }, () => false, () => true, () => false);
+  const off = await acquireLocation({ servicesEnabled: async () => false, recent: async () => null, fresh: async () => null }, () => false, () => true);
   assert.equal(off.issue, "servicesOff");
-  const cold = await acquireLocation({ servicesEnabled: async () => true, recent: async () => null, fresh: () => new Promise(() => {}) }, () => false, () => true, () => false, { services: 10, recent: 10, fresh: 15 });
+  const cold = await acquireLocation({ servicesEnabled: async () => true, recent: async () => null, fresh: () => new Promise(() => {}) }, () => false, () => true, { services: 10, recent: 10, fresh: 15 });
   assert.equal(cold.issue, "noFix");
 });
 
@@ -46,7 +47,7 @@ test("recent fix is offered before fresh GPS completes, then upgraded", async ()
   let finishFresh!: (value: ReturnType<typeof position>) => void;
   const seen: string[] = [];
   const run = acquireLocation({ servicesEnabled: async () => true, recent: async () => position(42.2, 19.4), fresh: () => new Promise((resolve) => { finishFresh = resolve; }) },
-    (_, source) => { seen.push(source); return true; }, () => true, () => seen.length > 0);
+    (_, source) => { seen.push(source); return true; }, () => true);
   await new Promise((resolve) => setTimeout(resolve, 5));
   assert.deepEqual(seen, ["lastKnown"]);
   finishFresh(position(42.201, 19.401));
@@ -59,7 +60,7 @@ test("a manual place selection supersedes pending GPS without overwriting it", a
   let finishFresh!: (value: ReturnType<typeof position>) => void;
   const seen: string[] = [];
   const run = acquireLocation({ servicesEnabled: async () => true, recent: async () => null, fresh: () => new Promise((resolve) => { finishFresh = resolve; }) },
-    (_, source) => { seen.push(source); return true; }, () => current, () => false);
+    (_, source) => { seen.push(source); return true; }, () => current);
   await new Promise((resolve) => setTimeout(resolve, 5));
   current = false;
   finishFresh(position(42.2, 19.4));
@@ -81,6 +82,28 @@ test("v5 node and way elements parse, sort by real distance, and permit empty re
   assert.equal(stations[1].isOpen24Hours, true);
   assert.deepEqual(parseStationSnapshot({ elements: [] }, center), []);
   assert.throws(() => parseStationSnapshot({ message: "bad" }, center), /invalid-response/);
+});
+
+test("stations respect the selected radius, unique IDs and their own timezone", () => {
+  const berlin = { lat: 52.52, lon: 13.405 };
+  const station = { type: "node", id: 1, ...berlin, tags: { opening_hours: "07:00-19:00" } };
+  const at = new Date("2026-12-15T18:15:00Z");
+  const result = parseStationSnapshot({ elements: [station, station, { ...station, id: 2, lat: berlin.lat + 1 }] }, berlin, at, 5000);
+  assert.equal(result.length, 1);
+  assert.equal(stationTimeZone(berlin), "Europe/Berlin");
+  assert.equal(result[0].isOpenNow, false);
+  assert.equal(readHours("07:00-19:00", at, "America/New_York").isOpenNow, true);
+  assert.equal(readHours("07:00-19:00", at, result[0].timeZone).hoursChangeLocal, "07:00");
+});
+
+test("a global provider timeout envelope tries the next provider", async () => {
+  const urls: string[] = [];
+  const fetcher: typeof fetch = async input => {
+    urls.push(String(input));
+    return new Response(JSON.stringify(urls.length === 1 ? { elements: [], remark: "runtime error: Query timed out" } : []));
+  };
+  await requestStations({ lat: 52.52, lon: 13.405 }, 5000, new AbortController().signal, fetcher);
+  assert.match(urls[1], /nominatim\.openstreetmap\.org/);
 });
 
 test("Albania snapshot and international GPS use appropriate endpoints", async () => {

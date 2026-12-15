@@ -43,7 +43,6 @@ export function checkStationAlerts(lang: "en" | "sq", notify: (title: string, bo
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     const next = [...rules];
-    const messages: string[] = [];
     try {
       for (let i = 0; i < rules.length && !controller.signal.aborted; i++) {
         const r = rules[i];
@@ -53,14 +52,14 @@ export function checkStationAlerts(lang: "en" | "sq", notify: (title: string, bo
         if (result.status !== "ok" || result.cached) continue;
         const station = result.stations.find(s => s.id === r.stationId);
         const evaluation = evaluateStationAlert(r, station, Date.now());
-        next[i] = evaluation.rule;
         if (evaluation.reading && station) {
           const price = evaluation.reading;
-          messages.push(`${station.address}, ${station.city} · FR · ${price.grade} ${price.eur} EUR/L\n${price.observedAt.replace("T", " ").slice(0,16)} UTC · prix-carburants.gouv.fr`);
+          const message = `${station.address}, ${station.city} · FR · ${price.grade} ${price.eur} EUR/L\n${price.observedAt.replace("T", " ").slice(0,16)} UTC · prix-carburants.gouv.fr`;
+          if (!await notify(lang === "sq" ? "Alarm për çmimin në stacion" : "Station price alert", message).catch(() => false)) continue;
         }
+        next[i] = evaluation.rule;
       }
       if (next.some((rule, i) => rule !== rules[i])) await write(next);
-      for (const message of messages) await notify(lang === "sq" ? "Alarm për çmimin në stacion" : "Station price alert", message);
     } finally { clearTimeout(timer); }
   });
 }

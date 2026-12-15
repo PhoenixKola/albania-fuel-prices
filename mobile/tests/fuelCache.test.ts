@@ -21,3 +21,12 @@ test("repeat refreshes preserve the previous comparable publication and reject r
   assert.equal(acceptFuelRefresh(earlier, current, null), null);
   assert.equal(acceptFuelRefresh({ ...current, source: "new-provider" }, current, earlier)?.previous, null);
 });
+
+test("an independently dated row survives an older or partial delivery within the same EU week", () => {
+  const countries = (date: string) => current.countries.map(row => row.country === "Kosovo" ? { ...row, source_as_of: date } : row);
+  const newer = { ...current, countries: countries("2026-12-15") };
+  const older = { ...current, countries: countries("2026-12-11") };
+  assert.equal(acceptFuelRefresh(older, newer, null)?.current.countries.find(row => row.country === "Kosovo")?.source_as_of, "2026-12-15");
+  const missing = { ...current, countries: current.countries.filter(row => row.country !== "Kosovo") };
+  assert.equal(acceptFuelRefresh(missing, newer, null)?.current.countries.find(row => row.country === "Kosovo")?.provenance, "historical-fallback");
+});

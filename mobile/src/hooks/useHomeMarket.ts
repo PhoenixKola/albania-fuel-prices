@@ -6,7 +6,8 @@ import type { TDict } from "../i18n";
 import { convertEur, getCurrencyForCountry } from "../utils/currency";
 import { getFuelPrice } from "../utils/fuel";
 import { isEuropeanCountry } from "../utils/regions";
-import { isUnverifiedMarket, rankableEurope } from "../utils/ranking";
+import { rankableEurope, separateReference } from "../utils/ranking";
+import { isRegionalFuel, regionalExpired } from "../utils/regionalFuel";
 import { getTrendSeries, getWeeklyDeltaEur } from "./useTrends";
 
 export const FUEL_ORDER: FuelType[] = ["diesel", "gasoline95", "lpg"];
@@ -20,6 +21,7 @@ export type Freshness =
   | { kind: "loading" }
   | { kind: "none" }
   | { kind: "unverified"; savedAt: string | null }
+  | { kind: "expired"; asOf: string }
   | { kind: "fresh"; asOf: string; stale: boolean }
   | { kind: "offline"; asOf: string; savedAt: string | null; checking: boolean };
 
@@ -99,7 +101,7 @@ export function useHomeMarket() {
 
   const signal = useMemo(() => {
     const inEurope = isEuropeanCountry(country);
-    const comparable = current != null && !isUnverifiedMarket(selected);
+    const comparable = current != null && !separateReference(selected);
     const rank =
       comparable && europe.total && inEurope ? europe.rows.filter((r) => r.price < current).length + 1 : null;
     const diffEur = comparable && europe.average != null ? current - europe.average : null;
@@ -108,7 +110,7 @@ export function useHomeMarket() {
     // fetch when trends are unavailable (same semantics as before the redesign).
     const weekly = getWeeklyDeltaEur(trends, country, fuelType);
     const previous = getFuelPrice(prevSelected, fuelType);
-    const deltaEur = weekly ?? (current != null && previous != null ? current - previous : null);
+    const deltaEur = comparable ? weekly ?? (current != null && previous != null ? current - previous : null) : null;
 
     return { rank, diffEur, deltaEur, inEurope };
   }, [country, current, europe, trends, fuelType, prevSelected, selected]);
@@ -132,7 +134,6 @@ export function useHomeMarket() {
   const saved = useMemo(() => {
     const byCountry = new Map((data?.countries ?? []).map((c) => [c.country, c]));
     return favorites
-      .filter((c) => byCountry.has(c))
       .map((c) => {
         const price = getFuelPrice(byCountry.get(c), fuelType);
         return {
@@ -145,17 +146,19 @@ export function useHomeMarket() {
 
   const freshness: Freshness = useMemo(() => {
     if (!data) return ctx.loading ? { kind: "loading" } : { kind: "none" };
+    if (!selected) return { kind: "none" };
+    if (regionalExpired(selected)) return { kind: "expired", asOf: formatShortDate(selected.source_as_of, t) };
     if (selected?.provenance === "date-unverified" || selected?.provenance === "historical-fallback") {
       return { kind: "unverified", savedAt: selected.source_as_of ? formatShortDate(selected.source_as_of, t) : null };
     }
-    if (selected?.source_as_of && selected.source_as_of !== data.as_of) {
+    if (isRegionalFuel(selected) && selected.source_as_of && !ctx.isFromCache) {
       const ownMs = new Date(`${selected.source_as_of}T12:00:00`).getTime();
       return { kind: "fresh", asOf: formatShortDate(selected.source_as_of, t), stale: !Number.isFinite(ownMs) || (Date.now() - ownMs) / 86400000 > STALE_AFTER_DAYS };
     }
     if (ctx.isFromCache) {
       return {
         kind: "offline",
-        asOf: formatShortDate(data.as_of, t),
+        asOf: formatShortDate(selected.source_as_of ?? data.as_of, t),
         savedAt: ctx.cacheSavedAtUtc ? formatShortDate(ctx.cacheSavedAtUtc, t, true) : null,
         checking: ctx.loading || ctx.refreshing,
       };

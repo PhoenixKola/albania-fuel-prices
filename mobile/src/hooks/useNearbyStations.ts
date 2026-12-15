@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_STATIONS_CACHE_KEY } from "../constants/storage";
-import { is24Hours, parseStationSnapshot, readHours } from "../utils/stationSnapshot";
+import { is24Hours, parseStationSnapshot, readHours, stationTimeZone } from "../utils/stationSnapshot";
 import { albaniaArea, requestStations, type StationSource } from "../utils/stationRequest";
 import { readStationCache, type CacheEnvelope } from "../utils/stationCache";
+import { haversineKm } from "../utils/geo";
 
 export type Station = {
   id: string;
@@ -19,8 +20,9 @@ export type Station = {
   isOpen24Hours?: boolean;
   /** Derived from the listed opening_hours; null when not listed or not machine-readable. */
   isOpenNow?: boolean | null;
-  /** Next listed open/close change within 24 h, epoch ms. */
-  hoursChangeAtMs?: number | null;
+  timeZone?: string;
+  /** Next listed state change, in the station's local time. */
+  hoursChangeLocal?: string | null;
 };
 
 export type StationsError = "timeout" | "failed" | null;
@@ -41,7 +43,7 @@ function withFreshHours(stations: Station[]): Station[] {
     ...st,
     name: st.name === LEGACY_UNNAMED && !st.brand ? "" : st.name,
     isOpen24Hours: is24Hours(st.openingHours),
-    ...readHours(st.openingHours, now),
+    ...readHours(st.openingHours, now, st.timeZone ?? stationTimeZone(st)),
   }));
 }
 
@@ -69,7 +71,10 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     const env = readStationCache(await AsyncStorage.getItem(STORAGE_STATIONS_CACHE_KEY).catch(() => null), { lat: centerLat, lon: centerLon }, radiusM, strict);
     if (!env || requestId !== requestIdRef.current || (knownAlbanianPlace && env.source !== "snapshot")) return null;
 
-    setStations(withFreshHours(env.stations));
+    const center = { lat: centerLat, lon: centerLon };
+    const stations = [...new Map(env.stations.map(st => [st.id, { ...st, distanceKm: haversineKm(center, st) }])).values()]
+      .filter(st => st.distanceKm * 1000 <= radiusM).sort((a, b) => a.distanceKm - b.distanceKm);
+    setStations(withFreshHours(stations));
     setFromCache(true);
     setSource(env.source === "global" ? "global" : "snapshot");
     setCacheSavedAtUtc(env.savedAtUtc);
@@ -94,7 +99,7 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     try {
       const { json, source: fetchedSource } = await requestStations({ lat: centerLat, lon: centerLon }, radiusM, controller.signal, fetch, knownAlbanianPlace);
       if (requestId !== requestIdRef.current) return;
-      const parsed = parseStationSnapshot(json, { lat: centerLat, lon: centerLon });
+      const parsed = parseStationSnapshot(json, { lat: centerLat, lon: centerLon }, new Date(), radiusM);
 
       const savedAtUtc = new Date().toISOString();
       setStations(parsed);
@@ -157,7 +162,8 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") recheckHours();
     });
-    return () => sub.remove();
+    const timer = setInterval(() => { if (AppState.currentState === "active") recheckHours(); }, 60_000);
+    return () => { sub.remove(); clearInterval(timer); };
   }, [recheckHours]);
 
   return { stations, totalCount: stations.length, loading, error, refresh, recheckHours, fromCache, source, cacheSavedAtUtc };

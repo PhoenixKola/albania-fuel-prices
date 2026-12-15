@@ -8,7 +8,7 @@ import { albaniaSqModel, albaniaAlternates, pairedAlbaniaPath, SQ_ALBANIA_PATH, 
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
 
 const now = new Date("2026-11-15T12:00:00Z");
-const data: LatestEurope = { ...latest as LatestEurope, as_of: "2026-11-09", countries: (latest as LatestEurope).countries.map(row => row.country === "Albania" ? { ...row, source_as_of: undefined, provenance: undefined } : row.country === "Kosovo" ? { ...row, provenance: "historical-fallback" as const, source_as_of: undefined, last_observed_at: "2026-10-20" } : row) };
+const data: LatestEurope = { ...latest as LatestEurope, as_of: "2026-11-09", countries: (latest as LatestEurope).countries.map(row => row.country === "Albania" ? { ...row, gasoline95_eur: 1.82, source_as_of: undefined, provenance: undefined } : row.country === "Kosovo" ? { ...row, provenance: "historical-fallback" as const, source_as_of: undefined, last_observed_at: "2026-10-20" } : row) };
 
 test("Albanian answer and 50L arithmetic use the accepted dated snapshot", () => {
   const model = albaniaSqModel(data, null, now);
