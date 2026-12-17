@@ -223,8 +223,15 @@ export async function main(deps: Deps) {
               .flatMap(result => result.status === "fulfilled" ? [result.value] : []).join("\n");
           })(),
         ]);
-        const lead = results.flatMap(result => result.status === "fulfilled" ? mintiDailyLinks(result.value) : [])
+        let lead = results.flatMap(result => result.status === "fulfilled" ? mintiDailyLinks(result.value) : [])
           .filter(entry => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || (b.through ?? b.date).localeCompare(a.through ?? a.date))[0];
+        // The news listing can lag behind the published daily page. Require both
+        // the dated heading and the ministry image before surfacing a review lead.
+        if (!lead || (lead.through ?? lead.date) < today) {
+          const url = `${MINTI_HOME}news/cmimet-e-derivateve-te-naftes-per-daten-${today.split("-").reverse().join("-")}/`;
+          const html = await fetchText(url).catch(() => "");
+          if (mintiNoticeImage(html, today)) lead = { url, date: today };
+        }
         if (!lead) throw new Error("No dated daily notices found on the ministry news index.");
         let revision = false;
         if (xk?.document && xk.date === lead.date) {
@@ -294,6 +301,7 @@ export async function main(deps: Deps) {
     status: reports.find(r => r.id === "europe")?.status === "disabled" ? "RETIRED" : europeStatus === "SOURCE_DATE_CONFLICT" ? "SOURCE_DATE_CONFLICT" : europeStatus === "UPDATED" ? "UPDATED" : "UNCHANGED",
     conflict_count: String(conflict.length),
     conflict_sample: JSON.stringify(conflict.slice(0, 12)),
+    eu_status: reports.find(r => r.id === "eu-weekly")?.status ?? "skipped",
     health_alerts: alerts.join("\n") || "none",
   });
   return { reports, written, alerts };

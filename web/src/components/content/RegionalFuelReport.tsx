@@ -1,3 +1,4 @@
+import { countAction } from "../../services/events";
 import { useState } from "react";
 import TripSelect from "./TripSelect";
 import type { Lang } from "../../models/i18n";
@@ -46,12 +47,14 @@ function EmbedOptions({ lang, interactive }: { lang: Lang; interactive: boolean 
   async function copyHtml() {
     try {
       await navigator.clipboard.writeText(snippet);
+      countAction("widget");
       setStatus("copied");
     } catch {
       setStatus("copyFailed");
     }
   }
-  return <details className="regionalFuelEmbed" onChange={() => setStatus(null)}>
+  const [open, setOpen] = useState(() => interactive && typeof window !== "undefined" && window.location.hash === "#embed");
+  return <details id="embed" open={open} onToggle={event => setOpen(event.currentTarget.open)} className="regionalFuelEmbed" onChange={() => setStatus(null)}>
     <summary>{c.embed}</summary>
     <p>{interactive ? c.embedHelp : c.staticHelp}</p>
     {interactive && <div className="regionalFuelFields">
@@ -60,6 +63,7 @@ function EmbedOptions({ lang, interactive }: { lang: Lang; interactive: boolean 
       <TripSelect label={c.lang} value={locale} onChange={v => setLocale(locales.find(l => l === v) ?? lang)} options={[{ value: "en", label: "English" }, { value: "sq", label: "Shqip" }]} />
       <TripSelect label={c.theme} value={theme} onChange={v => setTheme(themes.find(t => t === v) ?? "auto")} options={themes.map(v => ({ value: v, label: c.themes[v] }))} />
     </div>}
+    {interactive && open && <iframe title={c.preview} src={embedPath(choice)} loading="lazy" width="100%" height="380" style={{border:0}} referrerPolicy="no-referrer" />}
     <label className="regionalFuelCode">{c.snippet}<textarea rows={4} readOnly value={snippet} onFocus={e => e.currentTarget.select()} spellCheck={false} /></label>
     <div className="regionalFuelLinks">
       {interactive && <button type="button" className="editorialAction editorialActionPrimary" onClick={copyHtml}>{c.copy}</button>}

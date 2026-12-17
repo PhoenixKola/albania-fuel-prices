@@ -1,3 +1,4 @@
+import { growthPages } from "../src/config/growth";
 /** Build gate: source-dated country copy must agree with crawlable HTML and FAQ JSON-LD. */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -25,7 +26,7 @@ const data: LatestEurope = WEB_REFERENCE;
 const legacy = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../data/latest.json"), "utf8")) as LatestEurope;
 const sitemap = readFileSync(resolve(dist, "sitemap.xml"), "utf8");
 const required = [
-  SQ_ALBANIA_PATH, FRANCE_TOOL_PATH,
+  SQ_ALBANIA_PATH, FRANCE_TOOL_PATH, ...growthPages.map(page => page.path),
   "/", "/fuel-prices/albania", "/fuel-prices/kosovo", "/fuel-prices/greece",
   "/fuel-prices/italy", "/fuel-prices/croatia", "/fuel-prices/portugal",
   "/compare", "/trip-cost-calculator", "/fuel-detour-calculator", "/stations", "/road-status", "/market-report",
@@ -54,6 +55,10 @@ for (const [route, lastmod] of indexed) {
   assert.ok(head.includes(`<meta name="eu-reference-as-of" content="${data.as_of}"`), `${route}: EU reference marker`);
   assert.ok(head.includes(`<meta name="data-as-of" content="${legacy.as_of}"`), `${route}: legacy data marker`);
   assert.doesNotMatch(html, /cargopedia/i, `${route}: no unlicensed source`);
+  if (route === "/methodology") assert.ok(html.includes('id="data-status"'));
+  if (route === "/") for (const link of ["/about", "/editorial-policy", "/disclaimer", "/daily-challenge", "/fuel-quiz"]) {
+    assert.ok(html.includes(`href="${link}"`), `Missing homepage link to ${link}`);
+  }
   const title = head.match(/<title>(.*?)<\/title>/)?.[1];
   assert.ok(title && !titles.has(title), `${route}: missing or duplicate title`);
   titles.add(title);
@@ -71,7 +76,7 @@ for (const [route, lastmod] of indexed) {
   assert.equal(count(/<meta name="description"/g), 1, `${route}: description`);
   assert.equal(count(/<link rel="canonical"/g), 1, `${route}: canonical`);
   assert.equal([...html.matchAll(/<h1\b/g)].length, 1, `${route}: H1`);
-  assert.match(html, route === FRANCE_TOOL_PATH ? /<html[^>]+lang="fr"/ : route === SQ_ALBANIA_PATH ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
+  assert.match(html, route === FRANCE_TOOL_PATH ? /<html[^>]+lang="fr"/ : route.startsWith("/sq/") ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
   if (route === FRANCE_TOOL_PATH) {
     assert.match(html, /<h1[^>]*>Prix des carburants en France par station/);
     assert.match(html, /Licence Ouverte 2\.0/);
@@ -95,7 +100,7 @@ for (const [route, lastmod] of indexed) {
     assert.ok(html.includes(escapeHtml(model.answer)), "Albanian page: accepted source-dated first answer");
     if (model.notice?.prices.diesel) assert.ok(html.includes(escapeHtml(model.faqs[1].answer)), "Dated 50 L budget");
     else for (const fuel of model.fuels) assert.ok(html.includes(escapeHtml(model.price(fuel.eur))), "Albanian page: accepted per-litre prices");
-    for (const target of [EN_ALBANIA_PATH, "/methodology", "/stations", "/trip-cost-calculator", "/fuel-prices/kosovo", "/fuel-prices/greece"]) assert.ok(html.includes(`href="${target}"`), `Albanian crawlable link: ${target}`);
+    for (const target of [EN_ALBANIA_PATH, "/methodology", "/sq/pikat-e-karburantit", "/sq/llogaritesi-i-karburantit", "/sq/cmimet-e-karburanteve-kosove", "/fuel-prices/greece"]) assert.ok(html.includes(`href="${target}"`), `Albanian crawlable link: ${target}`);
     const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert.ok(json);
     assert.deepEqual(JSON.parse(json[1]), sqAlbaniaSchema(data));
@@ -104,7 +109,8 @@ for (const [route, lastmod] of indexed) {
   }
   if (route === "/fuel-detour-calculator") {
     const copy = fuelDetourCopy.en;
-    const result = calculateFuelDetour(DEFAULT_DETOUR, data);
+    const fx = Number(html.match(/data-detour-fx="([^"]*)"/)?.[1]) || null;
+    const result = calculateFuelDetour(DEFAULT_DETOUR, data, new Date(), fx);
     for (const phrase of [copy.title, copy.lede, copy.method, copy.limits,
       ...(result ? [
         ...(result.comparison.stale ? [copy.stale] : []),

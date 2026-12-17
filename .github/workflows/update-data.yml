@@ -3,9 +3,38 @@ name: Update fuel data (Europe)
 on:
   schedule:
     - cron: "15 6 * * *"
-    # A second pass after both markets generally publish their notices.
+    # Recheck after 10:00 local time, when Kosovo's daily notices usually start.
+    - cron: "17 9 * * *"
+    # Afternoon pass for later publications.
     - cron: "20 15 * * *"
   workflow_dispatch:
+    inputs:
+      source:
+        description: 'Optional reviewed notice URL (MINTI announcement or Albanian news article)'
+        type: string
+      evidence:
+        description: 'MINTI image URL or independent second Albanian article URL'
+        type: string
+      effective:
+        description: 'Local date YYYY-MM-DD and optional time HH:MM, separated by a space'
+        type: string
+      diesel:
+        description: 'Retail diesel per litre (ALL for Albania, EUR for Kosovo)'
+        type: string
+      petrol:
+        description: 'Retail petrol per litre (unspecified grade)'
+        type: string
+      gas:
+        description: 'Retail gas per litre'
+        type: string
+      autogas:
+        description: 'Source explicitly specifies automotive LPG'
+        type: boolean
+        default: false
+      reviewed:
+        description: 'I checked the sources, effective period, fuel grades, currency and retail prices'
+        type: boolean
+        default: false
 
 jobs:
   update:
@@ -19,6 +48,7 @@ jobs:
       issues: write
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
+      eu_status: ${{ steps.ingest.outputs.eu_status }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,6 +65,13 @@ jobs:
       - name: Test ingest
         working-directory: ingest
         run: npm test
+
+      - name: Validate manually reviewed regional notice
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: ingest
+        env:
+          REVIEW_INPUTS: ${{ toJSON(inputs) }}
+        run: npx --no-install tsx submitNotice.ts
 
       - name: Run ingest
         id: ingest
@@ -151,7 +188,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/latest.json data/history.json data/trends.json data/v2/*.json data/road-scan.json
+          git add ingest/review/regional.json data/latest.json data/history.json data/trends.json data/v2/*.json data/road-scan.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -172,3 +209,15 @@ jobs:
       issues: write
     uses: ./.github/workflows/deploy-web.yml
     secrets: inherit
+
+
+  # Report ingestion failures independently so other verified streams can still deploy.
+  verify-eu:
+    needs: update
+    if: needs.update.outputs.eu_status == 'unavailable' || needs.update.outputs.eu_status == 'quarantined'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Flag rejected or unreadable EU workbook
+        run: |
+          echo "::error::EU import failed. Last verified prices retained. See the ingest summary and Fuel data stream health issue."
+          exit 1

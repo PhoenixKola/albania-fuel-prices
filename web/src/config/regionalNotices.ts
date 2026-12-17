@@ -84,7 +84,11 @@ export function noticeAnswer(name: string, lang: "en" | "sq", now = Date.now()) 
 }
 
 export function regionalDate(date: string, lang: Lang) {
-  return new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z"));
+  if (lang === "sq") {
+    const [year, month, day] = date.split("-").map(Number);
+    return `${day} ${["jan", "shk", "mar", "pri", "maj", "qer", "kor", "gsh", "sht", "tet", "nën", "dhj"][month - 1]} ${year}`;
+  }
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z"));
 }
 
 export function regionalDateRange(row: Pick<RegionalNotice, "date" | "through">, lang: Lang) {

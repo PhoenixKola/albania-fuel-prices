@@ -1,3 +1,4 @@
+import { PLANNER, SQ_PLANNER, SQ_TRIP, SQ_STATIONS, SQ_KOSOVO, SQ_BOARD, fuelPages } from "./config/growth";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, useLocation } from "react-router-dom";
@@ -6,6 +7,7 @@ import { SQ_ALBANIA_PATH } from "./config/localizedAlbania";
 import { normalizeCanonicalPath } from "./utils/canonical";
 import { FRANCE_TOOL_PATH } from "./config/franceTool";
 import "./styles/global.css";
+import "./styles/growth.css";
 import "./styles/road.css";
 import "./styles/station-pilot.css";
 
@@ -38,9 +40,12 @@ function preloadInitialRoute(path: string): Promise<unknown> {
   if (path.startsWith("/fuel-prices/")) return import("./pages/CountryFuelPricesPage");
   if (path.startsWith("/road-status")) return import("./pages/RoadStatusPage");
   if (path.startsWith("/insights/")) return import("./pages/InsightArticlePage");
+  if (path === PLANNER || path === SQ_PLANNER) return import("./pages/FuelPlanner");
+  if (path === SQ_BOARD || path === SQ_KOSOVO || fuelPages.some(page => page.path === path)) return import("./pages/AlbanianGuide");
   switch (path) {
     case "/": return Promise.resolve();
     case SQ_ALBANIA_PATH: return import("./pages/AlbaniaSqPage");
+    case SQ_STATIONS:
     case "/stations": return import("./pages/StationsPage");
     case "/compare": return import("./pages/ComparePage");
     case "/rankings": return import("./pages/RankingsPage");
@@ -57,6 +62,7 @@ function preloadInitialRoute(path: string): Promise<unknown> {
     case "/methodology": return import("./pages/MethodologyPage");
     case "/how-fuel-prices-work": return import("./pages/HowFuelPricesWorkPage");
     case "/europe-fuel-comparison": return import("./pages/EuropeFuelComparisonPage");
+    case SQ_TRIP:
     case "/trip-cost-calculator": return import("./pages/TripCostCalculatorPage");
     case "/fuel-detour-calculator": return import("./pages/FuelDetourCalculatorPage");
     case "/albania-car-rental-guide": return import("./pages/AlbaniaCarRentalGuidePage");

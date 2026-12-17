@@ -2,7 +2,7 @@ import { alNoticeHealth } from "../streams/regionalHealth";
 import type { OfficialCeiling } from "../v2/contracts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import reviewed from "../review/regional.json";
+import reviewed from "./regional.fixture.json";
 import { albaniaNoticeLinks, mintiDailyLinks, mintiNoticeImage, validateRegional } from "../v2/regional";
 
 const day = "2026-12-11";

@@ -1,0 +1,80 @@
+import { useState } from "react";
+import { fuelPages, growthPages, SQ_BOARD, SQ_KOSOVO, SQ_PLANNER, SQ_STATIONS, SQ_TRIP } from "../config/growth";
+import { regionalAmount, regionalDateRange, regionalFuelForSlot, regionalLabel, regionalNames, regionalNotices, regionalScope } from "../config/regionalNotices";
+import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
+import RegionalBrief from "../components/fuel/RegionalBrief";
+import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
+import NoticeShare from "../components/content/NoticeShare";
+
+function FuelReading({ page }: { page: typeof fuelPages[number] }) {
+  const [litres, setLitres] = useState(String(page.litres));
+  const slot = page.fuel === "gas" ? "lpg" : page.fuel === "gasoline" ? "gasoline95" : "diesel";
+  const notices = regionalNotices("AL");
+  const row = notices[0];
+  const fuel = regionalFuelForSlot(row,slot);
+  const amount = fuel && row?.prices[fuel];
+  if (!row || !amount || !fuel) return <p>Njoftimi i fundit nuk jep çmim për këtë karburant. Kontrollo çmimin në stacion.</p>;
+  const history = notices.filter(item => item.tier === row.tier && item.prices[fuel] && item.currency === row.currency).slice(0,12);
+  const previous = history[1]?.prices[fuel];
+  const delta = Number(amount) - Number(previous);
+  const volume = Number(litres);
+  return <>
+    <div className="ksGrid">
+      <section className="ksBoard">
+        <span className="travelEyebrow">{regionalNames[fuel][1]} · Shqipëri</span>
+        <strong>{regionalAmount(amount,row.currency,"sq")}/L</strong>
+        <p>{regionalLabel(row,"sq")} · <time dateTime={row.date}>{regionalDateRange(row,"sq")}</time> {row.time && " · " + row.time}</p>
+        <small>{regionalScope(row,"sq")}</small>
+        <p>{row.sources.map(source => <a key={source.url} href={source.url}>{source.publisher} ↗ </a>)}</p>
+      </section>
+      <section className="tripForm"><h2>Sa kushton furnizimi?</h2>
+        <label>Litrat<input type="number" value={litres} min="1" max="500" step="1" onChange={e=>setLitres(e.target.value)} /></label>
+        <output aria-live="polite">{Number.isInteger(volume) && volume >= 1 && volume <= 500 ? litres + " L × " + amount + " = " + regionalAmount(amount,row.currency,"sq",volume) : "Vendos nga 1 deri në 500 litra të plota."}</output>
+        <p>{page.note}</p>
+      </section>
+    </div>
+    <section><h2>Ndryshimet e fundit</h2>
+      <p>{previous ? (delta === 0 ? "Pa ndryshim" : (delta > 0 ? "Rritje me " : "Ulje me ") + Math.abs(delta).toFixed(2) + " lekë/L") + " krahasuar me njoftimin e " + regionalDateRange(history[1],"sq") + "." : "Nuk ka ende një njoftim tjetër të krahasueshëm."} Krahasohen vetëm njoftimet për të njëjtin lloj karburanti dhe të njëjtin nivel verifikimi.</p>
+      {history.map(item => <div className="ksReading" key={item.date+item.time}><a href={item.sources[0].url}>{regionalDateRange(item,"sq")} ↗</a><b>{regionalAmount(item.prices[fuel]!,item.currency,"sq")}/L</b></div>)}
+    </section>
+    <NoticeShare row={row} lang="sq" />
+  </>;
+}
+
+export default function AlbanianGuide({ path }: {path:string}) {
+  const page = growthPages.find(p=>p.path===path)!;
+  const fuel = fuelPages.find(p=>p.path===path);
+  const market = path === SQ_KOSOVO ? "XK" : "AL";
+  const row = regionalNotices(market)[0];
+  return <main className="ksGuide" lang="sq">
+    <header><span className="travelEyebrow">Karburanti Sot / {market}</span><h1>{page.title}</h1>
+      <p>{fuel ? "Publikimi më i fundit që kemi verifikuar mund të jetë i një date të mëparshme. Kontrollo datën para furnizimit." : page.description}</p>
+    </header>
+    {fuel && <FuelReading page={fuel} />}
+    {path === SQ_KOSOVO && <>
+      <RegionalBrief market="XK" lang="sq" />
+      <section><h2>Si të planifikosh rrugën Prishtinë–Tiranë</h2>
+        <p>Në Kosovë llogarit në euro për litër. Në Shqipëri çmimet shfaqen në lekë. Për krahasim, pjesëto lekët për litër me kursin e lekëve për një euro dhe kontrollo llojin e karburantit në të dyja pikat.</p>
+        <p>Për 20 km shtesë me konsum 7 L/100 km duhen 1,4 litra. Zbrit koston e tyre nga diferenca e furnizimit. Nëse njoftimi ka skaduar, vendos çmimet e pompave në <a href="/fuel-detour-calculator">llogaritësin e devijimit</a>.</p>
+      </section>
+      {row && <NoticeShare row={row} lang="sq" />}
+    </>}
+    {path === SQ_BOARD && <>
+      <section><h2>Si lexohet vendimi?</h2>
+        <ol><li>Gjej datën dhe orën e hyrjes në fuqi. Data e shkrimit të një lajmi mund të jetë tjetër.</li>
+        <li>Zgjidh kolonën e shitjes me pakicë për furnizim në stacion. Shitja me shumicë i referohet një transaksioni tjetër.</li>
+        <li>Kontrollo njësinë dhe specifikimin e karburantit. Çmimi tavan është kufiri i përcaktuar në vendim, jo mesatarja që paguajnë drejtuesit.</li></ol>
+        <p><a href="https://www.dogana.gov.al/c/172/njoftime">Njoftimet e Doganës Shqiptare ↗</a> · <a href="https://financa.gov.al/">Ministria e Financave ↗</a></p>
+      </section>
+      <RegionalBrief market="AL" lang="sq" compact />
+      <section><h2>Dokumenti zyrtar në arkiv</h2><p>Kur një raportim është më i ri se dokumenti i verifikuar, të dy paraqiten veçmas. Nuk supozojmë se dokumenti i arkivit është ende në fuqi.</p>
+      <OfficialRegulationCard market="AL" lang="sq" /></section>
+    </>}
+    <nav className="ksShare" aria-label="Planifiko udhëtimin">
+      <a className="editorialAction editorialActionPrimary" href={SQ_PLANNER}>Buxheti dhe njoftimet →</a>
+      <a className="editorialAction" href={SQ_TRIP}>Llogarit udhëtimin</a>
+      <a className="editorialAction" href={SQ_STATIONS}>Gjej stacione</a>
+      <a className="editorialAction" href={SQ_ALBANIA_PATH}>Të gjitha çmimet</a>
+    </nav>
+  </main>;
+}

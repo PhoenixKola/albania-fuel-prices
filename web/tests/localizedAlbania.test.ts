@@ -23,7 +23,7 @@ test("Albanian answer and 50L arithmetic use the accepted dated snapshot", () =>
   const html = renderToStaticMarkup(createElement(AlbaniaSqPage, { data }));
   assert.equal([...html.matchAll(/<h1>/g)].length, 1);
   for (const text of ["Çmimet e karburanteve në Shqipëri", "Naftë (diesel)", "Benzinë 95", "Gaz për automjete", "Jo.", "nuk vërtetojnë çmimin e sotëm"]) assert.ok(html.includes(text));
-  for (const path of [EN_ALBANIA_PATH, "/methodology", "/stations", "/trip-cost-calculator", "/fuel-detour-calculator", "/fuel-prices/kosovo", "/fuel-prices/greece"]) assert.ok(html.includes(`href="${path}"`));
+  for (const path of [EN_ALBANIA_PATH, "/methodology", "/sq/pikat-e-karburantit", "/sq/llogaritesi-i-karburantit", "/fuel-detour-calculator", "/sq/cmimet-e-karburanteve-kosove", "/fuel-prices/greece"]) assert.ok(html.includes(`href="${path}"`));
 });
 
 test("unverified observations are never upgraded into publication dates; missing data stays explicit", () => {
@@ -48,7 +48,7 @@ test("only the genuine paired URLs advertise reciprocal languages", () => {
   assert.equal(pairedAlbaniaPath(SQ_ALBANIA_PATH), EN_ALBANIA_PATH);
   assert.equal(pairedAlbaniaPath(EN_ALBANIA_PATH), SQ_ALBANIA_PATH);
   assert.deepEqual(albaniaAlternates(SQ_ALBANIA_PATH), albaniaAlternates(EN_ALBANIA_PATH));
-  assert.deepEqual(albaniaAlternates("/fuel-prices/kosovo"), []);
+  assert.equal(pairedAlbaniaPath("/fuel-prices/kosovo"), "/sq/cmimet-e-karburanteve-kosove");
   assert.deepEqual(albaniaAlternates("/"), []);
 });
 

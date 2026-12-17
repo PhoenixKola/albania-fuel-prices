@@ -4,7 +4,7 @@
     "europe": {
       "status": "disabled",
       "since": "2026-12-11",
-      "source_date": "2026-12-07",
+      "source_date": "2026-12-14",
       "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
     },
     "kosovo-reference": {
@@ -26,10 +26,10 @@
       "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
     },
     "xk-daily-ceilings": {
-      "status": "quarantined",
-      "since": "2026-12-16",
-      "source_date": "2026-12-15",
-      "detail": "Ministry announcement awaiting document review."
+      "status": "ok",
+      "since": "2026-12-17",
+      "source_date": "2026-12-17",
+      "detail": "Latest ministry announcement reviewed."
     },
     "al-notices": {
       "status": "quarantined",
@@ -38,10 +38,10 @@
       "detail": "Customs is an incomplete index. Use dated reviewed facts until the Finance Ministry or Gazette decision is accessible."
     },
     "eu-weekly": {
-      "status": "unavailable",
-      "since": "2026-12-16",
-      "source_date": "2026-12-07",
-      "detail": "EU Weekly Oil Bulletin unavailable: bulletin date missing"
+      "status": "ok",
+      "since": "2026-12-17",
+      "source_date": "2026-12-14",
+      "detail": "Accepted week 2026-12-14 (27 member states)."
     }
   }
 }

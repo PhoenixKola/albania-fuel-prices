@@ -21,16 +21,16 @@ export type AnalysisMeta = {
 };
 
 export const ANALYSIS_META: AnalysisMeta = {
-  "asOf": "2026-12-07",
-  "legacyAsOf": "2026-12-07",
-  "dataAgeDays": 4,
+  "asOf": "2026-12-14",
+  "legacyAsOf": "2026-12-14",
+  "dataAgeDays": 3,
   "stale": false,
   "staleAfterDays": 10,
   "historyOk": true,
-  "startDate": "2026-09-07",
-  "endDate": "2026-12-07",
-  "startLabel": "7 September 2026",
-  "endLabel": "7 December 2026",
+  "startDate": "2026-09-14",
+  "endDate": "2026-12-14",
+  "startLabel": "14 September 2026",
+  "endLabel": "14 December 2026",
   "weeksObserved": 14,
   "countriesAnalysed": 27
 };

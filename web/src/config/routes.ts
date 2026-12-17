@@ -1,3 +1,4 @@
+import { growthPages, SQ_TRIP } from "./growth";
 import { FR_STATION_PILOT } from "./features";
 import { FRANCE_TOOL_DESCRIPTION, FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE } from "./franceTool";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_UPDATED } from "./localizedAlbania";
@@ -24,6 +25,10 @@ export const SITE_URL = "https://karburantisot.com";
 export const SITE_NAME = "Fuel Today";
 
 export const STATIC_ROUTES: RouteConfig[] = [
+  ...growthPages.map(({ path, title, description }): RouteConfig => ({
+    path, title, description, priority: 0.8, changefreq: "daily", jsonLdType: "WebPage",
+    priceBearing: path === SQ_TRIP, lastmod: "2026-12-17",
+  })),
   { path: FRANCE_TOOL_PATH, title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, priority: 0.8, changefreq: "daily", jsonLdType: "WebPage", lastmod: "2026-12-11" },
   { path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, priority: 0.9, changefreq: "weekly", jsonLdType: "WebPage", priceBearing: true, lastmod: SQ_ALBANIA_UPDATED },
   {
@@ -41,7 +46,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
   {
     path: "/fuel-detour-calculator",
     title: "Fuel Detour Calculator | Extra Driving vs Price Gap | Fuel Today",
-    description: "Compare dated Albania, Greece or Kosovo fuel reference prices, then subtract fuel used by a user-entered detour. See the fuel-only difference and source-date caveats.",
+    description: "Compare pump prices or dated fuel references in Albania, Kosovo, Greece, Italy and Croatia. See how much extra driving costs in euros and lek.",
     priority: 0.7, changefreq: "daily", jsonLdType: "WebPage", priceBearing: true, lastmod: "2026-10-20",
   },
   {

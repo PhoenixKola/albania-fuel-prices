@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { Lang } from "../../../models/i18n";
 import { FUEL_TYPES, type CountryPrices, type FuelType, type LatestEurope } from "../../../models/fuel";
 import type { TDict } from "../../../locales";
@@ -108,7 +109,7 @@ export function StationBoard(props: StationBoardProps) {
 
       {market ? <p className="lrBoardFoot">
         <span>{awaiting ? (lang === "sq" ? "Njoftim i ri në verifikim." : "New notice awaiting review.") : historical ? (lang === "sq" ? "Njoftimi ka skaduar." : "Notice expired.") : notice?.daily ? (lang === "sq" ? "Vetëm për periudhën e shënuar." : "For the stated dates only.") : lang === "sq" ? "Vlefshmëria nuk është konfirmuar." : "Current validity unconfirmed."}</span>
-        <a href={`/fuel-prices/${market === "AL" ? "albania" : "kosovo"}`}>{lang === "sq" ? "Burimet dhe hollësitë" : "Sources and details"}</a>
+        <Link to={`/fuel-prices/${market === "AL" ? "albania" : "kosovo"}`}>{lang === "sq" ? "Burimet dhe hollësitë" : "Sources and details"}</Link>
         {!notice && <a href={regionalAuthority[market].url}>{regionalAuthority[market].name}</a>}
       </p> : <p className="lrBoardFoot">
         <span><b>{data ? dated.label : c.dated}</b> {data ? dated.value : busy ? "…" : c.unavailable}</span>

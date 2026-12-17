@@ -31,14 +31,14 @@ export default function ComparePage({
   t, lang, data, watchlist, has, current, onAdd, onRemove, onOpen,
   fuelType, currency, fxRates, trends,
 }: Props) {
-  const baseline = data ? verifiedReference(data, "Albania", fuelType) : null;
-  const examples = ["Kosovo", "Greece", "Italy", "Montenegro"].map(country => {
+  const baseline = data ? verifiedReference(data, "Greece", fuelType) : null;
+  const examples = ["Italy", "Croatia", "France", "Spain"].map(country => {
     const reading = data ? verifiedReference(data, country, fuelType) : null;
-    const result = compareCountries(data, country, "Albania", fuelType);
-    const sentence = comparisonSentence(result, country, "Albania", fuelType, lang);
+    const result = compareCountries(data, country, "Greece", fuelType);
+    const sentence = comparisonSentence(result, country, "Greece", fuelType, lang);
     const old = lang === "sq" ? "Lexime orientuese të mëparshme." : "Older national reference readings.";
     const share = reading && baseline && result ? [
-      sentence, `${country}: ${reading.source} ? ${reading.date}`, `Albania: ${baseline.source} ? ${baseline.date}`,
+      sentence, `${country}: ${reading.source} · ${reading.date}`, `Greece: ${baseline.source} · ${baseline.date}`,
       result.stale ? old : "", `${publicSite}/compare`,
     ].filter(Boolean).join("\n") : null;
     return { country, sentence, share };
@@ -65,7 +65,7 @@ export default function ComparePage({
             : "These examples use the dated national reference readings. Switch fuel type to see how the direction of a gap can change."}</p>
           {examples.map(({ country, sentence, share }) => (
             <div key={country}>
-              <h3 className="contentHeading">{country} / {lang === "sq" ? "Shqipëri" : "Albania"}</h3>
+              <h3 className="contentHeading">{country} / {lang === "sq" ? "Greqi" : "Greece"}</h3>
               <p className="contentBody">{sentence}</p>
               <SharePriceButton lang={lang} text={share} />
             </div>

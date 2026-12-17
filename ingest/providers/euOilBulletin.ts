@@ -57,6 +57,18 @@ function serialDate(serial: number) {
   return new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000).toISOString().slice(0, 10);
 }
 
+// The Commission uses both numeric Excel dates and shared ISO text in A2.
+// Never infer the week from the filename, which can lag the actual workbook.
+export function bulletinDate(value: string | undefined, now: Date) {
+  const raw = value?.trim() ?? "";
+  const date = /^\d{5}$/.test(raw) && Number(raw) >= 45000 ? serialDate(Number(raw)) : raw;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("bulletin date missing");
+  const day = new Date(date + "T00:00:00Z");
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== date ||
+      day > now || day.getUTCDay() !== 1) throw new Error(`bulletin date ${date} is not a past Monday`);
+  return date;
+}
+
 /** EUR per 1000 L to EUR/L, rounded half-up to the 0.001 precision used across the app. */
 function perLitre(raw: string | undefined): number | undefined {
   if (raw === undefined || raw === "") return undefined;
@@ -143,10 +155,7 @@ export function parseBulletinWorkbook(xlsx: Buffer, now = new Date()): BulletinW
   // Header layout check: a column change must fail closed, not shift fuels.
   if (!/Euro-super 95/i.test(cells.get("B1") ?? "") || !/automotive gas oil|Gas oil automobile/i.test(cells.get("C1") ?? "") || !/LPG/i.test(cells.get("G1") ?? "")) throw new Error("bulletin header layout changed");
   if (["B2", "C2", "G2"].some((ref) => cells.get(ref) !== "1000 l")) throw new Error("bulletin unit changed");
-  const serial = Number(cells.get("A2"));
-  if (!Number.isInteger(serial) || serial < 45000) throw new Error("bulletin date missing");
-  const as_of = serialDate(serial);
-  if (Date.parse(`${as_of}T00:00:00Z`) > now.getTime() || new Date(`${as_of}T00:00:00Z`).getUTCDay() !== 1) throw new Error(`bulletin date ${as_of} is not a past Monday`);
+  const as_of = bulletinDate(cells.get("A2"), now);
 
   const countries: BulletinWeek["countries"] = {};
   for (let row = 3; row <= 40; row++) {

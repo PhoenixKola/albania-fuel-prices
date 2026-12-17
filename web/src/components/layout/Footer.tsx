@@ -83,14 +83,15 @@ export default function Footer({ t, lang, dataAsOf }: Props) {
         { to: "/market-report", label: c.marketReport },
         { to: "/rankings", label: t.navRankings },
         { to: "/compare", label: t.navCompare },
-        { to: "/stations", label: t.navStations },
+        { to: lang === "sq" ? "/sq/pikat-e-karburantit" : "/stations", label: t.navStations },
+        { to: lang === "sq" ? "/sq/buxheti-i-karburantit" : "/fuel-planner", label: lang === "sq" ? "Buxheti dhe njoftimet" : "Budget & price alerts" },
         { to: "/road-status", label: c.roadStatus },
       ],
     },
     {
       heading: t.footerGuidesHeading,
       links: [
-        { to: "/trip-cost-calculator", label: travelLabels[lang].calculator },
+        { to: lang === "sq" ? "/sq/llogaritesi-i-karburantit" : "/trip-cost-calculator", label: travelLabels[lang].calculator },
         { to: "/albania-car-rental-guide", label: travelLabels[lang].guide },
         { to: "/insights", label: c.insights },
         { to: "/methodology", label: t.navMethodology },

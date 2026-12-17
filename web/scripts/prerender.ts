@@ -1,3 +1,9 @@
+import { growthPages, SQ_TRIP, PLANNER, SQ_PLANNER, SQ_STATIONS, SQ_KOSOVO } from "../src/config/growth";
+import FuelPlanner from "../src/pages/FuelPlanner";
+import AlbanianGuide from "../src/pages/AlbanianGuide";
+import StationNotes from "../src/components/content/StationNotes";
+import { i18n } from "../src/locales";
+import { MemoryRouter } from "react-router-dom";
 import AndroidDiscovery from "../src/components/content/AndroidDiscovery";
 import { loadEnv } from "vite";
 import { readMonetizationConfig } from "../src/config/monetization";
@@ -26,8 +32,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
 import OfficialRegulationCard from "../src/components/fuel/OfficialRegulationCard";
 import RegionalBrief from "../src/components/fuel/RegionalBrief";
+import SourceStatus from "../src/components/content/SourceStatus";
 import { pageLastmod } from "./pageLastmod";
-import { regionalUpdate } from "../src/config/regionalNotices";
+import { regionalUpdate, regionalNotices } from "../src/config/regionalNotices";
 import { FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE, FRANCE_TOOL_DESCRIPTION } from "../src/config/franceTool";
 import { FranceStationsContent } from "../src/pages/FranceStationsPage";
 import { readStatus } from "./stationSnapshot";
@@ -177,7 +184,7 @@ function redesignedStaticContent(route: RouteEntry): RouteEntry {
 const revenueConfig = readMonetizationConfig({ ...loadEnv("production", resolve(__dirname, ".."), "VITE_"), ...process.env });
 function fuelDetourStaticContent(ctx: PriceContext): string {
   const c = fuelDetourCopy.en;
-  const result = calculateFuelDetour(DEFAULT_DETOUR, ctx.latest);
+  const result = calculateFuelDetour(DEFAULT_DETOUR, ctx.latest, new Date(), ctx.allPerEur);
   const money = (value: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(value);
   const decimal = (value: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
   const dates = result?.comparison.sourceDateA === result?.comparison.sourceDateB
@@ -185,8 +192,9 @@ function fuelDetourStaticContent(ctx: PriceContext): string {
   return `<main class="contentPage detourPage">
     <header class="detourHero"><p class="travelEyebrow">${escapeHtml(c.eyebrow)}</p><h1>${escapeHtml(c.title)}</h1><p>${escapeHtml(c.lede)}</p></header>
     <p class="contentBody">Example: ${DEFAULT_DETOUR.litres} L of ${c.diesel} in ${c.Greece} versus ${c.Albania}, with ${DEFAULT_DETOUR.extraKm} extra km at ${DEFAULT_DETOUR.consumption} L/100 km. Enable JavaScript to change these inputs or restore a shared calculation.</p>
-    <section class="contentSection" aria-label="${escapeHtml(c.calculate)}"><h2>${escapeHtml(c.calculate)}</h2>
+    <section class="contentSection" data-detour-fx="${ctx.allPerEur ?? ""}" aria-label="${escapeHtml(c.calculate)}"><h2>${escapeHtml(c.calculate)}</h2>
     ${result ? `<p class="contentBody"><strong>${escapeHtml(c.net)}: ${money(result.netDifference)}</strong>. ${escapeHtml(result.netDifference > 0.005 ? c.positive : result.netDifference < -0.005 ? c.negative : c.equal)}.</p>
+      <p class="contentBody"><a href="/fuel-prices/albania">Albania · ${c.basis}</a>. Greece · ${c.average}. ${ctx.allPerEur ? `1 EUR ≈ ${decimal(ctx.allPerEur)} ALL.` : ""}</p>
       <dl><div><dt>${escapeHtml(c.gross)}</dt><dd>${money(result.grossDifference)}</dd></div><div><dt>${escapeHtml(c.extraLitres)}</dt><dd>${decimal(result.extraLitres)} L</dd></div><div><dt>${escapeHtml(c.extraCost)}</dt><dd>${money(result.extraFuelCost)}</dd></div></dl>
       <p class="contentBody">${escapeHtml(c.date)}: ${escapeHtml(dates ?? "?")}. ${c.Albania}: ${money(result.comparison.priceA)}/L; ${c.Greece}: ${money(result.comparison.priceB)}/L.</p>
       ${result.comparison.stale ? `<p class="staleNotice">${escapeHtml(c.stale)}</p>` : ""}
@@ -205,7 +213,7 @@ const STATIC_ROUTES: RouteEntry[] = [
   {
     path: "/fuel-detour-calculator",
     title: "Fuel Detour Calculator | Extra Driving vs Price Gap | Fuel Today",
-    description: "Compare dated Albania, Greece or Kosovo fuel reference prices, then subtract fuel used by a user-entered detour. See the fuel-only difference and source-date caveats.",
+    description: ROUTE_CONFIGS.find(route => route.path === "/fuel-detour-calculator")!.description,
     jsonLdType: "WebPage", datePublished: "2026-10-20", priceBearing: true,
     content: fuelDetourStaticContent,
   },
@@ -317,7 +325,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Practical comparison examples</h2>
-          ${["Kosovo", "Greece", "Italy", "Montenegro"].map((country) => `<p class="contentBody"><strong>${country} diesel:</strong> ${escapeHtml(comparisonSentence(compareCountries(ctx.latest, country, "Albania", "diesel"), country, "Albania", "diesel"))}</p>`).join("")}
+          ${["Italy", "Croatia", "France", "Spain"].map((country) => `<p class="contentBody"><strong>${country} diesel:</strong> ${escapeHtml(comparisonSentence(compareCountries(ctx.latest, country, "Greece", "diesel"), country, "Greece", "diesel"))}</p>`).join("")}
         </section>
       </article>
     `,
@@ -882,6 +890,8 @@ function generateJsonLd(route: RouteEntry, description: string, ctx: PriceContex
   const publisher = {
     "@type": "Organization",
     name: "Karburanti Sot",
+    alternateName: "Fuel Today",
+    "@id": SITE_URL + "/#publisher",
     url: SITE_URL,
   };
 
@@ -959,12 +969,17 @@ function generateJsonLd(route: RouteEntry, description: string, ctx: PriceContex
     "@type": route.jsonLdType,
     name: route.title,
     url: canonical,
-    inLanguage: route.path === FRANCE_TOOL_PATH ? "fr" : "en",
+    inLanguage: route.path === FRANCE_TOOL_PATH ? "fr" : route.path.startsWith("/sq/") ? "sq" : "en",
     description,
     publisher,
     ...commonDates,
   };
 
+  if (growthPages.some(page => page.path === route.path)) {
+    const latest = regionalNotices(route.path === SQ_KOSOVO ? "XK" : "AL")[0];
+    if (route.path === SQ_STATIONS) base.isBasedOn = ["https://www.openstreetmap.org/copyright", "https://www.geonames.org/"];
+    else if (latest && route.path !== SQ_TRIP) base.isBasedOn = latest.sources.map(source => source.url);
+  }
   if (route.jsonLdType === "Article") {
     base.author = {
       "@type": "Organization",
@@ -1059,6 +1074,15 @@ async function main() {
   }
 
   const routes = [...STATIC_ROUTES.map(redesignedStaticContent), ...buildRoadRealityPrerenderRoutes(), ...buildCountryRoutes(ctx), ...buildInsightRoutes()];
+  for (const { path, title, description } of growthPages) {
+    const content = path === SQ_TRIP ? travelStaticContent("/trip-cost-calculator", ctx, revenueConfig, "sq")
+      : path === SQ_STATIONS ? renderToStaticMarkup(createElement(MemoryRouter, null,
+          createElement("main", null, createElement("h1", null, i18n.sq.stationsNearbyTitle),
+            createElement("p", null, description), createElement(StationNotes, { sq: true, t: i18n.sq }))))
+      : path === PLANNER || path === SQ_PLANNER ? renderToStaticMarkup(createElement(FuelPlanner, { lang: path === PLANNER ? "en" : "sq" }))
+      : renderToStaticMarkup(createElement(AlbanianGuide, { path }));
+    routes.push({ path, title, description, jsonLdType: "WebPage", datePublished: "2026-12-17", content });
+  }
   routes.push({ path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, jsonLdType: "WebPage", datePublished: SQ_ALBANIA_PUBLISHED, dateModified: SQ_ALBANIA_UPDATED, priceBearing: true, content: renderToStaticMarkup(createElement(AlbaniaSqPage, { data: ctx.latest, fx: ctx.allPerEur && ctx.fxDate ? { rate: ctx.allPerEur, date: ctx.fxDate } : null })) });
   routes.push({ path: FRANCE_TOOL_PATH, title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, jsonLdType: "WebPage",
     datePublished: "2026-12-11", content: renderToStaticMarkup(createElement(FranceStationsContent, {
@@ -1070,6 +1094,9 @@ async function main() {
     const description =
       typeof route.description === "function" ? route.description(ctx) : route.description;
     let content = typeof route.content === "function" ? route.content(ctx) : route.content;
+    if (route.path === "/methodology") {
+      content = content.replace("</h1>", "</h1>" + renderToStaticMarkup(createElement(SourceStatus, { lang: "en" })));
+    }
     if (route.path === "/stations" || route.path === "/fuel-prices/albania") {
       content += renderToStaticMarkup(createElement(AndroidDiscovery, { lang: "en", stations: route.path === "/stations" }));
     }
@@ -1083,17 +1110,18 @@ async function main() {
     const head = generateHead(route, description, ctx);
 
     let html = template.replace("</head>", `${head}\n  </head>`);
-    if (route.path === SQ_ALBANIA_PATH) html = html.replace('<html lang="en"', '<html lang="sq"');
+    if (route.path.startsWith("/sq/")) html = html.replace('<html lang="en"', '<html lang="sq"');
     if (route.path === FRANCE_TOOL_PATH) html = html.replace('<html lang="en"', '<html lang="fr"');
 
     // Keep the first paint close to the SPA shell so the navbar does not push
     // the entire prerendered article down when React takes over.
     const shell = route.path === FRANCE_TOOL_PATH
       ? `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Navigation principale"><a class="prerenderBrand" href="/">Karburanti Sot</a></nav>${content}<footer class="sqPrerenderFooter"><a href="/privacy">Politique de confidentialité</a></footer></div></div>`
-      : route.path === SQ_ALBANIA_PATH
-      ? `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Menuja kryesore"><a class="prerenderBrand" href="/">Karburanti Sot</a><div class="prerenderNavLinks"><a href="/">Kryefaqja</a><a href="/compare">Krahaso</a><a href="/stations">Stacionet</a></div></nav>${content}<footer class="sqPrerenderFooter" aria-label="Informacion ligjor"><a href="/methodology">Metodologjia</a><a href="/privacy">Privatësia</a><a href="/terms">Kushtet e përdorimit</a><a href="/contact">Na kontaktoni</a></footer></div></div>`
+      : route.path.startsWith("/sq/")
+      ? `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Menuja kryesore"><a class="prerenderBrand" href="/">Karburanti Sot</a><div class="prerenderNavLinks"><a href="/">Kryefaqja</a><a href="/compare">Krahaso</a><a href="/sq/pikat-e-karburantit">Stacionet</a><a href="/sq/buxheti-i-karburantit">Buxheti</a></div></nav>${content}<footer class="sqPrerenderFooter" aria-label="Informacion ligjor"><a href="/methodology">Metodologjia</a><a href="/privacy">Privatësia</a><a href="/terms">Kushtet e përdorimit</a><a href="/contact">Na kontaktoni</a></footer></div></div>`
       : `<div class="page"><div class="container"><nav class="prerenderNav" aria-label="Primary navigation"><a class="prerenderBrand" href="/">Fuel Today</a><div class="prerenderNavLinks"><a href="/">Home</a><a href="/market-report">Market report</a><a href="/compare">Compare</a><a href="/rankings">Rankings</a><a href="/stations">Stations</a></div></nav>${content}</div></div>`;
-    html = html.replace('<div id="root"></div>', `<div id="root">${shell}</div>`);
+    const navigation = route.path === "/" ? `<footer class="prerenderNav"><nav class="prerenderNavLinks" aria-label="About and games"><a href="/about">About</a><a href="/editorial-policy">Editorial policy</a><a href="/disclaimer">Disclaimer</a><a href="/fuel-quiz">Fuel quiz</a><a href="/daily-challenge">Daily challenge</a><a href="/fuel-planner">Budget &amp; price alerts</a><a href="/sq/cmimet-e-karburanteve-ne-shqiperi" lang="sq">Çmimet në Shqipëri</a></nav></footer>` : "";
+    html = html.replace('<div id="root"></div>', `<div id="root">${shell}${navigation}</div>`);
 
     // Flat .html output: Cloudflare Pages serves /foo from foo.html with a
     // direct 200 (and 308s /foo/ -> /foo), matching the slashless canonicals.
@@ -1122,6 +1150,7 @@ async function main() {
   writeFuelEmbeds(DIST);
   // Same-origin copy of the accepted bulletin for the app's explicit refresh; identical to the build input.
   mkdirSync(resolve(DIST, "data"), { recursive: true });
+  writeFileSync(resolve(DIST, "data/notice-prices.json"), JSON.stringify([...regionalNotices("AL"), ...regionalNotices("XK")]));
   writeFileSync(resolve(DIST, "data/eu-weekly.v1.json"), readFileSync(resolve(__dirname, "../../data/v2/eu-weekly.json")));
   console.log(`✓ Prerendered ${count} routes to ${DIST}`);
 }

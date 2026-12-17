@@ -19,25 +19,27 @@ test("reviewed France snapshot serves station prices, True Savings and a labelle
   });
   await page.goto(`${origin}/stations`);
   const panel = page.locator(".stationPilot");
-  await expect(panel).toContainText("This search uses the station map");
-  const city = panel.getByLabel("French city or search location");
-  await city.selectOption("Paris");
+  await expect(panel).toContainText("Choose a French city above");
+  const chooseCity = async (name: string) => {
+    await panel.getByRole("combobox", { name: "French city or search location" }).click();
+    await page.getByRole("option", { name, exact:true }).click();
+  };
+  await chooseCity("Paris");
   await expect(panel.locator(".stationPilotList")).toContainText("EUR/L");
   await expect(panel.locator(".stationPilotList")).toContainText("Reported");
-  const compare = panel.getByLabel("Compare with");
-  await expect(compare.locator("option").nth(1)).toBeAttached();
-  await compare.selectOption({ index: 1 });
+  await panel.getByRole("combobox", { name: "Compare with" }).click();
+  await page.getByRole("option").nth(1).click();
   await panel.getByLabel("Total extra driving (km)").fill("5");
   await panel.getByLabel("Fuel used for driving (EUR/L)").fill("2");
   await expect(panel).toContainText("Estimated net saving");
-  await city.selectOption("");
+  await chooseCity("Use search location");
   await expect(panel.locator(".stationPilotList")).toHaveCount(0);
   failManifest = true;
   await page.clock.setFixedTime(new Date(fresh + 16 * 60_000));
-  await city.selectOption("Paris");
+  await chooseCity("Paris");
   await expect(panel).toContainText("Saved results. Price sorting and savings estimates are paused.");
   await expect(panel.getByRole("heading", { name: "True Savings" })).toHaveCount(0);
-  await city.selectOption("Nice");
+  await chooseCity("Nice");
   await expect(panel).toContainText("Station prices are unavailable");
 });
 

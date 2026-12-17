@@ -1,34 +1,53 @@
+import { useCalculationEvent, countAction } from "../services/events";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import TripSelect from "../components/content/TripSelect";
 import { fuelDetourCopy } from "../config/fuelDetourCopy";
-import { calculateFuelDetour, detourSearch, parseDetourSearch, validDetourInput, type DetourInput } from "../models/fuelDetour";
+import { calculateFuelDetour, detourMarkets as markets, detourPrice, detourSearch, parseDetourSearch, validDetourInput, type DetourInput } from "../models/fuelDetour";
 import type { LatestEurope, FuelType } from "../models/fuel";
 import type { Lang } from "../models/i18n";
 
-type Props = { lang: Lang; data: LatestEurope | null };
-const markets: DetourInput["home"][] = ["Albania", "Greece", "Kosovo"];
+type Props = { allPerEur: number | null; lang: Lang; data: LatestEurope | null };
+
 const fuels: FuelType[] = ["diesel", "gasoline95", "lpg"];
 
-export default function FuelDetourCalculatorPage({ lang, data }: Props) {
+export default function FuelDetourCalculatorPage({ lang, data, allPerEur }: Props) {
   const { search } = useLocation();
-  return <Calculator key={search} lang={lang} data={data} search={search} />;
+  return <Calculator key={search} allPerEur={allPerEur} lang={lang} data={data} search={search} />;
 }
 
-function Calculator({ lang, data, search }: Props & { search: string }) {
+function Calculator({ lang, data, search, allPerEur }: Props & { search: string }) {
   const initial = parseDetourSearch(search);
   const [input, setInput] = useState<DetourInput>(initial.input);
   const [share, setShare] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const c = fuelDetourCopy[lang];
   const valid = validDetourInput(input);
-  const result = calculateFuelDetour(input, data);
+  const now = new Date();
+  const result = calculateFuelDetour(input, data, now, allPerEur);
   const money = (value: number) => new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { style: "currency", currency: "EUR" }).format(value);
   const decimal = (value: number) => new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { maximumFractionDigits: 2 }).format(value);
-  const update = (part: Partial<DetourInput>) => { setInput((current) => ({ ...current, ...part })); setShare(null); };
-  const date = result?.comparison.sourceDateA === result?.comparison.sourceDateB
-    ? result?.comparison.sourceDateA
-    : `${result?.comparison.sourceDateA ?? "?"} / ${result?.comparison.sourceDateB ?? "?"}`;
+  const edited = useCalculationEvent("detour", !!result);
+  const update = (part: Partial<DetourInput>) => { edited(); setInput((current) => ({ ...current, ...part })); setShare(null); };
+  const priceField = (side: "home" | "alternate") => {
+    const country = input[side];
+    const key = side === "home" ? "homePrice" : "alternatePrice";
+    const auto = detourPrice(country, input.fuel, undefined, data, now, allPerEur);
+    const value = input[key] ?? "";
+    const price = detourPrice(country, input.fuel, value, data, now, allPerEur);
+    return <div className="detourPrice">
+      <label>{c[country]} · {c.override}
+        <input inputMode="decimal" placeholder={auto?.eur.toFixed(3) ?? "0.00"} value={value}
+          aria-invalid={!!value && !price} aria-describedby={key}
+          onChange={event => update({ [key]: event.target.value })} />
+      </label>
+      <small id={key}>{!price ? c.need : price.manual ? c.manual : <>
+        {price.regional ? <Link to={country === "Albania" ? "/fuel-prices/albania" : "/fuel-prices/kosovo"}>
+          {price.regional.amount} {price.regional.notice.currency}/L · {c.basis}</Link> : c.average}
+        {" · "}{price.date}
+      </>}</small>
+    </div>;
+  };
   return <main className="detourPage">
     <header className="detourHero">
       <p className="travelEyebrow">{c.eyebrow}</p>
@@ -44,14 +63,16 @@ function Calculator({ lang, data, search }: Props & { search: string }) {
         <div className="detourFields">
           <TripSelect label={c.home} value={input.home} options={markets.map((market) => ({ value: market, label: c[market] }))} onChange={(value) => {
             const home = value as DetourInput["home"];
-            update({ home, alternate: home === "Albania" ? (input.alternate === "Albania" ? "Greece" : input.alternate) : "Albania" });
+            if (home !== input.home) update({ home, homePrice: undefined, ...(input.alternate === home ? { alternate: input.home, alternatePrice: undefined } : {}) });
           }} />
           <TripSelect label={c.alternate} value={input.alternate} options={markets.filter((market) => market !== input.home).map((market) => ({ value: market, label: c[market] }))} onChange={(value) => {
             const alternate = value as DetourInput["alternate"];
-            update({ home: alternate === "Albania" ? input.home : "Albania", alternate });
+            if (alternate !== input.alternate) update({ alternate, alternatePrice: undefined });
           }} />
-          <TripSelect label={c.fuel} value={input.fuel} options={fuels.map((fuel) => ({ value: fuel, label: c[fuel] }))} onChange={(value) => update({ fuel: value as FuelType })} />
+          <TripSelect label={c.fuel} value={input.fuel} options={fuels.map((fuel) => ({ value: fuel, label: c[fuel] }))} onChange={(value) => { if (value !== input.fuel) update({ fuel: value as FuelType, homePrice: undefined, alternatePrice: undefined }); }} />
           <label>{c.litres}<input type="number" min="0.01" max="200" step="any" inputMode="decimal" value={input.litres} aria-invalid={!Number.isFinite(input.litres) || input.litres <= 0 || input.litres > 200} onChange={(event) => update({ litres: event.target.value === "" ? NaN : Number(event.target.value) })} /></label>
+          {priceField("home")}
+          {priceField("alternate")}
           <label>{c.extraKm}<input type="number" min="0" max="1000" step="any" inputMode="decimal" value={input.extraKm} aria-invalid={!Number.isFinite(input.extraKm) || input.extraKm < 0 || input.extraKm > 1000} onChange={(event) => update({ extraKm: event.target.value === "" ? NaN : Number(event.target.value) })} /></label>
           <label>{c.consumption}<input type="number" min="0.01" max="50" step="any" inputMode="decimal" value={input.consumption} aria-invalid={!Number.isFinite(input.consumption) || input.consumption <= 0 || input.consumption > 50} onChange={(event) => update({ consumption: event.target.value === "" ? NaN : Number(event.target.value) })} /></label>
         </div>
@@ -67,15 +88,16 @@ function Calculator({ lang, data, search }: Props & { search: string }) {
             <div><dt>{c.extraLitres}</dt><dd>{decimal(result.extraLitres)} L</dd></div>
             <div><dt>{c.extraCost}</dt><dd>−{money(result.extraFuelCost)}</dd></div>
           </dl>
-          <p className="detourDate"><b>{c.date}:</b> {date}</p>
-          <p className="detourDate">{c[input.home]}: {money(result.comparison.priceA)}/L · {c[input.alternate]}: {money(result.comparison.priceB)}/L</p>
+          {allPerEur && allPerEur > 0 ? <p className="detourDate">≈ {decimal(result.netDifference * allPerEur)} ALL · 1 EUR ≈ {decimal(allPerEur)} ALL</p> : null}
+          <p className="detourDate">{c.date} · {result.comparison.sourceDateA ?? (input.homePrice ? c.manual : "—")} / {result.comparison.sourceDateB ?? (input.alternatePrice ? c.manual : "—")}</p>
+          <p className="detourDate">{c[input.home]}: €{result.comparison.priceA.toFixed(3)}/L · {c[input.alternate]}: €{result.comparison.priceB.toFixed(3)}/L</p>
           {result.comparison.stale && <p className="travelNotice">{c.stale}</p>}
           {result.comparison.provisional && <p className="travelNotice">{c.unverified}</p>}
-        </> : <p className="travelNotice" role="status">{!valid ? c.invalid : data ? c.unavailable : c.noData}</p>}
+        </> : <p className="travelNotice" role="status">{!valid ? c.invalid : c.unavailable}</p>}
         <button className="btn btn-primary" type="button" disabled={!valid} onClick={async () => {
           const url = `${window.location.origin}/fuel-detour-calculator${detourSearch(input)}`;
           setShare(url);
-          try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); }
+          try { await navigator.clipboard.writeText(url); countAction("share"); setCopied(true); } catch { setCopied(false); }
         }}>{c.share}</button>
         {share && <div className="tripShare"><p role="status">{copied ? c.copied : c.shareFallback}</p><label>{c.shareLink}<input readOnly value={share} onFocus={(event) => event.target.select()} /></label></div>}
       </section>

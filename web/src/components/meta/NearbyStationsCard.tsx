@@ -1,3 +1,4 @@
+import { countAction } from "../../services/events";
 import StationPricePilot from "./StationPricePilot";
 import { useMemo, useRef, useState } from "react";
 import type { TDict } from "../../locales";
@@ -206,6 +207,7 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
               stations={shown}
               t={t}
               onSelect={(station) => {
+                countAction("directions");
                 window.open(`https://www.google.com/maps?q=${station.lat},${station.lon}`, "_blank", "noopener,noreferrer");
               }}
             />

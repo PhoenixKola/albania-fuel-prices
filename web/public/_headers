@@ -18,3 +18,6 @@
 
 /data/eu-weekly.v1.json
   Cache-Control: public, max-age=300, must-revalidate
+
+/data/notice-prices.json
+  Cache-Control: public, max-age=60, must-revalidate

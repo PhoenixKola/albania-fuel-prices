@@ -1,3 +1,4 @@
+import { useCalculationEvent, countAction } from "../services/events";
 import { countryLabel } from "../utils/countryLabel";
 import { TravelLinks } from "../components/content/TravelLinks";
 import { useMemo, useState } from "react";
@@ -34,7 +35,8 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
     ...(data?.countries ?? []).filter((country) => isEuropeanCountry(country.country)).map((country) => country.country),
     ...input.legs.map((leg) => leg.country),
   ])).sort((a, b) => a.localeCompare(b));
-  const update = (next: TripInput) => { setInput(next); setShare(null); };
+  const edited = useCalculationEvent("trip", result.valid && result.complete);
+  const update = (next: TripInput) => { edited(); setInput(next); setShare(null); };
   const money = (value: number | null, currency: string) => value === null ? "—" : new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { style: "currency", currency }).format(value);
   const num = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { maximumFractionDigits: 2 }).format(value);
   return <main className="travelPage">
@@ -85,7 +87,7 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
         {result.legs.some(leg => !leg.regional && !leg.userEntered && leg.price !== null) ? <PriceDate lang={lang} asOf={data?.as_of} /> : null}
         <button className="btn btn-primary" type="button" disabled={!result.valid} onClick={async () => {
           const url = `${window.location.origin}/trip-cost-calculator${tripSearch(input)}`;
-          try { await navigator.clipboard.writeText(url); setShare({ url, copied: true }); }
+          try { await navigator.clipboard.writeText(url); countAction("share"); setShare({ url, copied: true }); }
           catch { setShare({ url, copied: false }); }
         }}>{c.share}</button>
         {share ? <div className="tripShare"><p role="status">{share.copied ? c.copied : c.copyFallback}</p><label>{c.shareLink}<input readOnly value={share.url} onFocus={(event) => event.target.select()} /></label></div> : null}
@@ -96,6 +98,7 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
     <RentalReferral lang={lang} placement="calculator" config={config} />
     <TripExplanation lang={lang} />
     <TripExample lang={lang} data={data} />
+    <a className="editorialAction" href={lang === "sq" ? "/sq/buxheti-i-karburantit" : "/fuel-planner"}>{lang === "sq" ? "Buxheti mujor dhe njoftimet" : "Monthly budget & price alerts"} →</a>
     <TravelLinks lang={lang} />
   </main>;
 }

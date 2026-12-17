@@ -5,6 +5,138 @@
   "methodology": "European Commission Weekly Oil Bulletin, consumer prices including taxes reported by each member state for the Monday of the week, converted from EUR per 1000 L to EUR/L (÷1000, rounded to 0.001). A separate series: it is not merged with the aggregator reference in data/latest.json.",
   "weeks": [
     {
+      "as_of": "2026-12-14",
+      "countries": {
+        "AT": {
+          "gasoline95": 1.635,
+          "diesel": 1.91
+        },
+        "BE": {
+          "gasoline95": 1.703,
+          "diesel": 2.041,
+          "lpg": 1.003
+        },
+        "BG": {
+          "gasoline95": 1.412,
+          "diesel": 1.726,
+          "lpg": 0.76
+        },
+        "HR": {
+          "gasoline95": 1.603,
+          "diesel": 1.874,
+          "lpg": 1.077
+        },
+        "CY": {
+          "gasoline95": 1.475,
+          "diesel": 1.867
+        },
+        "CZ": {
+          "gasoline95": 1.541,
+          "diesel": 1.64,
+          "lpg": 1.001
+        },
+        "DK": {
+          "gasoline95": 2.029,
+          "diesel": 1.879
+        },
+        "EE": {
+          "gasoline95": 1.636,
+          "diesel": 1.87,
+          "lpg": 1.042
+        },
+        "FI": {
+          "gasoline95": 1.914,
+          "diesel": 2.268
+        },
+        "FR": {
+          "gasoline95": 1.954,
+          "diesel": 1.962,
+          "lpg": 1.052
+        },
+        "DE": {
+          "gasoline95": 1.925,
+          "diesel": 2.08,
+          "lpg": 1.158
+        },
+        "GR": {
+          "gasoline95": 1.882,
+          "diesel": 1.848
+        },
+        "HU": {
+          "gasoline95": 1.574,
+          "diesel": 1.807,
+          "lpg": 1.114
+        },
+        "IE": {
+          "gasoline95": 1.73,
+          "diesel": 1.917
+        },
+        "IT": {
+          "gasoline95": 1.881,
+          "diesel": 2.157,
+          "lpg": 0.849
+        },
+        "LV": {
+          "gasoline95": 1.655,
+          "diesel": 1.856,
+          "lpg": 1.164
+        },
+        "LT": {
+          "gasoline95": 1.669,
+          "diesel": 2.078,
+          "lpg": 1.017
+        },
+        "LU": {
+          "gasoline95": 1.591,
+          "diesel": 1.748,
+          "lpg": 0.877
+        },
+        "MT": {
+          "gasoline95": 1.34,
+          "diesel": 1.21
+        },
+        "NL": {
+          "gasoline95": 2.082,
+          "diesel": 2.048,
+          "lpg": 1.021
+        },
+        "PL": {
+          "gasoline95": 1.303,
+          "diesel": 1.516,
+          "lpg": 0.849
+        },
+        "PT": {
+          "gasoline95": 1.837,
+          "diesel": 1.923,
+          "lpg": 1.036
+        },
+        "RO": {
+          "gasoline95": 1.672,
+          "diesel": 1.848,
+          "lpg": 0.919
+        },
+        "SK": {
+          "gasoline95": 1.542,
+          "diesel": 1.761,
+          "lpg": 0.949
+        },
+        "SI": {
+          "gasoline95": 1.412,
+          "diesel": 1.677,
+          "lpg": 1.14
+        },
+        "ES": {
+          "gasoline95": 1.445,
+          "diesel": 1.66,
+          "lpg": 1.138
+        },
+        "SE": {
+          "gasoline95": 1.613,
+          "diesel": 1.958
+        }
+      }
+    },
+    {
       "as_of": "2026-12-07",
       "countries": {
         "AT": {
@@ -1717,138 +1849,6 @@
           "gasoline95": 1.808,
           "diesel": 1.924,
           "lpg": 0.8
-        }
-      }
-    },
-    {
-      "as_of": "2026-09-07",
-      "countries": {
-        "AT": {
-          "gasoline95": 1.912,
-          "diesel": 2.126
-        },
-        "BE": {
-          "gasoline95": 1.938,
-          "diesel": 2.254,
-          "lpg": 0.87
-        },
-        "BG": {
-          "gasoline95": 1.59,
-          "diesel": 1.816,
-          "lpg": 0.649
-        },
-        "CY": {
-          "gasoline95": 1.632,
-          "diesel": 1.895
-        },
-        "CZ": {
-          "gasoline95": 1.806,
-          "diesel": 1.958,
-          "lpg": 0.897
-        },
-        "DE": {
-          "gasoline95": 2.331,
-          "diesel": 2.328,
-          "lpg": 1.089
-        },
-        "DK": {
-          "gasoline95": 2.632,
-          "diesel": 2.435
-        },
-        "EE": {
-          "gasoline95": 1.812,
-          "diesel": 1.922,
-          "lpg": 0.969
-        },
-        "ES": {
-          "gasoline95": 1.816,
-          "diesel": 1.795,
-          "lpg": 1.089
-        },
-        "FI": {
-          "gasoline95": 2.323,
-          "diesel": 2.478
-        },
-        "FR": {
-          "gasoline95": 2.115,
-          "diesel": 2.257,
-          "lpg": 1.015
-        },
-        "GR": {
-          "gasoline95": 2.093,
-          "diesel": 2.054
-        },
-        "HR": {
-          "gasoline95": 1.731,
-          "diesel": 1.908,
-          "lpg": 0.734
-        },
-        "HU": {
-          "gasoline95": 1.696,
-          "diesel": 1.918,
-          "lpg": 0.978
-        },
-        "IE": {
-          "gasoline95": 1.855,
-          "diesel": 1.954
-        },
-        "IT": {
-          "gasoline95": 2.035,
-          "diesel": 2.142,
-          "lpg": 0.769
-        },
-        "LT": {
-          "gasoline95": 1.884,
-          "diesel": 2.128,
-          "lpg": 0.77
-        },
-        "LU": {
-          "gasoline95": 1.868,
-          "diesel": 2.024,
-          "lpg": 0.738
-        },
-        "LV": {
-          "gasoline95": 1.939,
-          "diesel": 2.048,
-          "lpg": 0.912
-        },
-        "MT": {
-          "gasoline95": 1.34,
-          "diesel": 1.21
-        },
-        "NL": {
-          "gasoline95": 2.466,
-          "diesel": 2.442,
-          "lpg": 0.931
-        },
-        "PL": {
-          "gasoline95": 1.812,
-          "diesel": 1.982,
-          "lpg": 0.687
-        },
-        "PT": {
-          "gasoline95": 2.093,
-          "diesel": 2.104,
-          "lpg": 0.89
-        },
-        "RO": {
-          "gasoline95": 1.851,
-          "diesel": 1.942,
-          "lpg": 0.89
-        },
-        "SE": {
-          "gasoline95": 1.588,
-          "diesel": 1.904
-        },
-        "SI": {
-          "gasoline95": 1.633,
-          "diesel": 1.88,
-          "lpg": 0.995
-        },
-        "SK": {
-          "gasoline95": 1.774,
-          "diesel": 1.908,
-          "lpg": 0.801
         }
       }
     }

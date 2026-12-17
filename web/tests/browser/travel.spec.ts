@@ -1,18 +1,11 @@
+import { diesel, euros, greece, roundTrip } from "./reference";
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { tripSearch, defaultTrip } from "../../src/utils/trip";
 
 const origin = "https://karburantisot.com";
-const fixture = {
-  as_of: "2026-09-08", region: "Europe", unit: "EUR/L", source: "Test price feed", source_url: "https://example.org/prices",
-  fetched_at_utc: "2026-09-08T12:00:00Z", countries: [
-    { country: "Albania", gasoline95_eur: 1.9, diesel_eur: 2, lpg_eur: null },
-    { country: "Greece", gasoline95_eur: 1.8, diesel_eur: 1.5, lpg_eur: 0.8 },
-  ],
-};
-// Every external request is intercepted; these tests cannot request a real ad or book a rental.
-async function isolate(page: Page, options: { blockedAds?: boolean; noFx?: boolean; noPrices?: boolean; stale?: boolean; advertising?: boolean | null } = {}) {
+async function isolate(page: Page, options: { blockedAds?: boolean; noFx?: boolean; noPrices?: boolean; advertising?: boolean | null } = {}) {
   const counters = { adScripts: 0, bannerScripts: 0, adsenseScripts: 0, analytics: 0, errors: [] as string[] };
   if (options.advertising !== null) {
     await page.addInitScript((advertising) => localStorage.setItem("karburanti-privacy-v1", JSON.stringify({ version: 1, necessary: true, advertising })), options.advertising ?? false);
@@ -20,13 +13,10 @@ async function isolate(page: Page, options: { blockedAds?: boolean; noFx?: boole
   page.on("pageerror", (error) => counters.errors.push(error.message));
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (options.noPrices && url.pathname === "/data/eu-weekly.v1.json") return route.abort();
     if ([origin, "http://127.0.0.1:4175"].includes(url.origin)) {
       const response = await route.fetch({ url: `http://127.0.0.1:4175${url.pathname}${url.search}` });
       return route.fulfill({ response });
-    }
-    if (url.hostname === "raw.githubusercontent.com" && url.pathname.endsWith("latest.json")) {
-      if (options.noPrices) return route.abort();
-      return route.fulfill({ json: { ...fixture, as_of: options.stale ? "2020-01-01" : fixture.as_of } });
     }
     if (url.hostname === "cdn.jsdelivr.net") return options.noFx ? route.abort() : route.fulfill({ json: { date: "2026-09-08", eur: { all: 100, usd: 1.1 } } });
     if (url.hostname.includes("googlesyndication.com")) { counters.adsenseScripts++; return route.abort(); }
@@ -158,7 +148,7 @@ test("polished travel UI follows the active theme and keeps compact CTAs", async
 
   await page.goto(`${origin}/fuel-prices/albania`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Albania fuel prices");
-  await expect(page.locator(".countryDecisionGrid")).toContainText("€100.00");
+  await expect(page.locator(".countryDecisionGrid")).toContainText((diesel * 50).toLocaleString("en-GB") + " ALL");
   await expect(page.locator(".countryDecisionGrid")).toContainText("Kosovo");
   expect(counters.errors).toEqual([]);
 });
@@ -168,21 +158,21 @@ test("station search states its real data scope and exposes one page heading", a
   await page.goto(`${origin}/stations`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fuel stations near me");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.locator("body")).toContainText("does not show current prices at individual pumps");
+  await expect(page.locator("body")).toContainText("OpenStreetMap results do not include individual pump prices");
   expect(counters.errors).toEqual([]);
 });
 
 test("calculator: defaults, multi-country return, validation, sharing and canonical", async ({ page }) => {
   const counters = await isolate(page);
   await page.goto(`${origin}/trip-cost-calculator`);
-  await expect(page.locator(".tripTotal")).toHaveText("€14.00");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(diesel * 7 / 100));
   await page.getByRole("button", { name: "Add country" }).click();
   await page.locator(".tripLeg").nth(1).getByRole("combobox", { name: "Country", exact: true }).click();
   await page.getByRole("option", { name: "Greece", exact: true }).click();
   await page.getByLabel("One-way distance (km)").nth(1).fill("200");
   await page.getByLabel("Include the return journey").check();
-  await expect(page.locator(".tripTotal")).toHaveText("€70.00");
-  await expect(page.locator(".tripAll")).toContainText("7,000");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(roundTrip));
+  await expect(page.locator(".tripAll")).toContainText(Math.round(roundTrip * 100).toLocaleString("en-GB"));
   await page.getByLabel("Consumption (L/100 km)").fill("");
   await expect(page.getByRole("button", { name: "Copy trip link" })).toBeDisabled();
   await expect(page.locator("#trip-validation")).toBeVisible();
@@ -190,11 +180,11 @@ test("calculator: defaults, multi-country return, validation, sharing and canoni
   await page.getByRole("button", { name: "Copy trip link" }).click();
   const url = await page.getByLabel("Trip link", { exact: true }).inputValue();
   await page.goto(url);
-  await expect(page.locator(".tripTotal")).toHaveText("€70.00");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(roundTrip));
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/trip-cost-calculator`);
   await page.goto(`${origin}/trip-cost-calculator?trip=broken`);
   await expect(page.getByText("This trip link could not be read", { exact: false })).toBeVisible();
-  await expect(page.locator(".tripTotal")).toHaveText("€14.00");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(diesel * 7 / 100));
   expect(counters.errors).toEqual([]);
 });
 
@@ -248,7 +238,7 @@ test("styled dropdowns support typeahead, keyboard selection, dismissal and inse
   await expect(page.getByRole("option", { name: "Greece", exact: true })).toHaveAttribute("data-active", "true");
   await page.keyboard.press("Enter");
   await expect(country).toHaveText("Greece");
-  await expect(page.locator(".tripTotal")).toHaveText("€10.50");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(greece.diesel_eur! * 7));
   await country.click();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
@@ -264,7 +254,7 @@ test("styled dropdowns support typeahead, keyboard selection, dismissal and inse
   await page.keyboard.press("Tab");
   await expect(fuel).toHaveText("Petrol 95");
   await expect(page.getByLabel("Include the return journey")).toBeFocused();
-  await expect(page.locator(".tripTotal")).toHaveText("€12.60");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(greece.gasoline95_eur! * 7));
   const inset = await fuel.evaluate((element) => element.getBoundingClientRect().right - element.querySelector("svg")!.getBoundingClientRect().right);
   expect(inset).toBeGreaterThanOrEqual(16);
 });
@@ -282,28 +272,29 @@ test("dropdown options can be selected by touch on a narrow screen", async ({ br
   await fuel.tap();
   await page.getByRole("option", { name: "Petrol 95", exact: true }).tap();
   await expect(fuel).toHaveText("Petrol 95");
-  await expect(page.locator(".tripTotal")).toHaveText("€12.60");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(greece.gasoline95_eur! * 7));
   await context.close();
 });
 
 test("missing price and FX, stale dates and offline data stay explicit", async ({ page }) => {
-  const counters = await isolate(page, { noFx: true, stale: true });
-  await page.goto(`${origin}/trip-cost-calculator`);
-  await expect(page.locator(".tripTotal")).toHaveText("€14.00");
-  await expect(page.getByText("ALL conversion unavailable", { exact: false })).toBeVisible();
-  await expect(page.getByText("These reference prices may be out of date", { exact: false }).first()).toBeVisible();
-  await page.getByRole("combobox", { name: "Fuel type", exact: true }).click();
-  await page.getByRole("option", { name: "LPG", exact: true }).click();
+  const counters = await isolate(page, { noFx: true });
+  await page.clock.setFixedTime(new Date("2035-01-01T12:00:00Z"));
+  await page.goto(origin + "/trip-cost-calculator");
   await expect(page.locator(".tripTotal")).toHaveText("—");
   await expect(page.locator(".tripBreakdown")).toContainText("Price unavailable");
   await expect(page.getByText("A full budget needs a price", { exact: false })).toBeVisible();
+  await page.getByRole("combobox", { name: "Country", exact: true }).click();
+  await page.getByRole("option", { name: "Greece", exact: true }).click();
+  await expect(page.locator(".tripTotal")).toHaveText(euros(greece.diesel_eur! * 7));
+  await expect(page.getByText("ALL conversion unavailable", { exact: false })).toBeVisible();
+  await expect(page.getByText("These reference prices may be out of date", { exact: false }).first()).toBeVisible();
   expect(counters.errors).toEqual([]);
 });
 
 test("offline feed does not prevent route planning", async ({ page }) => {
   const counters = await isolate(page, { noPrices: true, noFx: true });
   await page.goto(`${origin}/trip-cost-calculator`);
-  await expect(page.getByText("Prices could not be loaded", { exact: false })).toBeVisible();
+  await expect(page.getByLabel(/Your pump price/)).toBeVisible();
   await page.getByRole("button", { name: "Add country" }).click();
   await expect(page.locator(".tripLeg")).toHaveCount(2);
   await expect(page.locator(".tripTotal")).toHaveText("—");
@@ -525,11 +516,11 @@ for (const width of [360, 768, 1366]) test(`layout, theme and keyboard controls 
   await page.setViewportSize({ width, height: 900 });
   await isolate(page);
   await page.goto(`http://127.0.0.1:4175/trip-cost-calculator${tripSearch(defaultTrip())}`);
-  await expect(page.locator(".tripTotal")).toHaveText("€14.00");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(diesel * 7 / 100));
   await page.getByLabel("One-way distance (km)").focus();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.type("300");
-  await expect(page.locator(".tripTotal")).toHaveText("€42.00");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(diesel * 21 / 100));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: `test-results/calculator-${width}-light.png`, fullPage: true });
   await page.getByRole("combobox", { name: "Country", exact: true }).click();

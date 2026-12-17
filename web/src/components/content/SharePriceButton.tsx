@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { countAction } from "../../services/events";
+import { useState } from "react";
 import { shareLabel, type ShareLang } from "../../../../shared/priceShare";
 
 export default function SharePriceButton({ text, lang }: { text: string | null; lang: ShareLang }) {
@@ -11,11 +12,13 @@ export default function SharePriceButton({ text, lang }: { text: string | null; 
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ text: value });
+        countAction("share");
         return;
       }
     } catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
     try {
       await navigator.clipboard.writeText(value);
+      countAction("share");
       setCopied(true);
     } catch { setCopy(value); }
   }

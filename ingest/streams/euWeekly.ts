@@ -71,6 +71,6 @@ export async function runEuWeekly(
     };
     return { file, outcome: { status: "updated", detail: `${isNew ? `Accepted week ${week.as_of} (${Object.keys(week.countries).length} member states).` : `Week ${week.as_of} unchanged.`}${backfill}`, sourceDate: week.as_of } };
   } catch (error) {
-    return { file: previous, outcome: { status: "unavailable", detail: `EU Weekly Oil Bulletin unavailable: ${error instanceof Error ? error.message : String(error)}`, sourceDate: latest?.as_of ?? null } };
+    return { file: previous, outcome: { status: "unavailable", alert: `EU import failed. Last accepted week: ${latest?.as_of ?? "none"}. ${error instanceof Error ? error.message : String(error)}`, detail: `EU Weekly Oil Bulletin unavailable: ${error instanceof Error ? error.message : String(error)}`, sourceDate: latest?.as_of ?? null } };
   }
 }

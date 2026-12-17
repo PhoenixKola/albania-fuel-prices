@@ -30,3 +30,7 @@
 @media (max-width: 760px) { .detourPage { margin-top: 18px; } .detourWorkspace { grid-template-columns: 1fr; } }
 @media (max-width: 440px) { .detourHero, .detourResult, .detourForm { padding: 22px; border-radius: 18px; } .detourFields { grid-template-columns: 1fr; } .detourBreakdown div { align-items: baseline; } .detourRoute { gap: 8px; font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .detourRelated a { transition: none; } }
+
+.detourPrice { min-width: 0; }
+.detourPrice small { display: block; margin-top: 6px; line-height: 1.5; color: var(--muted); }
+.detourPrice a { color: inherit; text-underline-offset: 3px; }

@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 import { parseCustomsDecision, parseCustomsIndex, tiraneOffset } from "../providers/alCustoms";
 import { fuelAnnouncementsSince, newestNewsSitemap } from "../providers/xkMinti";
-import { parseBulletinWorkbook } from "../providers/euOilBulletin";
+import { bulletinDate, parseBulletinWorkbook } from "../providers/euOilBulletin";
 import { parseKosovoFromFuelo, parseTollsEurope } from "../providers/europeTables";
 import { regulationStatus, validateRule, type MarginRule } from "../v2/contracts";
 import { chainSupersession, runAlbaniaDecisions, runKosovoRules } from "../streams/official";
@@ -262,4 +262,13 @@ test("end to end: Europe providers all fail, official and EU streams still publi
   const rerun = await main({ now, dataDir, reviewedDir, fetchText, fetchBuffer: async () => xlsx });
   assert.deepEqual(rerun.written, [], "an identical second run writes nothing");
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("EU bulletin accepts ISO text and Excel serials but rejects invalid or future weeks", () => {
+  const now = new Date("2026-12-17T08:00:00Z");
+  assert.equal(bulletinDate("2026-12-14", now), "2026-12-14");
+  assert.equal(bulletinDate(String(Date.UTC(2026, 11, 14) / 86400000 + 25569), now), "2026-12-14");
+  for (const bad of ["2026-12-21", "2026-12-15", "2026-02-30", "14/12/26", "", undefined]) {
+    assert.throws(() => bulletinDate(bad, now));
+  }
 });

@@ -1,3 +1,6 @@
+import { growthPages, languagePairs, PLANNER, SQ_PLANNER, SQ_TRIP, SQ_STATIONS, isGrowthPage } from "../config/growth";
+import PriceWatch from "../components/content/PriceWatch";
+import { countAction, linkAction } from "../services/events";
 import { ALBANIAN_ENABLED } from "../config/features";
 import { useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { Routes, Route, useLocation, useParams, useNavigate } from "react-router-dom";
@@ -30,6 +33,8 @@ import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 
 import HomePage from "../pages/HomePage";
+const AlbanianGuide = lazy(() => import("../pages/AlbanianGuide"));
+const FuelPlanner = lazy(() => import("../pages/FuelPlanner"));
 const AlbaniaSqPage = lazy(() => import("../pages/AlbaniaSqPage"));
 const StationsPage = lazy(() => import("../pages/StationsPage"));
 const ComparePage = lazy(() => import("../pages/ComparePage"));
@@ -102,7 +107,7 @@ function RoadStatusRoute({ lang }: { lang: Lang }) {
 }
 
 export default function App() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   const navigate = useNavigate();
   const localePath = normalizeCanonicalPath(pathname);
   const { theme, toggleTheme } = useTheme();
@@ -124,7 +129,14 @@ export default function App() {
     deserialize: (raw) => (raw === "sq" ? "sq" : "en"),
   });
 
-  const lang: Lang = localePath === SQ_ALBANIA_PATH ? "sq" : localePath === EN_ALBANIA_PATH ? "en" : ALBANIAN_ENABLED ? preferredLang : "en";
+  const lang: Lang = localePath.startsWith("/sq/") ? "sq"
+    : localePath === EN_ALBANIA_PATH || languagePairs.some(([en]) => localePath === en) ? "en"
+    : ALBANIAN_ENABLED ? preferredLang : "en";
+
+  useEffect(() => {
+    document.addEventListener("click", linkAction);
+    return () => document.removeEventListener("click", linkAction);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang === "sq" ? "sq" : "en";
@@ -135,7 +147,9 @@ export default function App() {
   const toggleLang = () => {
     setLang(lang === "en" ? "sq" : "en");
     const counterpart = pairedAlbaniaPath(localePath);
-    if (counterpart) navigate(counterpart);
+    countAction(lang === "en" ? "albanian" : "english");
+    if (counterpart) navigate(counterpart + search + hash);
+    else if (isGrowthPage(localePath)) navigate(EN_ALBANIA_PATH);
   };
 
   // ── Shared state lifted from HomePage ──
@@ -207,6 +221,7 @@ export default function App() {
         />
 
         <RouteSeo data={data} />
+        <PriceWatch lang={lang} />
 
         <Suspense
           fallback={
@@ -218,6 +233,12 @@ export default function App() {
           }
         >
         <Routes>
+          {growthPages.map(({ path }) => <Route key={path} path={path} element={
+            path === SQ_TRIP ? <TripCostCalculatorPage lang={lang} data={data} fxRates={fx.rates} loading={loading} />
+            : path === SQ_STATIONS ? <StationsPage t={t} lang={lang} radiusM={radiusM} setRadiusM={setRadiusM} />
+            : path === PLANNER || path === SQ_PLANNER ? <FuelPlanner lang={lang} />
+            : <AlbanianGuide path={path} />
+          } />)}
           <Route path={SQ_ALBANIA_PATH} element={<AlbaniaSqPage data={data} fx={fx.rates?.ALL && fx.date ? { rate: fx.rates.ALL, date: fx.date } : null} />} />
           <Route
             path="/"
@@ -307,11 +328,11 @@ export default function App() {
           <Route path="/market-report" element={<MarketReportPage lang={lang} data={data} />} />
           <Route path="/insights" element={<InsightsIndexPage />} />
           <Route path="/insights/:articleSlug" element={<InsightArticlePage />} />
-          <Route path="/methodology" element={<MethodologyPage t={t} />} />
+          <Route path="/methodology" element={<MethodologyPage t={t} lang={lang} />} />
           <Route path="/how-fuel-prices-work" element={<HowFuelPricesWorkPage t={t} />} />
           <Route path="/europe-fuel-comparison" element={<EuropeFuelComparisonPage t={t} />} />
           <Route path="/trip-cost-calculator" element={<TripCostCalculatorPage lang={lang} data={data} fxRates={fx.rates} loading={loading} />} />
-          <Route path="/fuel-detour-calculator" element={<FuelDetourCalculatorPage lang={lang} data={data} />} />
+          <Route path="/fuel-detour-calculator" element={<FuelDetourCalculatorPage lang={lang} data={data} allPerEur={fx.rates?.ALL ?? null} />} />
           <Route path="/albania-car-rental-guide" element={<AlbaniaCarRentalGuidePage lang={lang} data={data} />} />
           <Route path="/road-trip-fuel-guide" element={<RoadTripFuelGuidePage t={t} lang={lang} />} />
           <Route path="/road-status" element={<RoadStatusRoute lang={lang} />} />

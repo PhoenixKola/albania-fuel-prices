@@ -1,3 +1,4 @@
+import { growthPages } from "../config/growth";
 import AndroidDiscovery from "../components/content/AndroidDiscovery";
 import SharePriceButton from "../components/content/SharePriceButton";
 import { verifiedReference, referenceShare } from "../../../shared/priceShare";
@@ -55,14 +56,14 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
     <section className="sqFuelSection" aria-labelledby="sq-plan">
       <div className="sqFuelSectionHeading"><span aria-hidden="true">03</span><h2 id="sq-plan">Nga çmimi për litër te udhëtimi juaj</h2></div>
       <div className="sqFuelToolGrid">
-        <a href="/trip-cost-calculator"><strong>Llogaritni buxhetin e udhëtimit ↗︎</strong><span>Vendosni kilometrat, konsumin dhe karburantin. Rezultati është përllogaritje me referenca të datuara.</span></a>
+        <a href="/sq/llogaritesi-i-karburantit"><strong>Llogaritni buxhetin e udhëtimit ↗︎</strong><span>Vendosni kilometrat, konsumin dhe karburantin. Rezultati është përllogaritje me referenca të datuara.</span></a>
         <a href="/fuel-detour-calculator"><strong>A ia vlen devijimi për furnizim? ↗︎</strong><span>Krahasoni diferencën e çmimit me karburantin e shpenzuar nga devijimi që vendosni ju.</span></a>
-        <a href="/stations"><strong>Gjeni stacione të listuara ↗︎</strong><span>Shihni vendndodhjen, largësinë e përafërt dhe oraret kur disponohen. Pa çmime të verifikuara në pompë.</span></a>
+        <a href="/sq/pikat-e-karburantit"><strong>Gjeni stacione të listuara ↗︎</strong><span>Shihni vendndodhjen, largësinë e përafërt dhe oraret kur disponohen. Pa çmime të verifikuara në pompë.</span></a>
         <a href="/compare"><strong>Krahasoni vendet ↗︎</strong><span>Zgjidhni të njëjtin karburant dhe kontrolloni datat e burimit përpara krahasimit.</span></a>
       </div>
       <h3>Krahasime të datuara me vendet fqinje</h3>
       {m.comparisons.map(c => <p key={c.country}><strong>{c.label}: </strong>{c.text}</p>)}
-      <p>Për udhëtime ndërkufitare shihni <a href="/fuel-prices/kosovo">referencat e karburanteve në Kosovë</a> dhe <a href="/fuel-prices/greece">referencat në Greqi</a>. Kosova mund të ketë vetëm një datë vëzhgimi; ajo nuk është domosdoshmërisht datë publikimi. Nuk premtojmë kursim në pompë nga krahasimi i vendeve.</p>
+      <p>Për udhëtime ndërkufitare shihni <a href="/sq/cmimet-e-karburanteve-kosove">referencat e karburanteve në Kosovë</a> dhe <a href="/fuel-prices/greece">referencat në Greqi</a>. Kosova mund të ketë vetëm një datë vëzhgimi; ajo nuk është domosdoshmërisht datë publikimi. Nuk premtojmë kursim në pompë nga krahasimi i vendeve.</p>
       <p>Për një udhëtim drejt Greqisë, Italisë ose Kroacisë, <a href="/market-report#eu-weekly">buletini javor i BE-së</a> jep një buxhet për 50 litra nga e njëjta javë dhe me të njëjtat njësi. Ky buletin nuk përfshin Shqipërinë ose Kosovën.</p>
     </section>
 
@@ -70,5 +71,8 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
       <div className="sqFuelSectionHeading"><span aria-hidden="true">04</span><h2 id="sq-faq">Pyetje të shpeshta</h2></div>
       <div className="sqFuelFaq">{m.faqs.map(f => <div key={f.question}><h3>{f.question}</h3><p>{f.answer}</p></div>)}</div>
     </section>
+    <nav className="ksTopics" aria-label="Çmimet dhe mjetet në shqip">
+      {growthPages.filter(page => page.path.startsWith("/sq/")).map(page => <a key={page.path} href={page.path}>{page.title} →</a>)}
+    </nav>
   </main>;
 }

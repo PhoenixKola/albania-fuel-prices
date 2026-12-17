@@ -16,7 +16,7 @@ export type RegionalNotice = {
   document?: { url: string; sha256: string };
 };
 
-const publishers = {
+export const publishers = {
   "www.dogana.gov.al": "Albanian Customs",
   "financa.gov.al": "Ministria e Financave",
   "qbz.gov.al": "Fletorja Zyrtare",

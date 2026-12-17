@@ -1,16 +1,8 @@
+import { diesel, euros, notice } from "./reference";
 import { expect, test, type Page } from "@playwright/test";
 import { tripSearch } from "../../src/utils/trip";
 
 const origin = "https://karburantisot.com";
-const fixture = {
-  as_of: "2026-09-08", region: "Europe", unit: "EUR/L", source: "Test price feed", source_url: "https://example.org/prices",
-  fetched_at_utc: "2026-09-08T12:00:00Z", countries: [
-    { country: "Albania", gasoline95_eur: 1.9, diesel_eur: 2, lpg_eur: null },
-    { country: "Greece", gasoline95_eur: 1.8, diesel_eur: 1.5, lpg_eur: 0.8 },
-  ],
-};
-
-// Every external request is intercepted; the homepage is served from the isolated fixture build.
 async function isolate(page: Page, options: { noPrices?: boolean; reducedMotion?: boolean } = {}) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -21,12 +13,10 @@ async function isolate(page: Page, options: { noPrices?: boolean; reducedMotion?
   if (options.reducedMotion) await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (options.noPrices && url.pathname === "/data/eu-weekly.v1.json") return route.abort();
     if ([origin, "http://127.0.0.1:4175"].includes(url.origin)) {
       const response = await route.fetch({ url: `http://127.0.0.1:4175${url.pathname}${url.search}` });
       return route.fulfill({ response });
-    }
-    if (url.hostname === "raw.githubusercontent.com" && url.pathname.endsWith("latest.json")) {
-      return options.noPrices ? route.abort() : route.fulfill({ json: fixture });
     }
     if (url.hostname === "cdn.jsdelivr.net") return route.fulfill({ json: { date: "2026-09-08", eur: { all: 100, usd: 1.1 } } });
     return route.abort();
@@ -43,21 +33,18 @@ test("station board renders live feed prices and never invents a missing LPG pri
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const rows = board(page).locator(".lrBoardRow");
   await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText("€1.90");
-  await expect(rows.nth(1)).toContainText("€2.00");
-  await expect(rows.nth(2)).toContainText("Not reported");
-  await expect(rows.nth(2)).not.toContainText("€");
-  await expect(board(page)).toContainText("Test price feed");
-
+  await expect(rows.nth(0)).toContainText((notice.prices.gasoline ?? notice.prices.gasoline95) + " ALL/L");
+  await expect(rows.nth(1)).toContainText(diesel + " ALL/L");
+  if (notice.prices.gas) await expect(rows.nth(2)).toContainText("Gas (type unspecified)");
+  await expect(board(page)).toContainText("Sources and details");
   await rows.nth(2).click();
   await expect(rows.nth(2)).toHaveAttribute("aria-pressed", "true");
-  await expect(readout(page)).not.toContainText("€");
-  await expect(page.locator("#journey .lrBasis")).toContainText("No LPG reference price is reported for Albania");
-
   await board(page).getByRole("combobox").click();
-  await page.getByRole("option", { name: "Greece", exact: true }).click();
-  await expect(rows.nth(2)).toContainText("€0.80");
-  await expect(readout(page)).toContainText("€2.80");
+  await page.getByRole("option", { name: "Andorra", exact: true }).click();
+  await expect(rows.nth(2)).toContainText("Not reported");
+  await expect(rows.nth(2)).not.toContainText("€");
+  await expect(readout(page)).not.toContainText("€");
+  await expect(page.locator("#journey .lrBasis")).toContainText("No LPG reference price is reported for Andorra");
   expect(errors).toEqual([]);
 });
 
@@ -73,7 +60,7 @@ test("journey CTA reaches the estimator and inputs drive a real, bounded estimat
   await distance.fill("100");
   await consumption.fill("7");
   await expect(readout(page)).toContainText("7.0 L");
-  await expect(readout(page)).toContainText("€14.00");
+  await expect(readout(page)).toContainText(euros(diesel * 7 / 100));
   const expected = `/trip-cost-calculator${tripSearch({ legs: [{ country: "Albania", km: "100" }], consumption: "7", fuel: "diesel", roundTrip: false })}`;
   await expect(page.locator("#journey .lrFullCalc")).toHaveAttribute("href", expected);
 
@@ -113,15 +100,16 @@ test("reduced motion skips the opening and moves the car without animation", asy
   expect(errors).toEqual([]);
 });
 
-test("feed failure keeps the hero honest and the retry notice reachable on a small phone", async ({ page }) => {
+test("failed refresh retains the accepted notice and the retry notice reachable on a small phone", async ({ page }) => {
   const errors = await isolate(page, { noPrices: true });
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto(origin);
-  await expect(board(page).locator(".lrBoardRow").first()).toContainText("Unavailable");
-  await expect(board(page)).not.toContainText("€");
+  await expect(board(page)).toContainText(diesel + " ALL/L");
+  await page.getByRole("button", { name: "Toggle menu" }).click();
+  await page.getByRole("button", { name: "Refresh", exact:true }).click();
   await expect(page.locator(".alert")).toContainText("Try again");
-  await expect(page.locator("#journey .lrBasis")).toContainText("not available right now");
-  await expect(readout(page)).not.toContainText("€");
+  await expect(board(page)).toContainText(diesel + " ALL/L");
+  await expect(readout(page)).toContainText("€");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   expect(errors).toEqual([]);
 });

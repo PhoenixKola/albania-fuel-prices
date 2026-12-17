@@ -80,9 +80,10 @@ export function assessLive({ live, repoAsOf, relevantChanges = false, legacyCove
 export function assessRegional(html, regional, official, now = new Date()) {
   const lines = [];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Tirane", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
   for (const market of ["AL", "XK"]) {
     const dates = [
-      ...(regional.notices ?? []).filter(row => row.market === market && row.date <= today && Object.keys(row.prices ?? {}).length).map(row => row.date),
+      ...(regional.notices ?? []).filter(row => row.market === market && (row.date < today || (row.date === today && (!row.time || row.time <= clock))) && Object.keys(row.prices ?? {}).length).map(row => row.date),
       ...(official.markets?.[market]?.ceilings ?? []).filter(row => Date.parse(row.effective_from) <= now.getTime() && row.prices.some(price => price.scope === "retail" && price.currency === (market === "AL" ? "ALL" : "EUR"))).map(row => row.decision_date),
     ];
     const expected = dates.sort().at(-1);
@@ -92,7 +93,8 @@ export function assessRegional(html, regional, official, now = new Date()) {
     if (!tag || !Number.isInteger(count)) throw new Error(`Missing regional availability marker for ${market}`);
     const lead = market === "AL" ? regional.alLead : regional.xkLead;
     const accepted = regional.notices?.find(row => row.market === market && row.date === expected);
-    const pending = lead && (!expected || lead.date > expected || (lead.date === expected && (lead.revision || (lead.through ?? lead.date) > (accepted?.through ?? expected))));
+    const scheduled = regional.notices?.some(row => row.market === market && row.date === today && row.time > clock && row.date === lead?.date && !lead.revision);
+    const pending = !scheduled && lead && (!expected || lead.date > expected || (lead.date === expected && (lead.revision || (lead.through ?? lead.date) > (accepted?.through ?? expected))));
     if (pending) {
       const visible = tag.match(/data-regional-pending="([^"]*)"/)?.[1];
       if (visible !== lead.date) throw new Error(`Missing published review status for ${market} notice ${lead.date}`);
@@ -163,16 +165,19 @@ export async function main() {
       const result = assessLive({ live, repoAsOf, ...coverage });
       const repoEu = JSON.parse(fs.readFileSync("data/v2/eu-weekly.json", "utf8")).weeks.map((w) => w.as_of).sort().at(-1);
       assessEu(live.euAsOf, repoEu);
-      const lines = [`EU reference week: ${live.euAsOf} (repository ${repoEu})`, `Legacy app feed publication: ${live.asOf} (frozen for installed apps)`, `Accepted repository publication: ${repoAsOf}`, `Live build date: ${live.buildDate}`, `Live build commit: ${live.buildSha ?? "legacy marker absent"}`, "Deployment integrity: healthy"];
+      const lines = [`EU reference week: ${live.euAsOf} (repository ${repoEu})`, `App feed reference week: ${live.asOf}`, `Accepted repository publication: ${repoAsOf}`, `Live build date: ${live.buildDate}`, `Live build commit: ${live.buildSha ?? "legacy marker absent"}`, "Deployment integrity: healthy"];
       const regional = JSON.parse(fs.readFileSync("data/v2/regional.json", "utf8"));
       const official = JSON.parse(fs.readFileSync("data/v2/official.json", "utf8"));
+      const euState = JSON.parse(fs.readFileSync("data/v2/status.json", "utf8")).streams["eu-weekly"];
+      if (euState && ["unavailable", "quarantined"].includes(euState.status)) {
+        lines.push(`::error::EU import ${euState.status}: ${euState.detail}`);
+      }
       lines.push(...assessRegional(live.html, regional, official));
       if (result.legacy) lines.push("Legacy build marker: publication matches and build date covers latest web/data change; commit-level verification begins after next deploy.");
       const euAgeDays = Math.floor((Date.now() - Date.parse(`${live.euAsOf}T00:00:00Z`)) / 86_400_000);
       if (euAgeDays > Number(process.env.SOURCE_AGE_WARNING_DAYS || 10)) {
         const warning = `EU reference week is ${euAgeDays} days old; website and repository agree. Review the Weekly Oil Bulletin stream separately.`;
-        console.log(`::warning::${warning}`);
-        lines.push(warning);
+        lines.push(`::error::${warning}`);
       }
       if (process.env.FR_STATION_PILOT_DISABLED === "true") lines.push("France station prices: disabled by FR_STATION_PILOT_DISABLED.");
       else {

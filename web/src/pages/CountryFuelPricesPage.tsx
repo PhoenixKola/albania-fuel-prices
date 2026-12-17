@@ -1,3 +1,4 @@
+import NoticeShare from "../components/content/NoticeShare";
 import AndroidDiscovery from "../components/content/AndroidDiscovery";
 import SharePriceButton from "../components/content/SharePriceButton";
 import { verifiedReference, referenceShare } from "../../../shared/priceShare";
@@ -29,7 +30,7 @@ import { europeRank, marketAverage, rankableMarkets } from "../models/marketRank
 import TrendCard from "../components/fuel/TrendCard";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 import RegionalBrief, { RegionalHistoryTable } from "../components/fuel/RegionalBrief";
-import { regionalAmount, regionalDate, regionalNames, regionalFuelForSlot, regionalMarket, regionalNotices } from "../config/regionalNotices";
+import { regionalNoticeExpired, regionalScope, regionalLabel, regionalAmount, regionalDate, regionalNames, regionalFuelForSlot, regionalMarket, regionalNotices } from "../config/regionalNotices";
 import { EditorialCallout, EditorialMetrics, EditorialSection, EditorialShell } from "../components/content/EditorialLayout";
 
 type Props = {
@@ -114,6 +115,8 @@ export default function CountryFuelPricesPage({
   const regional = regionalMarket(countryName);
   const notices = regional ? regionalNotices(regional) : [];
   const latestNotice = notices[0];
+  const hasPriceContent = hasAnyPrice || (!!latestNotice && !regionalNoticeExpired(latestNotice));
+  const noticeTitle = latestNotice && regionalLabel(latestNotice, lang);
   const noticeFuel = regionalFuelForSlot(latestNotice, fuelType);
   const noticeName = noticeFuel ? regionalNames[noticeFuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuelType);
   const noticeAmount = latestNotice && noticeFuel ? latestNotice.prices[noticeFuel] : undefined;
@@ -156,7 +159,7 @@ export default function CountryFuelPricesPage({
   };
 
   const sections = [
-    { id: "country-prices", label: c.currentPrices(editorial.label) },
+    { id: "country-prices", label: noticeTitle ?? c.currentPrices(editorial.label) },
     { id: "country-trend", label: c.trend(editorial.label) },
     ...(analysisHtml ? [{ id: "country-history", label: lang === "sq" ? "Leximi historik" : "Historical reading" }] : []),
     { id: "country-market", label: c.market(editorial.label) },
@@ -181,7 +184,7 @@ export default function CountryFuelPricesPage({
       eyebrow={c.eyebrow}
       title={c.title(editorial.label)}
       lede={slug === "albania" || slug === "kosovo" ? safe.openingAnswer : c.lede(editorial.label)}
-      status={sourceStale ? c.stale : c.fresh}
+      status={regional ? (latestNotice && regionalNoticeExpired(latestNotice) ? c.stale : noticeTitle ?? copy.unavailable) : sourceStale ? c.stale : c.fresh}
       updated={c.dataUpdated(latestNotice ? regionalDate(latestNotice.date, lang) : updated)}
       sections={sections}
       contentsLabel={copy.contents}
@@ -201,13 +204,14 @@ export default function CountryFuelPricesPage({
     >
       {slug === "albania" ? <p className="contentBody"><Link to={SQ_ALBANIA_PATH} lang="sq" hrefLang="sq">Në shqip: çmimet e karburanteve në Shqipëri →</Link></p> : null}
       {slug === "france" && <p className="contentBody"><Link to="/fr/prix-carburants" lang="fr">Prix des carburants par station en France →</Link></p>}
-      {sourceStale ? <p className="editorialStaleNotice" role="status">{lang === "sq" ? `Leximi burimor është i datës ${updated}; kontrollo çmimet në pompë para udhëtimit.` : `The source reading is dated ${updated}; check pump prices before travelling.`}</p> : null}
+      {!regional && sourceStale ? <p className="editorialStaleNotice" role="status">{lang === "sq" ? `Leximi burimor është i datës ${updated}; kontrollo çmimet në pompë para udhëtimit.` : `The source reading is dated ${updated}; check pump prices before travelling.`}</p> : null}
 
-      <EditorialSection id="country-prices" index="01" title={c.currentPrices(editorial.label)} intro={c.currentIntro} tone="accent">
+      <EditorialSection id="country-prices" index="01" title={noticeTitle ?? c.currentPrices(editorial.label)} intro={latestNotice ? regionalScope(latestNotice, lang) : c.currentIntro} tone="accent">
+        {latestNotice && <NoticeShare row={latestNotice} lang={lang} />}
         <SharePriceButton lang={lang} text={shareValue ? referenceShare(shareValue, countryName, fuelLabel(t, fuelType), lang, `/fuel-prices/${slug}`) : null} />
         {slug === "albania" && <AndroidDiscovery lang={lang} />}
         {loading ? <p role="status">{c.loading}</p> : null}
-        {!loading && !hasAnyPrice ? <EditorialCallout label={copy.unavailable} warning>{c.missing(editorial.label)}</EditorialCallout> : null}
+        {!loading && !hasAnyPrice && !latestNotice ? <EditorialCallout label={copy.unavailable} warning>{c.missing(editorial.label)}</EditorialCallout> : null}
         {!loading && hasAnyPrice ? (
           <div className="countryPriceGrid" role="group" aria-label={c.currentPrices(editorial.label)}>
             {FUELS.map((fuel) => {
@@ -223,7 +227,7 @@ export default function CountryFuelPricesPage({
         {slug === "albania" || slug === "kosovo" ? <OfficialRegulationCard market={slug === "albania" ? "AL" : "XK"} lang={lang} /> : null}
       </EditorialSection>
 
-      <AdsterraNativeAd location="country-after-current-prices" enabled={hasAnyPrice && !loading} />
+      <AdsterraNativeAd location="country-after-current-prices" enabled={hasPriceContent && !loading} />
       <EditorialSection id="country-trend" index="02" title={c.trend(editorial.label)} intro={c.trendIntro(editorial.label)}>
         {hasTrend || !notices.length
           ? <div className="contentToolEmbed"><TrendCard t={t} trends={trends} country={countryName} fuelType={fuelType} setFuelType={setFuelType} />{hasTrend ? null : <p>{copy.unavailable}</p>}</div>
@@ -282,7 +286,7 @@ export default function CountryFuelPricesPage({
         {source.name ? <EditorialCallout label={copy.source}>{source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}</a> : source.name} · {c.dataUpdated(updated)}</EditorialCallout> : null}
       </EditorialSection>
 
-      <AdsterraBannerAd location="country-after-coverage" enabled={hasAnyPrice && !loading} />
+      <AdsterraBannerAd location="country-after-coverage" enabled={hasPriceContent && !loading} />
 
       <EditorialSection id="country-faq" index={analysisHtml ? "08" : "07"} title={c.faq(editorial.label)}>
         {safe.faqs.map((faq) => <details className="editorialFaq" key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}

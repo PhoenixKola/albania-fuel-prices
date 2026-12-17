@@ -4,7 +4,7 @@ name: Verify live site is fresh
 # deployed build commit. Source publication age is reported independently.
 on:
   schedule:
-    - cron: "45 7 * * *"
+    - cron: "45 10 * * *"
   workflow_dispatch:
 
 permissions:

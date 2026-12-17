@@ -50,13 +50,26 @@ test("unverified dates and missing fuel stay explicit", () => {
   assert.equal(calculateFuelDetour(DEFAULT_DETOUR, mismatched, now)?.comparison.provisional, true);
 });
 
-test("rejects invalid bounds, unrelated pairs, and restores only valid shared links", () => {
+test("rejects invalid bounds, duplicate markets, and restores only valid shared links", () => {
   for (const input of [
     { ...DEFAULT_DETOUR, litres: 0 }, { ...DEFAULT_DETOUR, litres: 201 },
     { ...DEFAULT_DETOUR, extraKm: -1 }, { ...DEFAULT_DETOUR, extraKm: 1001 },
     { ...DEFAULT_DETOUR, consumption: NaN }, { ...DEFAULT_DETOUR, consumption: 0 },
-    { ...DEFAULT_DETOUR, home: "Greece" as const, alternate: "Kosovo" as const },
+    { ...DEFAULT_DETOUR, home: "Greece" as const, alternate: "Greece" as const },
   ]) { assert.equal(validDetourInput(input), false); assert.equal(calculateFuelDetour(input, data, now), null); }
   assert.deepEqual(parseDetourSearch(detourSearch(DEFAULT_DETOUR)), { input: DEFAULT_DETOUR, invalid: false });
-  assert.equal(parseDetourSearch("?home=Greece&alternate=Kosovo&fuel=diesel&litres=50&extraKm=10&consumption=7").invalid, true);
+  assert.equal(parseDetourSearch("?home=Greece&alternate=Unknown&fuel=diesel&litres=50&extraKm=10&consumption=7").invalid, true);
+});
+
+test("dated diesel ceiling converts to euros, unspecified grades and expired notices require manual input", () => {
+  const day = new Date("2026-12-16T08:30:00Z");
+  const eu = { ...data, countries: data.countries.filter(row => row.country === "Greece") };
+  assert.equal(calculateFuelDetour(DEFAULT_DETOUR, eu, day, 100)?.comparison.priceA, 1.81);
+  assert.equal(calculateFuelDetour(DEFAULT_DETOUR, eu, day, null), null);
+  assert.equal(calculateFuelDetour({ ...DEFAULT_DETOUR, fuel: "gasoline95" }, eu, day, 100), null);
+  assert.equal(calculateFuelDetour({ ...DEFAULT_DETOUR, alternate: "Kosovo" }, eu, day, 100), null);
+  const custom = { ...DEFAULT_DETOUR, homePrice: "1,80", alternatePrice: "1.60" };
+  assert.equal(calculateFuelDetour(custom, null)?.netDifference.toFixed(2), "8.74");
+  assert.deepEqual(parseDetourSearch(detourSearch(custom)).input, custom);
+  assert.equal(calculateFuelDetour({ ...custom, homePrice: "-1" }, eu, day, 100), null);
 });

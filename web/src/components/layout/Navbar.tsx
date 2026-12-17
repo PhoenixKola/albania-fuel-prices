@@ -201,10 +201,10 @@ export default function Navbar({
   ] satisfies NavItem[];
 
   const planLinks = [
-    { to: "/trip-cost-calculator", label: c.tripCalculator, icon: "calculator" },
+    { to: lang === "sq" ? "/sq/llogaritesi-i-karburantit" : "/trip-cost-calculator", label: c.tripCalculator, icon: "calculator" },
     { to: "/albania-car-rental-guide", label: travelLabels[lang].guide, icon: "car" },
     { to: "/road-trip-fuel-guide", label: t.navRoadTripGuide, icon: "route" },
-    { to: "/stations", label: t.navStations, icon: "station" },
+    { to: lang === "sq" ? "/sq/pikat-e-karburantit" : "/stations", label: t.navStations, icon: "station" },
   ] satisfies NavItem[];
 
   const exploreGroups = [

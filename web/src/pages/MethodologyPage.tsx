@@ -6,15 +6,19 @@ import { ANALYSIS_META } from "../generated/analysisMeta";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import AdsterraBannerAd from "../components/ads/AdsterraBannerAd";
 
-type Props = { t: TDict };
+import SourceStatus from "../components/content/SourceStatus";
+import type { Lang } from "../models/i18n";
 
-export default function MethodologyPage({ t }: Props) {
+type Props = { t: TDict; lang: Lang };
+
+export default function MethodologyPage({ t, lang }: Props) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   return (
     <article className="contentPage">
       <h1 className="contentPageTitle">{t.methodologyPageTitle}</h1>
       <p className="contentBody">{t.methodologyPageIntro}</p>
+      <SourceStatus lang={lang} />
 
       <section className="contentSection">
         <h2 className="contentHeading">{t.methodologySourcesTitle}</h2>
