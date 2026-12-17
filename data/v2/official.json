@@ -7,7 +7,7 @@
   "markets": {
     "AL": {
       "index_url": "https://www.dogana.gov.al/c/172/njoftime",
-      "checked_on": "2026-12-11",
+      "checked_on": "2026-12-17",
       "ceilings": [
         {
           "id": "AL-BT-2026-10-10-006",
@@ -173,7 +173,7 @@
     },
     "XK": {
       "index_url": "https://minti.rks-gov.net/sitemap_index.xml",
-      "checked_on": "2026-12-11",
+      "checked_on": "2026-12-17",
       "ceilings": [],
       "rules": [
         {

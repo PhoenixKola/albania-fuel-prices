@@ -9,12 +9,12 @@
     "official": {
       "path": "data/v2/official.json",
       "bytes": 8170,
-      "sha256": "49dba0410e7d3c9b197831b0df307820c4ff250a715c76a7b94ca5eb2bab873e"
+      "sha256": "bda8c0bbbfcc53b341b29d24a91a1f51bcb826df9b94af4a3c5ebb429fd33417"
     },
     "regional": {
       "path": "data/v2/regional.json",
       "bytes": 4903,
-      "sha256": "9554a49949fd02eee0a95a8903e020007b6eed2a98a7aa376a0ec3ffe47ee5d3"
+      "sha256": "28d5d0d690700b010798d6efa70247de9408e1db1ba84f73a67508043134cc84"
     },
     "sources": {
       "path": "data/v2/sources.json",
