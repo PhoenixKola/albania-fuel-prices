@@ -1,6 +1,6 @@
 /** Build gate: source-dated country copy must agree with crawlable HTML and FAQ JSON-LD. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { COUNTRY_EDITORIAL } from "../src/config/countryContent";
 import { countryPageContent } from "../src/config/countryPageContent";
@@ -33,7 +33,12 @@ const required = [
 ];
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-for (const route of required) {
+const entries = [...sitemap.matchAll(/<loc>(.*?)<\/loc>\s*<lastmod>(.*?)<\/lastmod>/g)];
+const indexed = new Map(entries.map(([, url, date]) => [new URL(url).pathname, date]));
+assert.equal(indexed.size, entries.length, "Duplicate sitemap path");
+for (const route of required) assert.ok(indexed.has(route), `Missing priority route ${route}`);
+const titles = new Set<string>();
+for (const [route, lastmod] of indexed) {
   const path = route === "/" ? resolve(dist, "index.html") : resolve(dist, `${route.slice(1)}.html`);
   const html = readFileSync(path, "utf8");
   if (route === "/fuel-prices/albania" || route === "/fuel-prices/kosovo") {
@@ -49,6 +54,18 @@ for (const route of required) {
   assert.ok(head.includes(`<meta name="eu-reference-as-of" content="${data.as_of}"`), `${route}: EU reference marker`);
   assert.ok(head.includes(`<meta name="data-as-of" content="${legacy.as_of}"`), `${route}: legacy data marker`);
   assert.doesNotMatch(html, /cargopedia/i, `${route}: no unlicensed source`);
+  const title = head.match(/<title>(.*?)<\/title>/)?.[1];
+  assert.ok(title && !titles.has(title), `${route}: missing or duplicate title`);
+  titles.add(title);
+  const schema = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "null");
+  const page = schema?.["@graph"]?.[0] ?? schema;
+  assert.ok(page, `${route}: missing structured data`);
+  assert.equal(page.dateModified, lastmod, `${route}: sitemap and structured update dates disagree`);
+  assert.equal(page.inLanguage, html.match(/<html[^>]+lang="([^"]+)"/)?.[1], `${route}: structured language`);
+  for (const [, target] of html.matchAll(/<a\b[^>]*\bhref="(\/[^"?#]*)/g)) {
+    if (target === "/") continue;
+    assert.ok(existsSync(resolve(dist, `.${target}.html`)) || existsSync(resolve(dist, `.${target}`)), `${route}: broken link to ${target}`);
+  }
   const count = (pattern: RegExp) => [...head.matchAll(pattern)].length;
   assert.equal(count(/<title>/g), 1, `${route}: title`);
   assert.equal(count(/<meta name="description"/g), 1, `${route}: description`);
@@ -76,7 +93,8 @@ for (const route of required) {
   if (route === SQ_ALBANIA_PATH) {
     const model = albaniaSqModel(data);
     assert.ok(html.includes(escapeHtml(model.answer)), "Albanian page: accepted source-dated first answer");
-    for (const fuel of model.fuels) assert.ok(html.includes(escapeHtml(model.price(fuel.eur))), "Albanian page: accepted per-litre prices");
+    if (model.notice?.prices.diesel) assert.ok(html.includes(escapeHtml(model.faqs[1].answer)), "Dated 50 L budget");
+    else for (const fuel of model.fuels) assert.ok(html.includes(escapeHtml(model.price(fuel.eur))), "Albanian page: accepted per-litre prices");
     for (const target of [EN_ALBANIA_PATH, "/methodology", "/stations", "/trip-cost-calculator", "/fuel-prices/kosovo", "/fuel-prices/greece"]) assert.ok(html.includes(`href="${target}"`), `Albanian crawlable link: ${target}`);
     const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert.ok(json);
@@ -112,7 +130,7 @@ for (const route of required) {
   const faq = parsed["@graph"]?.find((node) => node["@type"] === "FAQPage");
   assert.deepEqual(faq?.mainEntity?.map((question) => ({ question: question.name, answer: question.acceptedAnswer.text })), safe.faqs);
 }
-console.log(`Validated ${required.length} indexable prerendered routes, sitemap entries and country FAQ parity.`);
+console.log(`Validated ${indexed.size} indexable prerendered routes, sitemap entries and country FAQ parity.`);
 
 const report = regionalFuelReport();
 const marketReport = readFileSync(resolve(dist, "market-report.html"), "utf8");

@@ -93,7 +93,7 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
   return (
     <div className="card rankingCard">
       <div className="rankingTop">
-        <div className="rankingTitle">{t.rankings}</div>
+        <h1 className="rankingTitle">{t.rankings}</h1>
         <div className="rankingSub">{t.rankingsTableNote}</div>
 
         <div className="segRow rankingSegRow">

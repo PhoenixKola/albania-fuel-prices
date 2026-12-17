@@ -52,9 +52,9 @@ export const STATIC_ROUTES: RouteConfig[] = [
   },
   {
     path: "/",
-    title: "Fuel Prices Today in Albania & Europe | Petrol, Diesel & LPG",
+    title: "Fuel Prices in Albania & Europe | Petrol, Diesel & LPG",
     description:
-      "Weekly EU-27 petrol, diesel and LPG references from the European Commission, Albania's official fuel decisions, nearby stations and trip fuel costs.",
+      "Check dated fuel price ceilings in Albania and Kosovo, compare weekly EU fuel prices, find nearby stations and estimate your trip cost.",
     priority: 1.0,
     changefreq: "daily",
     jsonLdType: "WebSite",

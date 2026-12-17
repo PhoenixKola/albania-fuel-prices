@@ -15,7 +15,8 @@ try {
   assert.equal((await staticPage.goto(`${base}${sq}`)).status(), 200);
   assert.equal(await staticPage.locator("html").getAttribute("lang"), "sq");
   assert.equal(await staticPage.locator("h1").count(), 1);
-  assert.match(await staticPage.locator("main").innerText(), /Naftë \(diesel\)/);
+  assert.match(await staticPage.locator("main").innerText(), /Naftë/);
+  assert.match(await staticPage.locator("#sq-fuels").innerText(), /50 litra/);
   assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute("href"), `https://karburantisot.com${sq}`);
   await noJs.close();
 

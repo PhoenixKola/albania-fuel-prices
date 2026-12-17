@@ -26,6 +26,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
 import OfficialRegulationCard from "../src/components/fuel/OfficialRegulationCard";
 import RegionalBrief from "../src/components/fuel/RegionalBrief";
+import { pageLastmod } from "./pageLastmod";
 import { regionalUpdate } from "../src/config/regionalNotices";
 import { FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE, FRANCE_TOOL_DESCRIPTION } from "../src/config/franceTool";
 import { FranceStationsContent } from "../src/pages/FranceStationsPage";
@@ -210,8 +211,7 @@ const STATIC_ROUTES: RouteEntry[] = [
   },
   {
     path: "/",
-    title: "Fuel Prices Today in Albania & Europe | Petrol, Diesel & LPG",
-    description: "Check source-dated petrol, diesel and LPG reference prices in Albania and Europe. Compare countries, find stations and estimate a trip's fuel cost.",
+    ...ROUTE_CONFIGS.find(route => route.path === "/")!,
     jsonLdType: "WebSite",
     datePublished: "2026-02-14",
     priceBearing: true,
@@ -885,8 +885,10 @@ function generateJsonLd(route: RouteEntry, description: string, ctx: PriceContex
     url: SITE_URL,
   };
 
-  const dateModified = [route.dateModified, route.datePublished, route.priceBearing && ctx.ok ? ctx.asOf : undefined]
-    .filter((date): date is string => typeof date === "string").sort().pop();
+  const config = ROUTE_CONFIGS.find(item => item.path === route.path);
+  const dateModified = config && ctx.ok ? pageLastmod(config, ctx.asOf)
+    : [route.dateModified, route.datePublished, route.priceBearing && ctx.ok ? ctx.asOf : undefined]
+      .filter((date): date is string => typeof date === "string").sort().pop();
 
   const commonDates = {
     datePublished: route.datePublished,
@@ -957,7 +959,7 @@ function generateJsonLd(route: RouteEntry, description: string, ctx: PriceContex
     "@type": route.jsonLdType,
     name: route.title,
     url: canonical,
-    inLanguage: "en",
+    inLanguage: route.path === FRANCE_TOOL_PATH ? "fr" : "en",
     description,
     publisher,
     ...commonDates,
@@ -1056,7 +1058,7 @@ async function main() {
     process.exit(1);
   }
 
-  const routes = [...STATIC_ROUTES.map(redesignedStaticContent).map((route) => ({ ...route, dateModified: ROUTE_CONFIGS.find((config) => config.path === route.path)?.lastmod ?? route.dateModified })), ...buildRoadRealityPrerenderRoutes(), ...buildCountryRoutes(ctx), ...buildInsightRoutes()];
+  const routes = [...STATIC_ROUTES.map(redesignedStaticContent), ...buildRoadRealityPrerenderRoutes(), ...buildCountryRoutes(ctx), ...buildInsightRoutes()];
   routes.push({ path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, jsonLdType: "WebPage", datePublished: SQ_ALBANIA_PUBLISHED, dateModified: SQ_ALBANIA_UPDATED, priceBearing: true, content: renderToStaticMarkup(createElement(AlbaniaSqPage, { data: ctx.latest, fx: ctx.allPerEur && ctx.fxDate ? { rate: ctx.allPerEur, date: ctx.fxDate } : null })) });
   routes.push({ path: FRANCE_TOOL_PATH, title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, jsonLdType: "WebPage",
     datePublished: "2026-12-11", content: renderToStaticMarkup(createElement(FranceStationsContent, {

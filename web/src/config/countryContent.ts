@@ -15,9 +15,9 @@ export const COUNTRY_EDITORIAL: CountryEditorial[] = [
     lastmod: "2026-11-15",
     label: "Albania",
     dataCountryName: "Albania",
-    metaTitle: "Albania Fuel Prices | Petrol, Diesel & LPG per Litre",
+    metaTitle: "Albania Fuel Prices | Diesel, Petrol & Gas in Lek per Litre",
     metaDescription:
-      "Albania fuel: the latest Transparency Board price-ceiling decision with its date and status, EU references for Greece and Italy, and nearby stations.",
+      "Check dated Albanian fuel price ceilings in lek per litre, see the sources and estimate the cost of a 50-litre fill before you travel.",
     relatedLinks: [
       { label: "Calculate an Albania road trip", to: "/trip-cost-calculator" },
       { label: "Kosovo fuel prices", to: "/fuel-prices/kosovo" },
@@ -31,9 +31,9 @@ export const COUNTRY_EDITORIAL: CountryEditorial[] = [
     lastmod: "2026-11-15",
     label: "Kosovo",
     dataCountryName: "Kosovo",
-    metaTitle: "Kosovo Fuel Prices | Petrol, Diesel & LPG | Fuel Today",
+    metaTitle: "Kosovo Fuel Prices | Dated Petrol, Diesel & Gas Ceilings",
     metaDescription:
-      "Kosovo fuel: the published margin rule with its status and source, nearby EU references, and trip planning with a price you enter.",
+      "Check Kosovo fuel price ceilings in euros per litre, the dates each notice covers, ministry sources and the cost of a 50-litre fill.",
     relatedLinks: [
       { label: "Albania fuel prices", to: "/fuel-prices/albania" },
       { label: "Calculate the Tirana–Pristina trip", to: "/trip-cost-calculator" },

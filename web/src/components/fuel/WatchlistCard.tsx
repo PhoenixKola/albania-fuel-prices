@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { LatestEurope, FuelType } from "../../models/fuel";
 import type { TDict } from "../../locales";
 import Chip from "../ui/Chip";
@@ -41,11 +41,8 @@ export default function WatchlistCard({
   trends,
 }: Props) {
   const countries = useMemo(() => data?.countries?.map((c) => c.country).sort((a, b) => a.localeCompare(b)) ?? [], [data]);
-  const [countryToAdd, setCountryToAdd] = useState(current);
-
-  useEffect(() => {
-    if (!countryToAdd && current) setCountryToAdd(current);
-  }, [countryToAdd, current]);
+  const [chosenCountry, setCountryToAdd] = useState(current);
+  const countryToAdd = chosenCountry || current;
 
   const rows =
     data?.countries
@@ -65,8 +62,8 @@ export default function WatchlistCard({
         <div className="watchlistTopRow">
           <div className="watchlistTopText">
             <div className="watchlistTitleWrap">
-              <div className="watchlistTitle">Compare countries</div>
-              <div className="watchlistSub">Choose the countries you want side by side.</div>
+              <h1 className="watchlistTitle">{t.compareCountriesTitle}</h1>
+              <div className="watchlistSub">{t.compareCountriesIntro}</div>
             </div>
           </div>
         </div>

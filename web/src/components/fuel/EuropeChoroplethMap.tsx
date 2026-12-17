@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { feature } from "topojson-client";
 import { geoAzimuthalEqualArea, geoPath } from "d3-geo";
 import countriesTopo from "world-atlas/countries-110m.json";
+import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { LatestEurope, FuelType } from "../../models/fuel";
 import { getEurPrice } from "../../utils/fuel";
@@ -92,10 +93,11 @@ export default function EuropeChoroplethMap({ data, fuelType, currentCountry, on
 
     const min = Math.min(...values);
     const max = Math.max(...values);
-    const fc = feature(countriesTopo as any, (countriesTopo as any).objects.countries) as unknown as FeatureCollection;
+    const atlas = countriesTopo as unknown as Topology<{ countries: GeometryCollection<{ name?: string }> }>;
+    const fc = feature(atlas, atlas.objects.countries);
     const europeFeatures = fc.features
       .map((f) => {
-        const atlasName = String((f.properties as any)?.name ?? "");
+        const atlasName = String(f.properties?.name ?? "");
         const dataName = ATLAS_TO_DATA[atlasName] ?? atlasName;
         if (!byCountry.has(dataName)) return null;
 

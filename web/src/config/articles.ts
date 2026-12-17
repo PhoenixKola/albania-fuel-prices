@@ -26,7 +26,7 @@ export const INSIGHT_ARTICLES: InsightArticle[] = [
     datePublished: "2026-08-05", dateModified: "2026-12-11", published: true, readMinutes: 3,
     html: `
       <section class="contentSection"><h2 class="contentHeading">What was recorded</h2>
-        <p class="contentBody">Collection dates in the earlier reference archive did not consistently establish when a source published a price. The website now uses the European Commission weekly series for comparable national references. View dated charts for <a href="/fuel-prices/greece">Greece</a>, <a href="/fuel-prices/croatia">Croatia</a> and <a href="/fuel-prices/bulgaria">Bulgaria</a>.</p></section>
+        <p class="contentBody">Collection dates in the earlier reference archive did not consistently establish when a source published a price. The website now uses the European Commission weekly series for comparable national references. View dated charts for <a href="/fuel-prices/greece">Greece</a>, <a href="/fuel-prices/croatia">Croatia</a> and <a href="/fuel-prices/italy">Italy</a>.</p></section>
       <section class="contentSection"><h2 class="contentHeading">Albania and Kosovo</h2>
         <p class="contentBody">The EU bulletin does not cover Albania or Kosovo. Their pages show available dated ceiling notices separately, with the original unit and sources. Sparse announcement dates do not establish a continuous retail history.</p></section>
       <section class="contentSection"><h2 class="contentHeading">How to use the history</h2>

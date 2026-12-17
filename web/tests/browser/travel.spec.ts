@@ -109,7 +109,7 @@ test("homepage and Albania price page expose the travel entry points and bounded
 test("homepage search paths and price-tool anchor stay accessible and hash-aware", async ({ page }) => {
   const counters = await isolate(page);
   await page.goto(origin);
-  await expect(page).toHaveTitle("Fuel Prices Today in Albania & Europe | Petrol, Diesel & LPG");
+  await expect(page).toHaveTitle("Fuel Prices in Albania & Europe | Petrol, Diesel & LPG");
   await expect(page.locator("html")).toHaveCSS("scroll-behavior", "smooth");
   await expect(page.locator(".lrHeroLinks")).toContainText("Albania fuel prices");
   await page.locator(".lrHeroLinks").getByRole("link", { name: "Albania fuel prices", exact: true }).click();
@@ -691,8 +691,8 @@ test("Road Reality metrics, sections and warning are responsive and theme-aware 
 
 test("priority landing pages ship unique metadata, one H1 and slashless canonicals", async () => {
   const pages = [
-    { path: "/", file: "dist/index.html", title: "Fuel Prices Today in Albania & Europe | Petrol, Diesel & LPG" },
-    { path: "/fuel-prices/albania", file: "dist/fuel-prices/albania.html", title: "Albania Fuel Prices | Petrol, Diesel & LPG per Litre" },
+    { path: "/", file: "dist/index.html", title: "Fuel Prices in Albania & Europe | Petrol, Diesel & LPG" },
+    { path: "/fuel-prices/albania", file: "dist/fuel-prices/albania.html", title: "Albania Fuel Prices | Diesel, Petrol & Gas in Lek per Litre" },
     { path: "/fuel-prices/croatia", file: "dist/fuel-prices/croatia.html", title: "Croatia Fuel Prices | Petrol, Diesel & LPG per Litre" },
     { path: "/fuel-prices/greece", file: "dist/fuel-prices/greece.html", title: "Greece Fuel Prices | Petrol & Diesel vs Albania" },
     { path: "/fuel-prices/portugal", file: "dist/fuel-prices/portugal.html", title: "Portugal Fuel Prices | Petrol, Diesel & LPG per Litre" },

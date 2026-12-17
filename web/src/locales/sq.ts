@@ -28,6 +28,8 @@ export const sq = {
   cityBias: "Rregullim",
   estimateNote: "Ky është një vlerësim për ndjesi më lokale (jo çmime zyrtare pike karburanti).",
 
+  compareCountriesTitle: "Krahasoni vendet",
+  compareCountriesIntro: "Zgjidhni vendet që dëshironi të krahasoni.",
   watchlist: "Të preferuarat",
   addToWatchlist: "Shto",
   remove: "Hiq",

@@ -29,7 +29,7 @@ import { europeRank, marketAverage, rankableMarkets } from "../models/marketRank
 import TrendCard from "../components/fuel/TrendCard";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 import RegionalBrief, { RegionalHistoryTable } from "../components/fuel/RegionalBrief";
-import { regionalAmount, regionalDate, regionalFuelForSlot, regionalMarket, regionalNotices } from "../config/regionalNotices";
+import { regionalAmount, regionalDate, regionalNames, regionalFuelForSlot, regionalMarket, regionalNotices } from "../config/regionalNotices";
 import { EditorialCallout, EditorialMetrics, EditorialSection, EditorialShell } from "../components/content/EditorialLayout";
 
 type Props = {
@@ -115,6 +115,7 @@ export default function CountryFuelPricesPage({
   const notices = regional ? regionalNotices(regional) : [];
   const latestNotice = notices[0];
   const noticeFuel = regionalFuelForSlot(latestNotice, fuelType);
+  const noticeName = noticeFuel ? regionalNames[noticeFuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuelType);
   const noticeAmount = latestNotice && noticeFuel ? latestNotice.prices[noticeFuel] : undefined;
   const hasTrend = (getTrendSeries(trends, countryName, fuelType)?.filter(v => typeof v === "number" && Number.isFinite(v)).length ?? 0) >= 2;
   const neighborFigure = (name: string) => {
@@ -123,7 +124,7 @@ export default function CountryFuelPricesPage({
       const notice = regionalNotices(market)[0];
       const key = regionalFuelForSlot(notice, fuelType);
       const amount = notice && key ? notice.prices[key] : undefined;
-      return notice && amount ? `${regionalAmount(amount, notice.currency, lang)}/L · ${lang === "sq" ? "tavan" : "ceiling"} ${regionalDate(notice.date, lang)}` : null;
+      return notice && amount && key ? `${regionalNames[key][lang === "sq" ? 1 : 0]} · ${regionalAmount(amount, notice.currency, lang)}/L · ${lang === "sq" ? "tavan" : "ceiling"} ${regionalDate(notice.date, lang)}` : null;
     }
     const value = eurPrice(data?.countries.find(item => item.country === name) ?? null, fuelType);
     return value == null ? null : `${value.toFixed(3)} EUR/L · ${lang === "sq" ? "referencë BE" : "EU reference"}`;
@@ -181,7 +182,7 @@ export default function CountryFuelPricesPage({
       title={c.title(editorial.label)}
       lede={slug === "albania" || slug === "kosovo" ? safe.openingAnswer : c.lede(editorial.label)}
       status={sourceStale ? c.stale : c.fresh}
-      updated={c.dataUpdated(updated)}
+      updated={c.dataUpdated(latestNotice ? regionalDate(latestNotice.date, lang) : updated)}
       sections={sections}
       contentsLabel={copy.contents}
       heroAside={slug === "albania" || slug === "kosovo" ? <RegionalBrief market={slug === "albania" ? "AL" : "XK"} lang={lang} /> :
@@ -239,7 +240,7 @@ export default function CountryFuelPricesPage({
             <div className="editorialCard countryFillCard">
               <b>{decisionCopy.fillTitle}</b>
               <p>{selectedPrice == null && noticeAmount && latestNotice
-                ? (lang === "sq" ? `Me çmimin tavan të ${regionalDate(latestNotice.date, lang)} (${fuelLabel(t, fuelType).toLowerCase()}), 50 litra kushtojnë:` : `At the ${regionalDate(latestNotice.date, lang)} ceiling for ${fuelLabel(t, fuelType).toLowerCase()}, 50 litres cost:`)
+                ? (lang === "sq" ? `Me çmimin tavan të ${regionalDate(latestNotice.date, lang)} (${noticeName.toLowerCase()}), 50 litra kushtojnë:` : `At the ${regionalDate(latestNotice.date, lang)} ceiling for ${noticeName.toLowerCase()}, 50 litres cost:`)
                 : decisionCopy.fillText(fuelLabel(t, fuelType))}</p>
               <strong className="countryDecisionValue">{selectedPrice != null ? formatMoney(selectedPrice * 50, "EUR") : noticeAmount && latestNotice ? regionalAmount(noticeAmount, latestNotice.currency, lang, 50) : copy.unavailable}</strong>
               {localValue == null ? null : <small>{formatMoney(localValue * 50, localCurrency)}</small>}

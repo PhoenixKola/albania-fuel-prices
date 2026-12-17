@@ -1,6 +1,7 @@
 import type { CountryEditorial } from "./countryContent";
 import type { LatestEurope, FuelType } from "../models/fuel";
 import { compareCountries, comparisonSentence, isValidSourceDate } from "../models/countryComparison";
+import { noticeAnswer } from "./regionalNotices";
 
 const context: Record<string, { en: string; sq: string }> = {
   Albania: { en: "Albania is the reference market for journeys toward Kosovo, Greece, Montenegro and North Macedonia.", sq: "Shqipëria është tregu i referencës për udhëtimet drejt Kosovës, Greqisë, Malit të Zi dhe Maqedonisë së Veriut." },
@@ -42,38 +43,37 @@ export function countryPageContent(editorial: CountryEditorial, data: LatestEuro
   const contextText = context[name]?.[lang] ?? (lang === "sq" ? "Përdorni këto vlera për planifikimin e udhëtimit." : "Use these values for trip planning.");
 
   if (!row || row.provenance === "unavailable") {
-    const official = name === "Albania" ? { en: " Albania's Transparency Board decisions are shown on this page with their own date and status; a regulatory maximum is not a pump price.", sq: " Vendimet e Bordit të Transparencës shfaqen në këtë faqe me datën dhe statusin e tyre; një çmim maksimal nuk është çmim në pompë." }
-      : name === "Kosovo" ? { en: " Kosovo's published margin rule is shown on this page as a rule, not a price.", sq: " Rregulli i publikuar i marzhit në Kosovë shfaqet në këtë faqe si rregull, jo si çmim." } : { en: "", sq: "" };
+    const answer = noticeAnswer(name, lang);
     if (lang === "sq") {
-      const none = `Për ${editorial.label} nuk ka referencë kombëtare aktuale të licencuar në këtë faqe, ndaj nuk shfaqet shifër në vend të një vlerësimi.`;
+      const none = `Për ${editorial.label} nuk kemi mesatare kombëtare të krahasueshme me buletinin e BE-së.`;
       return {
-        openingAnswer: `${none}${official.sq}`,
+        openingAnswer: answer ?? none,
         marketOverview: `${contextText} ${none} Buletini javor i Komisionit Evropian mbulon vetëm shtetet e BE-së.`,
         albaniaContext: "Krahasimet numerike bëhen vetëm mes tregjeve me referencë të licencuar për të njëjtën javë.",
         travelRelevance: `${contextText} Shikoni kushtet e rrugës dhe stacionet e listuara përpara nisjes; kjo faqe nuk raporton çmime në pompa të veçanta.`,
-        fuelInterpretation: "Benzina 95, nafta dhe LPG trajtohen veçmas; pa referencë aktuale nuk shfaqet asnjë prej tyre.",
+        fuelInterpretation: "Kur nuk jepet oktani ose lloji i gazit, çmimi nuk mund të merret si çmim i benzinës 95 ose LPG-së.",
         borderAdvice: "Nuk llogaritet diferencë kufitare pa referencë të licencuar për të dy tregjet.",
         dataLimitations: "Llogaritësi i udhëtimit dhe i devijimit pranojnë një çmim që e vendosni vetë.",
         sourceTransparency: "Burimi: asnjë burim i licencuar për ripërdorim nuk publikon aktualisht një referencë kombëtare për këtë treg. Vlerat e mëparshme të agregatorit nuk shfaqen, sepse leja për ripërdorim nuk është dhënë.",
         faqs: [
-          { question: `Sa janë çmimet orientuese të karburantit në ${editorial.label}?`, answer: `${none}${official.sq}` },
+          { question: `Sa janë çmimet orientuese të karburantit në ${editorial.label}?`, answer: answer ?? none },
           { question: `Si krahasohet nafta në ${editorial.label} me ${baseline}?`, answer: "Nuk llogarisim krahasim pa referencë të licencuar për të dy tregjet." },
           { question: `A është ky çmimi në çdo pompë në ${editorial.label}?`, answer: "Jo. Kontrolloni çmimin e stacionit para furnizimit." },
         ],
       };
     }
-    const none = `There is no licensed current national reference price for ${editorial.label} on this site, so no figure is shown rather than an estimate.`;
+    const none = `We have no comparable weekly national average for ${editorial.label}.`;
     return {
-      openingAnswer: `${none}${official.en}`,
+      openingAnswer: answer ?? none,
       marketOverview: `${contextText} ${none} The European Commission Weekly Oil Bulletin covers EU member states only.`,
       albaniaContext: "Numeric comparisons are made only between markets with a licensed reference for the same week.",
       travelRelevance: `${contextText} Check listed stations and road conditions before departure; this page does not report individual pump prices.`,
-      fuelInterpretation: "Petrol 95, diesel and LPG are handled separately; without a current reference none of them is shown.",
+      fuelInterpretation: "A petrol or gas notice without a specified grade or type cannot establish a Petrol 95 or LPG price.",
       borderAdvice: "No cross-border difference is calculated without a licensed reference for both markets.",
       dataLimitations: "The trip and detour calculators accept a price you enter yourself.",
       sourceTransparency: "Source: no source that permits reuse currently publishes a national reference for this market. Earlier aggregator values are not shown because reuse permission has not been granted.",
       faqs: [
-        { question: `What are the reference fuel prices in ${editorial.label}?`, answer: `${none}${official.en}` },
+        { question: `What are the reference fuel prices in ${editorial.label}?`, answer: answer ?? none },
         { question: `How does ${editorial.label} diesel compare with ${baseline}?`, answer: "No comparison is calculated without a licensed reference for both markets." },
         { question: `Is this the price at every pump in ${editorial.label}?`, answer: "No. Check the station price before refuelling." },
       ],

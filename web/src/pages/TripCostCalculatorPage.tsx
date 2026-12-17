@@ -47,7 +47,7 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
         {input.legs.map((leg, index) => <fieldset className="tripLeg" key={index}>
           <legend>{c.leg} {index + 1}</legend>
           <TripSelect label={c.country} value={leg.country} options={countries.map((country) => ({ value: country, label: countryLabel(country, lang) }))}
-            onChange={(country) => update({ ...input, legs: input.legs.map((item, i) => i === index ? { ...item, country } : item) })} />
+            onChange={(country) => update({ ...input, legs: input.legs.map((item, i) => i === index && country !== item.country ? { km: item.km, country } : item) })} />
           <label>{c.distance}<input inputMode="decimal" value={leg.km} aria-invalid={positiveNumber(leg.km, 10000) === null} aria-describedby={!result.valid ? "trip-validation" : undefined}
             onChange={(event) => update({ ...input, legs: input.legs.map((item, i) => i === index ? { ...item, km: event.target.value } : item) })} /></label>
           <div className="tripDistanceChips" role="group" aria-label={`${c.quickDistance} ${index + 1}`}>{[100, 300, 500].map((km) => <button type="button" key={km} aria-pressed={Number(leg.km) === km} onClick={() => update({ ...input, legs: input.legs.map((item, i) => i === index ? { ...item, km: String(km) } : item) })}>{km} km</button>)}</div>
@@ -59,7 +59,9 @@ function TripCalculator({ lang, data, fxRates, loading, search, config }: Props 
         <div className="tripPreferences">
           <label>{c.consumption}<input inputMode="decimal" value={input.consumption} aria-invalid={positiveNumber(input.consumption, 100) === null} aria-describedby={!result.valid ? "trip-validation" : undefined} onChange={(event) => update({ ...input, consumption: event.target.value })} /></label>
           <TripSelect label={c.fuel} value={input.fuel} options={(["gasoline95", "diesel", "lpg"] as FuelType[]).map((fuel) => ({ value: fuel, label: c[fuel] }))}
-            onChange={(fuel) => update({ ...input, fuel: fuel as FuelType })} />
+            onChange={(fuel) => {
+              if (fuel !== input.fuel) update({ ...input, fuel: fuel as FuelType, legs: input.legs.map(({ country, km }) => ({ country, km })) });
+            }} />
         </div>
         <label className="tripCheckbox"><input type="checkbox" checked={input.roundTrip} onChange={(event) => update({ ...input, roundTrip: event.target.checked })} />{c.roundTrip}</label>
         {!result.valid ? <p className="travelNotice" id="trip-validation">{c.validation}</p> : null}

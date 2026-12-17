@@ -68,7 +68,7 @@ function preloadInitialRoute(path: string): Promise<unknown> {
 const initialPath = normalizeCanonicalPath(window.location.pathname);
 const loadFrance = () => import("./pages/FranceStationsPage");
 const FranceStations = React.lazy(loadFrance);
-function Entry() {
+export function Entry() {
   const { pathname } = useLocation();
   if (normalizeCanonicalPath(pathname) !== FRANCE_TOOL_PATH) return <App />;
   return <React.Suspense fallback={<p lang="fr" role="status">Chargement de l’outil…</p>}><FranceStations /></React.Suspense>;

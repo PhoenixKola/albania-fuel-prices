@@ -10,7 +10,9 @@ const localDay = (now: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
 export const regionalMarket = (country: string): RegionalMarket | null => country === "Albania" ? "AL" : country === "Kosovo" ? "XK" : null;
 export function regionalNotices(market: RegionalMarket, now = Date.now()) {
   const today = localDay(now);
-  const history = notices.filter(row => row.market === market && row.date <= today);
+  const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Tirane", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const history = notices.filter(row => row.market === market &&
+    (row.date < today || (row.date === today && (!row.time || row.time <= clock))));
   for (const decision of OFFICIAL?.markets[market]?.ceilings ?? []) {
     if (Date.parse(decision.effective_from) > now) continue;
     const prices = decision.prices.filter(price => price.scope === "retail" && price.currency === (market === "AL" ? "ALL" : "EUR"));
@@ -58,9 +60,11 @@ export function resolveRegionalPrice(country: string, fuel: FuelType, allPerEur:
   const market = regionalMarket(country);
   if (!market) return null;
   const notice = regionalNotices(market, now)[0];
+  // Keep historical notices readable, but require manual prices after expiry.
+  if (!notice || regionalNoticeExpired(notice, now)) return null;
   const regionalFuel = regionalFuelForSlot(notice, fuel);
   const raw = regionalFuel ? notice?.prices[regionalFuel] : undefined;
-  if (!notice || !regionalFuel || raw === undefined) return null;
+  if (!regionalFuel || raw === undefined) return null;
   const amount = Number(raw);
   if (!Number.isFinite(amount) || amount <= 0) return null;
   if (notice.currency === "EUR") return { market, notice, fuel: regionalFuel, amount, eur: amount };
@@ -68,6 +72,15 @@ export function resolveRegionalPrice(country: string, fuel: FuelType, allPerEur:
     return { market, notice, fuel: regionalFuel, amount, eur: amount / allPerEur };
   }
   return null;
+}
+
+export function noticeAnswer(name: string, lang: "en" | "sq", now = Date.now()) {
+  const market = regionalMarket(name);
+  const row = market && regionalNotices(market, now)[0];
+  if (!row?.prices.diesel) return null;
+  const amount = regionalAmount(row.prices.diesel, row.currency, lang);
+  const fuel = lang === "sq" ? "Naftë" : "Diesel";
+  return `${fuel} · ${amount}/L. ${regionalLabel(row, lang)} · ${regionalDateRange(row, lang)}. ${regionalScope(row, lang)}`;
 }
 
 export function regionalDate(date: string, lang: Lang) {

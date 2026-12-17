@@ -19,7 +19,7 @@ import { getPublishedArticles } from "../src/config/articles";
 import { isCountryIndexable } from "../src/generated/indexableCountries";
 import { loadPriceContext } from "./priceData";
 import { ROAD_ROUTES } from "../src/data/roadRoutes";
-import { regionalFuelReport } from "../src/config/regionalFuel";
+import { pageLastmod } from "./pageLastmod";
 import { regionalUpdate } from "../src/config/regionalNotices";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -38,16 +38,14 @@ async function main() {
     throw new Error("Cannot generate price-page sitemap without a verified source date");
   }
   const dataLastmod = ctx.asOf;
-  const bulletinLastmod = regionalFuelReport().asOf;
+
 
   const entries: SitemapEntry[] = [
     ...STATIC_ROUTES.filter((r) => !r.noindex).map((r) => ({
       path: r.path,
       priority: r.priority,
       changefreq: r.changefreq,
-      lastmod: [r.lastmod, r.priceBearing ? dataLastmod : undefined, r.path === "/market-report" ? bulletinLastmod : undefined,
-        r.path === "/" || r.path.startsWith("/sq/cmimet-") ? regionalUpdate("AL") : undefined]
-        .filter(Boolean).sort().at(-1) ?? dataLastmod,
+      lastmod: pageLastmod(r, dataLastmod),
     })),
     // Countries with no upstream price data are noindexed — keep them out.
     ...COUNTRY_EDITORIAL.filter((c) => isCountryIndexable(c.slug)).map((c) => ({

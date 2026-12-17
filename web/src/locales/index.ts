@@ -32,6 +32,8 @@ export type TDict = {
   cityBias: string;
   estimateNote: string;
 
+  compareCountriesTitle: string;
+  compareCountriesIntro: string;
   watchlist: string;
   addToWatchlist: string;
   remove: string;

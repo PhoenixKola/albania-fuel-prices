@@ -15,9 +15,8 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
     <header className="sqFuelHero">
       <p className="sqFuelEyebrow">Shqipëri · Referencë për buxhetin e karburantit</p>
       <h1>Çmimet e karburanteve në Shqipëri</h1>
-      <RegionalBrief market="AL" lang="sq" />
       <p className="sqFuelAnswer">{m.answer}</p>
-      <p className="sqFuelDate">{m.dateLabel}. Burimi: {m.sourceUrl ? <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer">{m.source}</a> : m.source}.</p>
+      {!m.notice && <p className="sqFuelDate">{m.dateLabel}. Burimi: {m.sourceUrl ? <a href={m.sourceUrl} target="_blank" rel="noopener noreferrer">{m.source}</a> : m.source}.</p>}
       <p className="sqFuelNotice" role="status">{m.unavailable ? "Buletini javor i Komisionit Evropian mbulon vetëm shtetet e BE-së. Për Greqinë, Italinë ose Kroacinë shihni referencat e BE-së më poshtë." : m.stale ? "Lexim i mëparshëm: këto vlera nuk vërtetojnë çmimin e sotëm në pompë. Kontrolloni datën dhe çmimin e pikës para furnizimit." : "Publikimi është i afërt në kohë, por çmimi në pompë mund të ndryshojë nga kjo referencë."}</p>
       <a className="editorialAction" href={EN_ALBANIA_PATH} hrefLang="en">Lexo versionin në anglisht →</a>
       <SharePriceButton lang="sq" text={shareValue ? referenceShare(shareValue, "Shqipëri", "Naftë", "sq", SQ_ALBANIA_PATH) : null} />
@@ -26,6 +25,8 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
 
     <section className="sqFuelSection" aria-labelledby="sq-fuels">
       <div className="sqFuelSectionHeading"><span aria-hidden="true">01</span><h2 id="sq-fuels">Një litër dhe një furnizim prej 50 litrash</h2></div>
+      <RegionalBrief market="AL" lang="sq" />
+      {!m.notice && <>
       <p>Nafta është karburanti diesel; benzina 95 dhe gazi LPG paraqiten veçmas. Të gjitha llogaritjet më poshtë përdorin të njëjtin lexim: {m.dateLabel.toLocaleLowerCase("sq-AL")}.</p>
       <div className="sqFuelGrid">
         {m.fuels.map(f => <article className="sqFuelTile" key={f.key}>
@@ -35,6 +36,7 @@ export default function AlbaniaSqPage({ data, fx }: { data: LatestEurope | null;
         </article>)}
       </div>
       <p className="sqFuelMuted">{m.fx ? `Kurs orientues i datës ${sqDate(m.fx.date)}: 1 EUR = ${m.number(m.fx.rate, 4)} ALL. Burimi i kursit: ` : "Pa një kurs të vlefshëm dhe të datuar, paraqesim vetëm EUR. "}{m.fx ? <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noopener noreferrer">Exchange API</a> : null} {m.fx ? "Shuma në lekë është përllogaritje, jo çmim i vëzhguar në pompë; kursi dhe tarifat e bankës mund të ndryshojnë." : "Nuk përdorim një kurs të hamendësuar."}</p>
+      </>}
       <OfficialRegulationCard market="AL" lang="sq" />
     </section>
 

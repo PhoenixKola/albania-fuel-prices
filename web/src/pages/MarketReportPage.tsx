@@ -7,6 +7,9 @@ import { isEuropeanCountry } from "../utils/regions";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import RegionalFuelReport from "../components/content/RegionalFuelReport";
 
+// The standalone static article has its own heading. React renders the localized hero above it.
+const reportBody = MARKET_REPORT_HTML.replace(/<h1\b[^>]*>.*?<\/h1>/, "");
+
 /**
  * A market report is read for its numbers, so the headline figures sit above
  * the fold and the prose follows. It uses a horizontal jump strip rather than
@@ -91,7 +94,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
         </p>
       ) : null}
 
-      <div className="reportBody marketReportHtml" dangerouslySetInnerHTML={{ __html: MARKET_REPORT_HTML }} />
+      <div className="reportBody marketReportHtml" dangerouslySetInnerHTML={{ __html: reportBody }} />
       <AdsterraNativeAd location="market-report-after-analysis" />
       <RegionalFuelReport lang={lang} />
     </main>

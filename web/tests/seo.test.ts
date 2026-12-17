@@ -8,7 +8,7 @@ test("priority search pages have unique, intent-first metadata", () => {
   const home = STATIC_ROUTES.find((route) => route.path === "/");
   const stations = STATIC_ROUTES.find((route) => route.path === "/stations");
   const insights = STATIC_ROUTES.find((route) => route.path === "/insights");
-  assert.match(home?.title ?? "", /^Fuel Prices Today in Albania/);
+  assert.match(home?.title ?? "", /^Fuel Prices in Albania/);
   assert.match(stations?.title ?? "", /^Fuel Stations Near Me/);
   assert.match(insights?.title ?? "", /^Albania Fuel Price Analysis/);
 

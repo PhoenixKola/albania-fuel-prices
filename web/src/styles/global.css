@@ -2262,6 +2262,7 @@ input {
 }
 
 .watchlistTitle {
+  margin: 0;
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1;
   font-weight: 800;
@@ -2538,6 +2539,7 @@ input {
 }
 
 .rankingTitle {
+  margin: 0;
   font-size: clamp(24px, 3vw, 34px);
   line-height: 1;
   font-weight: 800;

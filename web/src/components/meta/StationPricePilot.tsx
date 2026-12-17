@@ -33,12 +33,14 @@ export default function StationPricePilot({ center, radius, lang }: { center: Ce
     if (lat == null || lon == null || !coveredArea({ lat, lon })) return;
     const controller = new AbortController();
     void franceStationSearch({ lat, lon }, radius, controller.signal).then(result => {
-      if (!controller.signal.aborted) setLoaded({ key, result });
+      if (controller.signal.aborted) return;
+      setNow(Date.now());
+      setLoaded({ key, result });
     });
     return () => controller.abort();
   }, [lat, lon, radius, key]);
   const retrieved = loaded?.key === key ? loaded.result : null;
-  const result: StationSearch | null = retrieved?.status === "ok" && !franceSnapshotAgeOk(retrieved.checkedAt, Math.max(now, Date.now())) ? { status: "unavailable" } : retrieved;
+  const result: StationSearch | null = retrieved?.status === "ok" && !franceSnapshotAgeOk(retrieved.checkedAt, now) ? { status: "unavailable" } : retrieved;
   const rows = pricedRows(result, grade, sort, now);
   const comparable = pricedRows(result, grade, "distance", now).filter(row => row.comparable);
   const baseline = comparable[0];

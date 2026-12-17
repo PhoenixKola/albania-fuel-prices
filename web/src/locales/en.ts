@@ -28,6 +28,8 @@ export const en = {
   cityBias: "Bias",
   estimateNote: "This is an estimate to feel more local (not official station prices).",
 
+  compareCountriesTitle: "Compare countries",
+  compareCountriesIntro: "Choose the countries you want side by side.",
   watchlist: "Watchlist",
   addToWatchlist: "Add",
   remove: "Remove",
