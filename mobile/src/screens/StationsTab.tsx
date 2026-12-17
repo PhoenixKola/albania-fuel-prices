@@ -1,6 +1,6 @@
 import StationPricePilot from "../components/stations/StationPricePilot";
 import React, { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Keyboard, Linking, RefreshControl, ScrollView, Text, TextInput, View, type ListRenderItem } from "react-native";
+import { ActivityIndicator, FlatList, Keyboard, Linking, Platform, RefreshControl, ScrollView, Text, TextInput, View, type ListRenderItem } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -12,12 +12,12 @@ import AnimatedPressable from "../components/ui/AnimatedPressable";
 import NextStopCard from "../components/stations/NextStopCard";
 import StationRow from "../components/stations/StationRow";
 import StationFiltersSheet from "../components/stations/StationFiltersSheet";
-import { StationsSkeleton, StationsState } from "../components/stations/StationsStates";
+import { StationsState } from "../components/stations/StationsStates";
 import { makeStationStyles, stationsPalette } from "../components/stations/stations.styles";
 import { formatStamp, searchKey, stationTitle } from "../components/stations/stationFormat";
 import { openMaps } from "../utils/maps";
 import { STATION_CITIES } from "../data/stationCities";
-import { PLACE_SOURCE, PLACE_SOURCE_URL, searchAlbaniaPlaces } from "../data/placeSearch";
+import { PLACE_SOURCE, PLACE_SOURCE_URL, searchAlbaniaPlaces, type StationPlace } from "../data/placeSearch";
 import { permissionStep } from "../utils/locationAcquisition";
 import { isTwoPaneStations, makeStationsTabStyles } from "./StationsTab.styles";
 
@@ -136,56 +136,59 @@ export default function StationsTab() {
       </AnimatedPressable>
     ) : null;
 
-  const locationContext = loc.mode === "city" && loc.city ? (
-    <View style={s.centerCard} accessibilityLiveRegion="polite">
-      <View style={s.centerIcon}><Ionicons name="map-outline" size={20} color={p.accent} /></View>
-      <View style={s.statusCopy}><Text style={s.statusTitle}>{t.stationsAroundCity(loc.city[lang])}</Text><Text style={s.statusMeta}>{loc.issue ? t.locationUsingPrevious : t.cityCenterDistanceNote}</Text></View>
-      {loc.permission === "granted" ? <AnimatedPressable onPress={loc.locate} contentStyle={s.centerAction} reduceMotion={reduce} accessibilityLabel={t.updateMyLocation}><Ionicons name="locate-outline" size={18} color={p.accent} /><Text style={s.centerActionText}>{t.updateMyLocation}</Text></AnimatedPressable> : null}
-    </View>
-  ) : loc.coords && (loc.mode === "lastKnown" || loc.issue) ? (
-    <View style={s.centerCard}><Ionicons name="time-outline" size={20} color={p.accent} /><Text style={s.centerHint}>{loc.issue ? t.locationUsingPrevious : t.recentPositionNote}</Text><AnimatedPressable onPress={loc.locate} contentStyle={s.centerAction} reduceMotion={reduce} accessibilityLabel={t.updateMyLocation}><Text style={s.centerActionText}>{t.updateMyLocation}</Text></AnimatedPressable></View>
-  ) : null;
+  const blocked = permissionStep(loc.permission, loc.canAskAgain) === "settings";
+  const servicesOff = loc.issue === "servicesOff";
+  const finding = loc.loading || phase === "checking" || phase === "locating";
+  const gpsLabel = finding ? t.stationsNearbyGettingLocation : blocked ? t.openSettings
+    : servicesOff ? t.locationSettings : t.findNearMe;
+  const usePhone = async () => {
+    Keyboard.dismiss();
+    setPlacePickerOpen(false);
+    clearFilters();
+    if (blocked || servicesOff) {
+      loc.resumeLocationAfterSettings(true);
+      try {
+        if (servicesOff && Platform.OS === "android") await Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS");
+        else await Linking.openSettings();
+      } catch {
+        loc.resumeLocationAfterSettings(false);
+        ctx.showToast(t.linkUnavailable);
+      }
+    } else if (loc.permission !== "granted") await loc.request();
+    else await loc.locate();
+  };
 
-  const statusLine =
-    phase === "ready" ? (
-      <>
-      {refreshFailed ? (
-        <View style={s.statusCard} accessibilityLiveRegion="polite">
-          <View style={s.statusIcon}>
-            <Ionicons name="cloud-offline-outline" size={20} color={p.warn} />
-          </View>
-          <View style={s.statusCopy}>
-            <Text style={s.statusTitle}>{t.showingCached}</Text>
-            <Text style={s.statusPrimary}>{t.stationsWithin(nearby.totalCount, km)}</Text>
-            <Text style={s.statusMeta}>
-              {[stamp ? t.stationsSavedList(stamp) : null, nearby.error === "timeout" ? t.stationsTimeoutCached : t.refreshFailed]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
-          </View>
-          <AnimatedPressable
-            onPress={refreshStations}
-            disabled={busy}
-            contentStyle={s.retryButton}
-            haptic={false}
-            reduceMotion={reduce}
-            accessibilityLabel={t.tryAgain}
-            accessibilityState={{ busy }}
-          >
-            {busy ? <ActivityIndicator size="small" color={p.accent} /> : <Ionicons name="refresh" size={17} color={p.accent} />}
-            <Text style={s.retryText}>{t.tryAgain}</Text>
-          </AnimatedPressable>
-        </View>
-      ) : (
-        <View style={s.statusRow} accessibilityLiveRegion="polite">
-          <View style={s.statusReadyIcon}><Ionicons name="checkmark" size={13} color={p.onAccent} /></View>
-          <Text style={s.statusText}>
-            {[t.stationsWithin(nearby.totalCount, km), stamp ? t.stationsUpdatedAt(stamp) : null].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-      )}
-      </>
-    ) : null;
+  const choosePlace = (place: StationPlace) => {
+    Keyboard.dismiss();
+    clearFilters();
+    setPlacePickerOpen(false);
+    setPlaceQuery("");
+    if (place.id === loc.city?.id) void nearby.refresh();
+    else loc.selectCity(place);
+  };
+
+  const areaTitle = loc.city ? t.stationsAroundCity(loc.city[lang])
+    : !loc.coords && blocked ? t.locationPermissionDenied
+    : !loc.coords && servicesOff ? t.locationServicesOffTitle
+    : !loc.coords && loc.issue ? t.locationUnavailable
+    : loc.coords ? t.phoneLocation : t.locationPrimerTitle;
+  const areaHint = blocked && (!loc.coords || loc.city) ? t.locationPermissionDeniedHint
+    : servicesOff ? t.locationServicesOffHint
+    : loc.issue ? (loc.coords ? t.locationUsingPrevious : t.locationUnavailableHint)
+    : loc.city ? t.cityCenterDistanceNote
+    : loc.mode === "lastKnown" ? t.recentPositionNote
+    : !loc.coords && !finding ? t.locationPrimerBody : null;
+
+  const statusLine = phase === "ready" ? (
+    <View style={s.statusRow} accessibilityLiveRegion="polite">
+      <Ionicons name={refreshFailed ? "time-outline" : "checkmark-circle"} size={19} color={p.accent} />
+      <Text style={s.statusText}>
+        {[t.stationsWithin(nearby.totalCount, km), refreshFailed
+          ? (stamp ? t.stationsSavedList(stamp) : t.showingCached)
+          : stamp ? t.stationsUpdatedAt(stamp) : null].filter(Boolean).join(" · ")}
+      </Text>
+    </View>
+  ) : null;
   const controls =
     phase === "ready" ? (
       <View style={{ gap: 10 }}>
@@ -233,94 +236,60 @@ export default function StationsTab() {
       </View>
     ) : null;
 
-  const showCities = ["permission", "blocked", "locating", "locationError", "loadError", "empty"].includes(phase) || placePickerOpen;
-  const cityPicker = showCities ? (
+  const searchArea = (
+    <View style={s.areaPanel}>
+      <View style={s.cityHeading} accessibilityLiveRegion="polite">
+        <Ionicons name={loc.city ? "map-outline" : "locate-outline"} size={23} color={p.accent} />
+        <Text style={s.areaTitle} accessibilityRole="header">{areaTitle}</Text>
+      </View>
+      {areaHint ? <Text style={s.areaHint}>{areaHint}</Text> : null}
+      {!loc.coords || loc.city || loc.issue || loc.mode === "lastKnown" ? (
+        <AnimatedPressable onPress={usePhone} disabled={finding} reduceMotion={reduce}
+          accessibilityState={{ busy: finding, disabled: finding }} accessibilityLabel={gpsLabel} contentStyle={s.primaryButton}>
+          {finding ? <ActivityIndicator color={p.onAccent} /> : <Ionicons name={blocked || servicesOff ? "settings-outline" : "navigate"} size={21} color={p.onAccent} />}
+          <Text style={s.primaryText}>{gpsLabel}</Text>
+        </AnimatedPressable>
+      ) : null}
+      <AnimatedPressable onPress={() => { Keyboard.dismiss(); setPlacePickerOpen(!placePickerOpen); }}
+        contentStyle={s.secondaryButton} reduceMotion={reduce} accessibilityState={{ expanded: placePickerOpen }}
+        accessibilityLabel={placePickerOpen ? t.closePlaces : t.chooseTown}>
+        <Ionicons name="search-outline" size={21} color={p.ink} />
+        <Text style={s.secondaryText}>{placePickerOpen ? t.closePlaces : t.chooseTown}</Text>
+        <Ionicons name={placePickerOpen ? "chevron-up" : "chevron-down"} size={18} color={p.inkSoft} />
+      </AnimatedPressable>
+    </View>
+  );
+  const cityPicker = placePickerOpen ? (
     <View style={s.cityCard}>
       <View style={s.cityHeading}><Ionicons name="map-outline" size={19} color={p.accent} /><Text style={s.cityTitle} accessibilityRole="header">{t.browseCityTitle}</Text></View>
-      <Text style={s.cityHint}>{t.browseCityHint}</Text>
+      <Text style={s.areaHint}>{t.browseCityHint}</Text>
       <View style={s.placeSearch}><Ionicons name="search-outline" size={18} color={p.inkSoft} /><TextInput value={placeQuery} onChangeText={setPlaceQuery} style={s.placeInput} placeholder={t.searchTownPlaceholder} placeholderTextColor={p.inkSoft} accessibilityLabel={t.searchTownPlaceholder} autoCorrect={false} returnKeyType="search" /></View>
       {placeQuery.trim().length >= 2 ? (
         <View style={s.placeResults}>
-          {placeResults.length ? placeResults.map((place) => <AnimatedPressable key={place.id} onPress={() => { loc.selectCity(place); setPlacePickerOpen(false); setPlaceQuery(""); Keyboard.dismiss(); }} contentStyle={s.placeResult} reduceMotion={reduce} accessibilityLabel={`${place[lang]}, ${place.region}`}><Ionicons name="location-outline" size={17} color={p.accent} /><View style={s.placeResultCopy}><Text style={s.placeResultName}>{place[lang]}</Text>{place.region ? <Text style={s.placeResultRegion}>{place.region}</Text> : null}</View><Ionicons name="arrow-forward" size={16} color={p.inkSoft} /></AnimatedPressable>) : <Text style={s.cityHint}>{t.noTownsFound}</Text>}
+          {placeResults.length ? placeResults.map((place) => <AnimatedPressable key={place.id} onPress={() => choosePlace(place)} contentStyle={s.placeResult} reduceMotion={reduce} accessibilityLabel={`${place[lang]}, ${place.region}`}><Ionicons name="location-outline" size={17} color={p.accent} /><View style={s.placeResultCopy}><Text style={s.placeResultName}>{place[lang]}</Text>{place.region ? <Text style={s.placeResultRegion}>{place.region}</Text> : null}</View><Ionicons name="arrow-forward" size={16} color={p.inkSoft} /></AnimatedPressable>) : <Text style={s.areaHint}>{t.noTownsFound}</Text>}
         </View>
       ) : <View style={s.cityGrid}>{STATION_CITIES.map((city) => (
-        <AnimatedPressable key={city.id} onPress={() => { loc.selectCity(city); setPlacePickerOpen(false); Keyboard.dismiss(); }} contentStyle={[s.cityChip, loc.city?.id === city.id ? s.cityChipActive : null]} reduceMotion={reduce} accessibilityLabel={city[lang]} accessibilityState={{ selected: loc.city?.id === city.id }}>
+        <AnimatedPressable key={city.id} onPress={() => choosePlace(city)} contentStyle={[s.cityChip, loc.city?.id === city.id ? s.cityChipActive : null]} reduceMotion={reduce} accessibilityLabel={city[lang]} accessibilityState={{ selected: loc.city?.id === city.id }}>
           <Text style={[s.cityChipText, loc.city?.id === city.id ? s.cityChipTextActive : null]}>{city[lang]}</Text>
         </AnimatedPressable>
       ))}</View>}
       <Text style={s.placeAttribution} onPress={() => Linking.openURL(PLACE_SOURCE_URL).catch(() => {})} accessibilityRole="link">{t.placeSource(PLACE_SOURCE)}</Text>
     </View>
   ) : null;
-  const choosePlaceAction = loc.coords && !showCities ? <AnimatedPressable onPress={() => setPlacePickerOpen(true)} contentStyle={s.centerAction} reduceMotion={reduce} accessibilityLabel={t.chooseTown}><Ionicons name="map-outline" size={17} color={p.accent} /><Text style={s.centerActionText}>{t.chooseTown}</Text></AnimatedPressable> : null;
-
   const stage = (() => {
     switch (phase) {
       case "checking":
-        return <StationsSkeleton s={s} label={t.loading} />;
       case "locating":
-        return <StationsState s={s} p={p} reduceMotion={reduce} icon="locate-outline" loading title={t.stationsNearbyGettingLocation} body={t.browseCityHint} />;
+      case "permission":
+      case "blocked":
+      case "locationError":
+        return null;
       case "loading":
         return <StationsState s={s} p={p} reduceMotion={reduce} icon="map-outline" loading title={t.stationsLookingWithin(km)} body={nearby.source === "global" ? t.stationsGlobalLookupHint : t.stationsLookupHint} />;
-      case "permission":
-        return (
-          <StationsState
-            s={s}
-            p={p}
-            reduceMotion={reduce}
-            icon="navigate-outline"
-            title={t.locationPrimerTitle}
-            body={t.locationPrimerBody}
-            primary={{ label: t.allowLocation, icon: "locate-outline", onPress: loc.request, loading: loc.loading }}
-          />
-        );
-      case "blocked":
-        return (
-          <StationsState
-            s={s}
-            p={p}
-            reduceMotion={reduce}
-            icon="location-outline"
-            title={t.locationPermissionDenied}
-            body={t.locationPermissionDeniedHint}
-            primary={{ label: t.openSettings, icon: "settings-outline", onPress: () => Linking.openSettings().catch(() => {}) }}
-          />
-        );
-      case "locationError":
-        return (
-          <StationsState
-            s={s}
-            p={p}
-            reduceMotion={reduce}
-            icon="warning-outline"
-            title={loc.issue === "servicesOff" ? t.locationServicesOffTitle : t.locationUnavailable}
-            body={loc.issue === "servicesOff" ? t.locationServicesOffHint : t.locationUnavailableHint}
-            primary={{ label: t.tryAgain, icon: "refresh", onPress: () => loc.locate(), loading: loc.loading }}
-          />
-        );
       case "loadError":
-        return (
-          <View style={s.statusCard} accessibilityLiveRegion="polite">
-            <View style={s.statusIcon}>
-              <Ionicons name="cloud-offline-outline" size={20} color={p.warn} />
-            </View>
-            <View style={s.statusCopy}>
-              <Text style={s.statusTitle}>{t.stationsLoadFailedTitle}</Text>
-              <Text style={s.statusMeta}>{t.stationsLoadError}</Text>
-            </View>
-            <AnimatedPressable
-              onPress={refreshStations}
-              disabled={busy}
-              contentStyle={s.retryButton}
-              haptic={false}
-              reduceMotion={reduce}
-              accessibilityLabel={t.tryAgain}
-              accessibilityState={{ busy }}
-            >
-              {busy ? <ActivityIndicator size="small" color={p.accent} /> : <Ionicons name="refresh" size={17} color={p.accent} />}
-              <Text style={s.retryText}>{t.tryAgain}</Text>
-            </AnimatedPressable>
-          </View>
-        );
+        return <StationsState s={s} p={p} reduceMotion={reduce}
+          icon="cloud-offline-outline" title={t.stationsLoadFailedTitle} body={t.stationsLoadError}
+          primary={{ label: t.reloadStations, icon: "refresh", onPress: refreshStations, loading: busy }} />;
       case "empty":
         return (
           <StationsState
@@ -470,12 +439,11 @@ export default function StationsTab() {
             refreshControl={refreshControl}
           >
             <ScreenTitle theme={theme} title={t.stationsNearbyTitle} action={refreshAction} />
+            {searchArea}
+            {cityPicker}
             {statusLine}
-            {locationContext}
-            {choosePlaceAction}
             {controls}
             {stage}
-            {cityPicker}
             {pilot}
             {note}
           </ScrollView>
@@ -491,12 +459,11 @@ export default function StationsTab() {
       {list(
         <View style={layout.header}>
           <ScreenTitle theme={theme} title={t.stationsNearbyTitle} action={refreshAction} />
+          {searchArea}
+          {cityPicker}
           {statusLine}
-          {locationContext}
-          {choosePlaceAction}
           {controls}
           {stage}
-          {cityPicker}
           {pilot}
           {feedHeader}
         </View>,

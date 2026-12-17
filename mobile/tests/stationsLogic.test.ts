@@ -43,6 +43,24 @@ test("services off and cold GPS timeout finish with actionable outcomes", async 
   assert.equal(cold.issue, "noFix");
 });
 
+test("a fast Berlin fix wins over a pending last-known location", async () => {
+  const seen: string[] = [];
+  let release!: (p: ReturnType<typeof position>) => void;
+  const pending = new Promise<ReturnType<typeof position>>(resolve => { release = resolve; });
+  const result = await acquireLocation({
+    servicesEnabled: async () => true,
+    recent: () => pending,
+    fresh: async () => position(52.52, 13.405),
+  }, (coords, source) => {
+    seen.push(source);
+    assert.equal(coords.lat, 52.52);
+    release(position(41.3, 19.8));
+    return true;
+  }, () => true);
+  assert.equal(result.issue, null);
+  assert.deepEqual(seen, ["device"]);
+});
+
 test("recent fix is offered before fresh GPS completes, then upgraded", async () => {
   let finishFresh!: (value: ReturnType<typeof position>) => void;
   const seen: string[] = [];

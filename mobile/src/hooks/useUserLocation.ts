@@ -26,6 +26,7 @@ export function useUserLocation() {
   const requestId = useRef(0);
   const lastAttemptAt = useRef(0);
   const lastDeviceFixAt = useRef(0);
+  const resumeGps = useRef(false);
   const activeRef = useRef(false);
   const permissionRef = useRef<LocationPermission>("unknown");
 
@@ -85,6 +86,7 @@ export function useUserLocation() {
   }, [applyCoords]);
 
   const selectCity = useCallback((selected: StationPlace) => {
+    resumeGps.current = false;
     requestId.current++;
     inFlight.current = null;
     const next = { lat: selected.lat, lon: selected.lon };
@@ -97,11 +99,16 @@ export function useUserLocation() {
     setLoading(false);
   }, []);
 
+  const resumeLocationAfterSettings = useCallback((enabled: boolean) => {
+    resumeGps.current = enabled;
+  }, []);
+
   const request = useCallback(async () => {
     const id = requestId.current;
     try {
       const p = await Location.requestForegroundPermissionsAsync();
-      if (applyPermission(p) === "granted" && id === requestId.current) await locate();
+      if (id !== requestId.current) return;
+      if (applyPermission(p) === "granted") await locate();
     } catch { if (id === requestId.current) setIssue("noFix"); }
   }, [applyPermission, locate]);
 
@@ -118,11 +125,15 @@ export function useUserLocation() {
   useEffect(() => {
     let cancelled = false;
     const check = async () => {
+      const id = requestId.current;
       try {
         const p = await Location.getForegroundPermissionsAsync();
-        if (cancelled) return;
+        if (cancelled || requestId.current !== id) return;
         const next = applyPermission(p);
-        if (next === "granted") locateIfDue();
+        const resume = resumeGps.current;
+        resumeGps.current = false;
+        if (next === "granted" && resume && activeRef.current) void locate();
+        else if (next === "granted") locateIfDue();
         else if (modeRef.current !== "city") {
           requestId.current++;
           inFlight.current = null;
@@ -131,16 +142,20 @@ export function useUserLocation() {
           setLoading(false);
         }
       } catch {
-        if (!cancelled) setIssue("noFix");
+        if (!cancelled && id === requestId.current) setIssue("noFix");
       } finally {
         if (!cancelled) setChecked(true);
       }
     };
     check();
     const sub = AppState.addEventListener("change", (state) => { if (state === "active") check(); });
-    const timer = setInterval(() => { if (AppState.currentState === "active") locateIfDue(); }, 30_000);
+    // Refresh an existing fix silently. A failed first search stays actionable until
+    // the driver chooses location again, reopens Stations or returns from settings.
+    const timer = setInterval(() => {
+      if (coordsRef.current && AppState.currentState === "active") locateIfDue();
+    }, 30_000);
     return () => { cancelled = true; requestId.current++; inFlight.current = null; sub.remove(); clearInterval(timer); };
-  }, [applyPermission, locateIfDue]);
+  }, [applyPermission, locateIfDue, locate]);
 
-  return { permission, canAskAgain, checked, coords, mode, city, loading, issue, request, locate, selectCity, activate, deactivate };
+  return { permission, canAskAgain, checked, coords, mode, city, loading, issue, request, resumeLocationAfterSettings, locate, selectCity, activate, deactivate };
 }

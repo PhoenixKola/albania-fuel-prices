@@ -22,13 +22,21 @@ export async function acquireLocation(
     if (!isCurrent()) return { changed: false, issue: null, cancelled: true };
     if (!servicesOn) return { changed: false, issue: "servicesOff" };
 
-    const fresh = withTimeout(api.fresh(), limits.fresh).catch(() => null);
-    const last = await withTimeout(api.recent(), limits.recent).catch(() => null);
+    // A slow cache read must not hold up an already available GPS fix.
+    const fresh = withTimeout(api.fresh(), limits.fresh).then(pos => validPosition(pos)).catch(() => null);
+    const recent = withTimeout(api.recent(), limits.recent).then(pos => validPosition(pos, true)).catch(() => null);
+    const first = await Promise.race([
+      fresh.then(coords => ({ source: "device" as const, coords })),
+      recent.then(coords => ({ source: "lastKnown" as const, coords })),
+    ]);
     if (!isCurrent()) return { changed: false, issue: null, cancelled: true };
-    const recentFix = validPosition(last, true);
+    if (first.source === "device" && first.coords) {
+      return { changed: onFix(first.coords, "device"), issue: null };
+    }
+    const recentFix = await recent;
+    if (!isCurrent()) return { changed: false, issue: null, cancelled: true };
     let changed = recentFix ? onFix(recentFix, "lastKnown") : false;
-
-    const current = validPosition(await fresh);
+    const current = await fresh;
     if (!isCurrent()) return { changed: false, issue: null, cancelled: true };
     if (current) changed = onFix(current, "device") || changed;
     return { changed, issue: !current && !recentFix ? "noFix" : null };

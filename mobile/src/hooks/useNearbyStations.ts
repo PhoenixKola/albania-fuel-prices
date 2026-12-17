@@ -135,6 +135,8 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     const requestId = ++requestIdRef.current;
     abortRef.current?.abort();
     if (resultKeyRef.current !== key) {
+      resultKeyRef.current = "";
+      setLoading(false);
       setStations([]);
       setFromCache(false);
       setCacheSavedAtUtc(null);
@@ -166,5 +168,9 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     return () => { sub.remove(); clearInterval(timer); };
   }, [recheckHours]);
 
-  return { stations, totalCount: stations.length, loading, error, refresh, recheckHours, fromCache, source, cacheSavedAtUtc };
+  // Never paint a previous area's stations while the next cache lookup starts.
+  const matches = !!key && resultKeyRef.current === key;
+  return { stations: matches ? stations : [], totalCount: matches ? stations.length : 0,
+    loading: !!key && loading, error, refresh, recheckHours, fromCache: matches && fromCache,
+    source, cacheSavedAtUtc: matches ? cacheSavedAtUtc : null };
 }
