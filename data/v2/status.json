@@ -26,10 +26,10 @@
       "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
     },
     "xk-daily-ceilings": {
-      "status": "ok",
-      "since": "2026-12-17",
+      "status": "quarantined",
+      "since": "2026-12-18",
       "source_date": "2026-12-17",
-      "detail": "Latest ministry announcement reviewed."
+      "detail": "Ministry announcement awaiting document review."
     },
     "al-notices": {
       "status": "quarantined",
