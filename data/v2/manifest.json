@@ -14,7 +14,7 @@
     "regional": {
       "path": "data/v2/regional.json",
       "bytes": 6393,
-      "sha256": "12d64fc5664fc68139593ca03d19bdcd652da923fbe2cf4583c9c7c83275ad86"
+      "sha256": "bf491cfba9528460e6415e2091167ad173bb1df9385b16977c175bca1144f60a"
     },
     "sources": {
       "path": "data/v2/sources.json",

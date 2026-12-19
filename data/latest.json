@@ -3,13 +3,13 @@
   "as_of": "2026-12-14",
   "source": "European Commission Weekly Oil Bulletin",
   "source_url": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-  "fetched_at_utc": "2026-12-18T12:32:51.854Z",
+  "fetched_at_utc": "2026-12-19T11:55:04.812Z",
   "unit": "EUR_per_liter",
   "countries": [
     {
       "country": "Albania",
       "gasoline95_eur": null,
-      "diesel_eur": 2.026,
+      "diesel_eur": 2.024,
       "lpg_eur": null,
       "source": "RTSH",
       "source_url": "https://rtsh.al/bordi-i-transparences-vendos-cmimet-e-reja-te-karburanteve-ja-sa-do-te-shitet-nafta-benzina-dhe-gazi/",
