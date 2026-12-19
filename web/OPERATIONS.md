@@ -2,7 +2,7 @@
 
 ## Publication and monitoring
 
-The Europe workflow tries at 06:15, 09:17 and 15:20 UTC. GitHub may start scheduled jobs later. A successful refresh can legitimately keep the same dates. The Commission releases weekly readings. The Albania and Kosovo pages use the effective dates of their own evidence. Compare [data status](https://karburantisot.com/methodology#data-status) with the workflow summary and the Fuel data stream health issue. A rejected EU file fails the verification job while other accepted updates can still deploy.
+The Europe workflow tries at 06:15, 09:17 and 15:20 UTC. GitHub may start scheduled jobs later. A successful refresh can legitimately keep the same dates. The Commission releases weekly readings. The Albania and Kosovo pages use the effective dates of their own evidence. Compare [data status](https://karburantisot.com/methodology#data-status) with the workflow summary and the Fuel data stream health issue. A rejected EU file fails the verification job while other accepted updates can still deploy. A correctly disclosed regional notice awaiting review produces a warning in the live-site check and stays in the Fuel data stream health issue. Missing review markers and mismatched published dates still fail verification.
 
 ## Publish a reviewed notice without editing files
 

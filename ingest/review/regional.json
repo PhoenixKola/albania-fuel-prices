@@ -207,5 +207,57 @@
         "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-09-12-2026/"
       }
     ]
+  },
+  {
+    "market": "XK",
+    "date": "2026-12-18",
+    "tier": "authority-announcement",
+    "daily": true,
+    "scope": "retail",
+    "currency": "EUR",
+    "unit": "L",
+    "reviewedOn": "2026-12-19",
+    "time": "10:00",
+    "document": {
+      "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy-10-1024x960.jpg",
+      "sha256": "947d0cc51349668db9218565eb34d7f33729369c932ea06b96bb036dc888802e"
+    },
+    "prices": {
+      "diesel": "1.52",
+      "gasoline": "1.33",
+      "gas": "0.80"
+    },
+    "sources": [
+      {
+        "publisher": "MINTI",
+        "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-18-12-2026/"
+      }
+    ]
+  },
+  {
+    "market": "XK",
+    "date": "2026-12-19",
+    "tier": "authority-announcement",
+    "daily": true,
+    "scope": "retail",
+    "currency": "EUR",
+    "unit": "L",
+    "reviewedOn": "2026-12-19",
+    "time": "10:00",
+    "document": {
+      "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy-11-1024x960.jpg",
+      "sha256": "7b6804ace69cc76373176551fa591856f7ef36506769fd245dfc31f2e7f3f275"
+    },
+    "prices": {
+      "diesel": "1.53",
+      "gasoline": "1.34",
+      "gas": "0.80"
+    },
+    "sources": [
+      {
+        "publisher": "MINTI",
+        "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-19-12-2026/"
+      }
+    ]
   }
 ]

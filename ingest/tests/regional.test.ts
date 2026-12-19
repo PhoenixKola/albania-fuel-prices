@@ -46,6 +46,8 @@ test("Albanian agency links are review leads with the dated publisher URL", () =
   const item = `<item><link>${url}</link><title>Bordi i Transparencës vendos çmimet e reja të karburanteve</title></item>`;
   assert.deepEqual(albaniaNoticeLinks(`<rss><channel>${item}</channel></rss>`), [{ url, date: "2026-12-15" }]);
   assert.deepEqual(albaniaNoticeLinks(`<rss><channel>${item.replace("ata.gov.al", "other.test")}</channel></rss>`), []);
+  const closure = item.replace(/<title>.*?<\/title>/, "<title>Ibrahimaj: Mbyllet Bordi i Transparences per karburantet, nga janari rreth 30 leke me pak per cdo liter</title>");
+  assert.deepEqual(albaniaNoticeLinks(`<rss><channel>${closure}</channel></rss>`), []);
   assert.throws(() => albaniaNoticeLinks("<html>Access denied</html>"));
 });
 

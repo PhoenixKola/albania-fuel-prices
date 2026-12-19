@@ -98,7 +98,10 @@ export function assessRegional(html, regional, official, now = new Date()) {
     if (pending) {
       const visible = tag.match(/data-regional-pending="([^"]*)"/)?.[1];
       if (visible !== lead.date) throw new Error(`Missing published review status for ${market} notice ${lead.date}`);
-      lines.push(`::error::${market}: notice ${lead.date} is awaiting review. ${lead.url}`);
+      // The ingest workflow tracks outstanding source reviews in its health issue.
+      // A correctly disclosed pending review is a source warning, while a missing
+      // notice or review marker still fails deployment verification.
+      lines.push(`::warning::${market}: notice ${lead.date} is awaiting review. ${lead.url}`);
     } else if (accepted?.daily && (accepted.through ?? accepted.date) < today) {
       lines.push(`::warning::${market}: last reviewed notice expired ${accepted.through ?? accepted.date}.`);
     }

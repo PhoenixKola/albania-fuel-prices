@@ -93,6 +93,8 @@ export function albaniaNoticeLinks(rss: string): RegionalLead[] {
     const title = item.match(/<title>([^<]+)<\/title>/i)?.[1] ?? "";
     const url = item.match(/<link>(https:\/\/(?:www\.)?ata\.gov\.al\/\d{4}\/\d{2}\/\d{2}\/[a-z\d-]+\/)\s*<\/link>/i)?.[1];
     if (!url || !/bordi\s+i\s+transparenc/i.test(title) || !/karburant|naft|benzin/i.test(title)) return [];
+    // Announcements about ending the price board do not supply a dated price ceiling.
+    if (/mbyllet\s+bordi|mbylljen\s+e\s+bordit/i.test(title)) return [];
     const date = new URL(url).pathname.slice(1, 11).replaceAll("/", "-");
     return validDate(date) ? [{ url, date }] : [];
   }).sort((a, b) => b.date.localeCompare(a.date));
