@@ -29,11 +29,11 @@
       "category": "authority-announcement",
       "coverage": "Kosovo; daily values in EUR per litre for the date shown by the notice",
       "cadence": "Daily when published; completeness unverified",
-      "transport": "Official news listing and two bounded sitemap pages; manual visual review of image notices",
+      "transport": "Official news listing, bounded sitemap pages and dated URL probes; pinned English and Albanian OCR models validate supported image layouts",
       "terms_summary": "Attributable official facts only. No reuse of official artwork or image copying.",
       "redistribution": "facts-with-attribution",
-      "automation": "discovery-only",
-      "failure_policy": "Newer unreviewed notices are links, not accepted values. Daily notices do not extend past their stated date.",
+      "automation": "validated-ocr",
+      "failure_policy": "Publish matching high-confidence OCR facts only when the image date, fuel labels, currency, amounts and effective time validate. Rejected formats and revisions remain review leads. Daily notices do not extend past their stated date.",
       "evidence": ["https://minti.rks-gov.net/sr/news/cene-naftnih-derivata-za-datum-11-12-2026/", "https://minti.rks-gov.net/wp-content/uploads/2026/12/serbisht-copy-3.jpg", "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-09-12-2026/"]
     },
     {

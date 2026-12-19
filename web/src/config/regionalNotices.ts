@@ -1,3 +1,4 @@
+import { closedAlbaniaNotice } from "../../../shared/albaniaBoard";
 import file from "../../../data/v2/regional.json";
 import type { RegionalNotice, RegionalMarket, RegionalFuel, RegionalLead } from "../../../ingest/v2/regional";
 import type { FuelType } from "../models/fuel";
@@ -95,7 +96,7 @@ export function regionalDateRange(row: Pick<RegionalNotice, "date" | "through">,
   return row.through ? `${regionalDate(row.date, lang)} – ${regionalDate(row.through, lang)}` : regionalDate(row.date, lang);
 }
 
-export const regionalNoticeExpired = (row: RegionalNotice, now = Date.now()) => row.daily && (row.through ?? row.date) < localDay(now);
+export const regionalNoticeExpired = (row: RegionalNotice, now = Date.now()) => (row.market === "AL" && closedAlbaniaNotice(row.date, localDay(now))) || (row.daily && (row.through ?? row.date) < localDay(now));
 
 export function regionalAmount(amount: string, currency: RegionalNotice["currency"], lang: Lang, volume = 1) {
   const [integer, fraction = ""] = amount.split(".");
@@ -140,6 +141,9 @@ export function regionalHistory(rows: RegionalNotice[], fuel: FuelType) {
 }
 
 export function regionalScope(row: RegionalNotice, lang: Lang) {
+  if (row.market === "AL" && closedAlbaniaNotice(row.date, localDay(Date.now()))) return lang === "sq"
+    ? "Bordi u mbyll më 18 dhjetor 2026. Këto janë çmime tavan historike. Kontrollo çmimin në pompë." + (row.tier === "reported-ceiling" ? " Teksti zyrtar nuk është verifikuar." : "")
+    : "The price board closed on 18 December 2026. These are historical ceilings. Check the actual pump price." + (row.tier === "reported-ceiling" ? " Official text not independently verified." : "");
   if (row.through) return lang === "sq" ? "Vetëm për periudhën e shënuar. Çmimet në pompë mund të ndryshojnë." : "For the stated date range only. Pump prices may differ.";
   if (lang === "sq") return `${row.daily ? "Vetëm për datën e shënuar." : "Vlefshmëria aktuale nuk është konfirmuar."} ${row.tier === "reported-ceiling" ? "Teksti zyrtar nuk është verifikuar. " : ""}Çmimet në pompë mund të ndryshojnë.`;
   return `${row.daily ? "For the stated date only." : "Current validity unconfirmed."} ${row.tier === "reported-ceiling" ? "Official text not independently verified. " : ""}Pump prices may differ.`;

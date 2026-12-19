@@ -1,3 +1,4 @@
+import { AL_BOARD_CLOSURE, closedAlbaniaNotice } from "../../shared/albaniaBoard";
 import { EU27 } from "../markets";
 import type { CountryPrices } from "../providers/europeTables";
 import type { EuWeeklyFile, OfficialFile } from "../v2/contracts";
@@ -55,7 +56,8 @@ export function newestNotice(market: "AL" | "XK", regional: RegionalNotice[], of
     const retail = ceiling.prices.filter(price => price.scope === "retail" && price.currency === currency && price.unit === "L");
     if (ceiling.decision_date <= today && Date.parse(ceiling.effective_from) <= now.getTime() && retail.length) rows.push({ date: ceiling.decision_date, currency, tier: "authority-announcement", ...(market === "XK" ? { through: ceiling.decision_date } : {}), prices: noticePrices(retail.map(price => [price.fuel, price.amount])), source: ceiling.authority, url: ceiling.source_url });
   }
-  return rows.filter(row => Object.keys(row.prices).length).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  const latest = rows.filter(row => Object.keys(row.prices).length).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  return latest && market === "AL" && closedAlbaniaNotice(latest.date, today) ? { ...latest, through: AL_BOARD_CLOSURE.lastDay } : latest;
 }
 
 function noticeRow(country: string, notice: Notice | null, allPerEur: number | null, today: string): CountryPrices | null {

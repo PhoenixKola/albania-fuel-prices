@@ -1,3 +1,4 @@
+import { AL_BOARD_CLOSURE, closedAlbaniaNotice } from "../../shared/albaniaBoard";
 import type { OfficialCeiling } from "../v2/contracts";
 import type { RegionalLead, RegionalNotice } from "../v2/regional";
 import type { StreamReport } from "../v2/publish";
@@ -12,6 +13,9 @@ export function alNoticeHealth(notice: RegionalNotice | undefined, ceilings: Off
     return { id: "al-notices", status: "quarantined", sourceDate,
       detail: "New Albania fuel notice awaiting corroboration.",
       alert: `Albania: corroborate the newer report dated ${lead.date}: ${lead.url}` };
+  }
+  if (closedAlbaniaNotice(sourceDate ?? "", now.toISOString().slice(0, 10))) {
+    return { id: "al-notices", status: "disabled", sourceDate, detail: "The price board was closed on " + AL_BOARD_CLOSURE.date + ". Earlier ceilings are historical. " + AL_BOARD_CLOSURE.source };
   }
   if (notice?.tier === "reported-ceiling" && !primaryCurrent) {
     return { id: "al-notices", status: "quarantined", sourceDate,

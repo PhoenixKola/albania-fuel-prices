@@ -4,6 +4,10 @@
 
 The Europe workflow tries at 06:15, 09:17 and 15:20 UTC. GitHub may start scheduled jobs later. A successful refresh can legitimately keep the same dates. The Commission releases weekly readings. The Albania and Kosovo pages use the effective dates of their own evidence. Compare [data status](https://karburantisot.com/methodology#data-status) with the workflow summary and the Fuel data stream health issue. A rejected EU file fails the verification job while other accepted updates can still deploy. A correctly disclosed regional notice awaiting review produces a warning in the live-site check and stays in the Fuel data stream health issue. Missing review markers and mismatched published dates still fail verification.
 
+## Regional notice automation
+
+Kosovo uses local pinned English and Albanian OCR models against the official dated ministry image. Only aligned fuel amounts with high confidence, matching passes, verified units, date and effective time are accepted. The original link and SHA-256 are retained. Unsupported layouts, source revisions and conflicting readings stay in the health issue. The Albanian price board closed on 18 December 2026. Preserve earlier price ceilings as historical data and require actual pump prices for current estimates.
+
 ## Publish a reviewed notice without editing files
 
 Open **Actions → Update fuel data (Europe) → Run workflow** on main. Leave the form empty for a regular refresh. Only use the optional fields for a newer retail ceiling after personally checking the evidence.

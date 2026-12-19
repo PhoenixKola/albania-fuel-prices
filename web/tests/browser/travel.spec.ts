@@ -6,6 +6,8 @@ import { tripSearch, defaultTrip } from "../../src/utils/trip";
 
 const origin = "https://karburantisot.com";
 async function isolate(page: Page, options: { blockedAds?: boolean; noFx?: boolean; noPrices?: boolean; advertising?: boolean | null } = {}) {
+  // Keep historical calculator regression fixtures at a fixed date before the board closure.
+  await page.clock.setFixedTime(new Date("2026-12-17T12:00:00Z"));
   const counters = { adScripts: 0, bannerScripts: 0, adsenseScripts: 0, analytics: 0, errors: [] as string[] };
   if (options.advertising !== null) {
     await page.addInitScript((advertising) => localStorage.setItem("karburanti-privacy-v1", JSON.stringify({ version: 1, necessary: true, advertising })), options.advertising ?? false);
@@ -65,7 +67,7 @@ test("detour tool shows dated arithmetic, translates, and remains usable on narr
   expect(counters.adsenseScripts).toBe(0);
   expect(counters.errors).toEqual([]);
 });
-test("detour page has a dated first answer without JavaScript", async ({ browser }) => {
+test("detour page explains missing pump prices without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.route("**/*", async (route) => {
@@ -76,8 +78,7 @@ test("detour page has a dated first answer without JavaScript", async ({ browser
   });
   await page.goto(`${origin}/fuel-detour-calculator`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fuel detour calculator");
-  await expect(page.locator(".detourPage")).toContainText("Fuel-only difference after detour");
-  await expect(page.locator(".detourPage")).toContainText("Source dates");
+  await expect(page.locator(".detourPage")).toContainText("Enter the missing pump prices above to calculate the difference.");
   await expect(page.locator(".detourPage")).toContainText("not a guaranteed saving");
   await context.close();
 });
@@ -704,4 +705,13 @@ test("priority landing pages ship unique metadata, one H1 and slashless canonica
   expect(titles.size).toBe(pages.length);
   const sitemap = await readFile(resolve("dist/sitemap.xml"), "utf8");
   expect(sitemap).not.toMatch(/<loc>[^<]+\/<\/loc>/);
+});
+
+test("Albania trip budget requires an entered pump price after the board closure", async ({ page }) => {
+  await isolate(page);
+  await page.clock.setFixedTime(new Date("2026-12-19T15:00:00Z"));
+  await page.goto(origin + "/trip-cost-calculator");
+  await expect(page.locator(".tripTotal")).toHaveText("\u2014");
+  await page.getByLabel("Your pump price (EUR/L)").fill("1.80");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(12.6));
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { regionalAmount, regionalDateRange, regionalFuelForSlot, regionalHistory, regionalLabel, regionalNoticeExpired, regionalNotices, regionalScope } from "../src/config/regionalNotices";
+import { resolveRegionalPrice, regionalAmount, regionalDateRange, regionalFuelForSlot, regionalHistory, regionalLabel, regionalNoticeExpired, regionalNotices, regionalScope } from "../src/config/regionalNotices";
 import { franceSnapshotAgeOk } from "../src/services/franceStationQuery";
 import { WEB_REFERENCE } from "../src/config/webReference";
 
@@ -45,4 +45,12 @@ test("regional dashboard selects the actual reported fuel and only comparable da
   assert.equal(regionalNotices("AL", Date.parse("2026-12-10T19:00:00Z")).some(row => row.date === "2026-12-11"), false);
   assert.match(regionalScope(al[0], "en"), /Official text not independently verified/);
   assert.match(regionalScope(xk[0], "en"), /For the stated date only/);
+});
+
+test("Albanian ceilings are historical after the government closed its board", () => {
+  const before = Date.parse("2026-12-17T12:00:00Z");
+  const after = Date.parse("2026-12-19T12:00:00Z");
+  assert.ok(resolveRegionalPrice("Albania", "diesel", 100, before));
+  assert.equal(resolveRegionalPrice("Albania", "diesel", 100, after), null);
+  assert.equal(regionalNoticeExpired(regionalNotices("AL", after)[0], after), true);
 });

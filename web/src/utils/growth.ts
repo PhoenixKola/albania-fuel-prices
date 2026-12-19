@@ -1,3 +1,4 @@
+import { closedAlbaniaNotice } from "../../../shared/albaniaBoard";
 import type { RegionalNotice, RegionalFuel } from "../../../ingest/v2/regional";
 
 export function monthlyBudget(km: number, consumption: number, price: number) {
@@ -20,6 +21,7 @@ export function matchWatch(rule: Watch, rows: RegionalNotice[], now = new Date()
   const row = rows.filter(r => r.market === rule.market && (r.date < day || (r.date === day && (!r.time || r.time <= time))))
     .sort((a,b) => b.date.localeCompare(a.date) || a.tier.localeCompare(b.tier) || (b.time ?? "").localeCompare(a.time ?? ""))[0];
   if (!row || row.currency !== (rule.market === "AL" ? "ALL" : "EUR") || row.scope !== "retail" || row.unit !== "L") return null;
+  if (row.market === "AL" && closedAlbaniaNotice(row.date, day)) return null;
   if (row.daily ? (row.through ?? row.date) < day : Date.parse(day) - Date.parse(row.date) > 3 * 86400000) return null;
   const amount = Number(row.prices[rule.fuel]);
   if (!(amount > 0 && amount < rule.below)) return null;

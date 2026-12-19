@@ -33,14 +33,14 @@
     "scope": "retail",
     "currency": "EUR",
     "unit": "L",
-    "reviewedOn": "2026-12-17",
+    "reviewedOn": "2026-12-19",
     "time": "10:00",
     "document": {
       "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy-9-1024x960.jpg",
       "sha256": "e7de941d16ae6d3272a577aa1c638c442c95d5f58660fd0803a1c50bf5f78923"
     },
     "prices": {
-      "diesel": "1.54",
+      "diesel": "1.53",
       "gasoline": "1.33",
       "gas": "0.80"
     },

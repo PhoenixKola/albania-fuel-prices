@@ -4,6 +4,8 @@ import { tripSearch } from "../../src/utils/trip";
 
 const origin = "https://karburantisot.com";
 async function isolate(page: Page, options: { noPrices?: boolean; reducedMotion?: boolean } = {}) {
+  // Keep historical calculator regression fixtures at a fixed date before the board closure.
+  await page.clock.setFixedTime(new Date("2026-12-17T12:00:00Z"));
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {

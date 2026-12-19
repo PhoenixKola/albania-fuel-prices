@@ -1,9 +1,10 @@
+import { closedAlbaniaNotice, AL_BOARD_CLOSURE } from "../../shared/albaniaBoard";
 import { AL_CUSTOMS_INDEX, parseCustomsDecision, parseCustomsIndex } from "../providers/alCustoms";
 import { XK_MINTI_SITEMAP, fuelAnnouncementsSince, newestNewsSitemap } from "../providers/xkMinti";
 import { validateCeiling, validateRule, type MarginRule, type MarketRegulation, type OfficialCeiling } from "../v2/contracts";
 
 export type StreamOutcome = {
-  status: "updated" | "unchanged" | "unavailable" | "quarantined" | "invalid";
+  status: "updated" | "unchanged" | "unavailable" | "quarantined" | "invalid" | "disabled";
   detail: string;
   sourceDate: string | null;
   /** Actionable message for the deduplicated health issue. */
@@ -78,6 +79,9 @@ export async function runAlbaniaDecisions(
   const regulation = { ...base, checked_on, ceilings };
   if (newestUnparsed) {
     return { regulation, outcome: { status: "quarantined", detail: `Accepted ${accepted.length}; quarantined ${quarantined.length}.`, sourceDate: latest?.decision_date ?? null, alert: `Albanian Board decision page(s) could not be parsed and need review: ${quarantined.join("; ")}. Import manually with \`npm run review\` after checking the official page.` } };
+  }
+  if (closedAlbaniaNotice(latest?.decision_date ?? "", today(now))) {
+    return { regulation, outcome: { status: "disabled", detail: "Price board closed on " + AL_BOARD_CLOSURE.date + ". Earlier decisions are historical.", sourceDate: latest?.decision_date ?? null } };
   }
   const gapDays = latest ? Math.floor((now.getTime() - Date.parse(`${latest.decision_date}T00:00:00Z`)) / DAY) : null;
   const gap = gapDays !== null && gapDays >= AL_DISCOVERY_GAP_DAYS

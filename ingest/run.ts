@@ -7,6 +7,7 @@ import { KOSOVO_FUELO_URL, parseCargopediaEurope, parseKosovoFromFuelo, parseTol
 import { composeLegacy, validateHistory, type EuropeTable, type HistoryEurope, type LatestEurope } from "./streams/legacy";
 import { runAlbaniaDecisions, runKosovoRules } from "./streams/official";
 import { alNoticeHealth } from "./streams/regionalHealth";
+import { importMintiNotice, mergeRegionalNotices } from "./v2/mintiOcr";
 import { runEuWeekly } from "./streams/euWeekly";
 import { healthAlerts, nextStatus, publish, type StreamReport } from "./v2/publish";
 import { OFFICIAL_POLICY, validateCeiling, validateRule, type EuWeeklyFile, type MarginRule, type OfficialCeiling, type OfficialFile, type StatusFile } from "./v2/contracts";
@@ -204,13 +205,13 @@ export async function main(deps: Deps) {
   const reviewedRegional = readJsonIn<unknown>(path.dirname(deps.reviewedDir), "regional.json") ?? storedRegional?.notices;
   if (reviewedRegional !== undefined) {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-    const notices = validateRegional(reviewedRegional, today);
+    let notices = mergeRegionalNotices(validateRegional(reviewedRegional, today), validateRegional(storedRegional?.notices ?? [], today), today);
     let alLead = storedRegional?.alLead ?? null;
     let xkLead = storedRegional?.xkLead ?? null;
     if (runs("regional-notices")) {
       const al = notices.find(notice => notice.market === "AL");
       const alDiscovery = fetchText(ALBANIA_NOTICE_FEED).then(albaniaNoticeLinks).then(entries => entries.find(entry => entry.date <= today) ?? null).catch(() => null);
-      const xk = notices.find(notice => notice.market === "XK");
+      let xk = notices.find(notice => notice.market === "XK");
       try {
         const results = await Promise.allSettled([
           fetchText(MINTI_HOME),
@@ -224,7 +225,7 @@ export async function main(deps: Deps) {
           })(),
         ]);
         let lead = results.flatMap(result => result.status === "fulfilled" ? mintiDailyLinks(result.value) : [])
-          .filter(entry => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || (b.through ?? b.date).localeCompare(a.through ?? a.date))[0];
+          .filter(entry => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || (b.through ?? b.date).localeCompare(a.through ?? a.date) || Number(a.url.includes("/sr/") || a.url.includes("/en/")) - Number(b.url.includes("/sr/") || b.url.includes("/en/")))[0];
         // The news listing can lag behind the published daily page. Require both
         // the dated heading and the ministry image before surfacing a review lead.
         if (!lead || (lead.through ?? lead.date) < today) {
@@ -241,10 +242,21 @@ export async function main(deps: Deps) {
           revision = document !== xk.document.url || createHash("sha256").update(await deps.fetchBuffer(xk.document.url)).digest("hex") !== xk.document.sha256.toLowerCase();
         }
         if (!xkLead || lead.date >= xkLead.date) xkLead = revision ? { ...lead, revision } : lead;
+        let ocrError: string | undefined;
+        if (registry.sources.some(source => source.id === "xk-minti-daily" && source.automation === "validated-ocr" && source.redistribution === "facts-with-attribution")
+          && (!xk || xkLead.date > xk.date)) {
+          try {
+            const verified = await importMintiNotice(xkLead, today, fetchText, deps.fetchBuffer);
+            notices = mergeRegionalNotices(notices, [verified], today);
+            xk = notices.find(notice => notice.market === "XK");
+          } catch (error) {
+            ocrError = error instanceof Error ? error.message : String(error);
+          }
+        }
         const pending = !xk || xkLead.date > xk.date || (xkLead.date === xk.date && ((xkLead.through ?? xkLead.date) > (xk.through ?? xk.date) || xkLead.revision)) || xk.tier === "reported-ceiling";
         const expired = !!xk && (xk.through ?? xk.date) < today;
         reports.push({ id: "xk-daily-ceilings", status: pending ? "quarantined" : expired ? "unavailable" : "unchanged", sourceDate: xk?.date ?? null,
-          detail: pending ? "Ministry announcement awaiting document review." : expired ? "Reviewed Kosovo notice has expired; no newer reviewed prices available." : "Latest ministry announcement reviewed.",
+          detail: pending ? "Ministry announcement awaiting document review." + (ocrError ? " Automatic extraction rejected: " + ocrError : "") : expired ? "Verified Kosovo notice has expired; no newer verified prices available." : xk?.document?.method === "ocr-validated" ? "Latest ministry announcement automatically validated by matching OCR passes." : "Latest ministry announcement reviewed.",
           ...(pending ? { alert: `Kosovo: review the ministry's announcement for ${xkLead.date}${xkLead.through ? ` through ${xkLead.through}` : ""}: ${xkLead.url}` } : {}) });
       } catch (error) {
         reports.push({ id: "xk-daily-ceilings", status: "unavailable", sourceDate: xk?.date ?? null,

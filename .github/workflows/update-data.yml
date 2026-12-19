@@ -50,8 +50,10 @@ jobs:
       changed: ${{ steps.commit.outputs.changed }}
       eu_status: ${{ steps.ingest.outputs.eu_status }}
     steps:
-      - name: Checkout
+      - name: Checkout current main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -74,6 +76,7 @@ jobs:
         run: npx --no-install tsx submitNotice.ts
 
       - name: Run ingest
+        timeout-minutes: 12
         id: ingest
         working-directory: ingest
         run: npm run run

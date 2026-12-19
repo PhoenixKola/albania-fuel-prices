@@ -13,7 +13,7 @@ export type RegionalNotice = {
   prices: Partial<Record<RegionalFuel, string>>;
   sources: { publisher: string; url: string }[];
   reviewedOn: string;
-  document?: { url: string; sha256: string };
+  document?: { url: string; sha256: string; method?: "ocr-validated" };
 };
 
 export const publishers = {
@@ -59,7 +59,7 @@ export function validateRegional(input: unknown, today: string) {
     if (sources.size !== row.sources.length || sources.size < (row.tier === "reported-ceiling" ? 2 : 1)) throw new Error("Insufficient independent regional sources");
     if (row.document && (row.market !== "XK" || row.tier !== "authority-announcement" ||
       !/^https:\/\/minti\.rks-gov\.net\/wp-content\/uploads\/\d{4}\/\d{2}\/[a-z0-9_.-]+\.(?:jpg|png)$/i.test(row.document.url) ||
-      !/^[a-f0-9]{64}$/i.test(row.document.sha256))) throw new Error("Invalid official image evidence");
+      !/^[a-f0-9]{64}$/i.test(row.document.sha256) || (row.document.method !== undefined && row.document.method !== "ocr-validated"))) throw new Error("Invalid official image evidence");
     for (const [fuel] of prices) {
       const key = `${row.market}/${row.date}/${row.tier}/${row.scope}/${fuel}`;
       if (seen.has(key)) throw new Error("Conflicting or duplicate regional reading");

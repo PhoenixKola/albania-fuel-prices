@@ -23,7 +23,7 @@ export type AnalysisMeta = {
 export const ANALYSIS_META: AnalysisMeta = {
   "asOf": "2026-12-14",
   "legacyAsOf": "2026-12-14",
-  "dataAgeDays": 3,
+  "dataAgeDays": 5,
   "stale": false,
   "staleAfterDays": 10,
   "historyOk": true,

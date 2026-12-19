@@ -1,5 +1,7 @@
 import officialJson from "../../../data/v2/official.json";
 
+import { closedAlbaniaNotice } from "../../../shared/albaniaBoard";
+
 export type RegulationStatus = "current" | "unconfirmed" | "expired" | "superseded";
 
 type PerLitre = { amount: string; currency: "ALL" | "EUR"; unit: "L" };
@@ -84,7 +86,7 @@ export function marketOfficial(market: "AL" | "XK", now: Date, file: OfficialFil
   const m = file?.markets[market];
   if (!m || !file) return null;
   const ceiling = m.ceilings.find((c) => !c.superseded_by);
-  if (ceiling) return { kind: "ceiling", record: ceiling, status: regulationStatus(ceiling, m.checked_on, now, file.policy), checkedOn: m.checked_on, indexUrl: m.index_url };
+  if (ceiling) return { kind: "ceiling", record: ceiling, status: market === "AL" && closedAlbaniaNotice(ceiling.decision_date, now.toISOString().slice(0,10)) ? "expired" : regulationStatus(ceiling, m.checked_on, now, file.policy), checkedOn: m.checked_on, indexUrl: m.index_url };
   const rule = m.rules.find((r) => !r.superseded_by);
   if (rule) return { kind: "rule", record: rule, status: regulationStatus(rule, m.checked_on, now, file.policy), checkedOn: m.checked_on, indexUrl: m.index_url };
   return null;

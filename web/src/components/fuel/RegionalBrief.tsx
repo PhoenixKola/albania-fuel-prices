@@ -1,3 +1,4 @@
+import { AL_BOARD_CLOSURE, closedAlbaniaNotice } from "../../../../shared/albaniaBoard";
 import type { Lang } from "../../models/i18n";
 import type { RegionalFuel, RegionalMarket, RegionalNotice } from "../../../../ingest/v2/regional";
 import { regionalAmount, regionalAuthority, regionalDateRange, regionalDiscoveryLead, regionalLabel, regionalNames, regionalNoticeExpired, regionalNotices } from "../../config/regionalNotices";
@@ -45,6 +46,7 @@ export default function RegionalBrief({ market, lang, compact = false }: { marke
   const newer = regionalDiscoveryLead(market, latest);
   return <section className="officialModule regionalNotice" data-regional-market={market} data-regional-date={latest?.date ?? ""} data-regional-prices={latest ? Object.keys(latest.prices).length : 0} data-regional-pending={newer?.date ?? ""} aria-label={sq ? "Njoftime për çmimet tavan" : "Fuel ceiling notices"}>
     {latest ? <Notice row={latest} lang={lang} compact={compact} /> : <h2>{sq ? "Nuk ka çmim tavan të verifikuar" : "No verified regional ceiling available"}</h2>}
+    {market === "AL" && latest && closedAlbaniaNotice(latest.date, new Date().toISOString().slice(0,10)) && <p><a href={AL_BOARD_CLOSURE.source}>{sq ? "Vendimi për mbylljen e Bordit (18 dhjetor 2026)" : "Official price board closure decision (18 December 2026)"}</a></p>}
     {newer && <p><a href={newer.url}>{sq ? "Njoftim në verifikim" : "Notice awaiting review"} · {regionalDateRange(newer, lang)}</a></p>}
     {latest && regionalNoticeExpired(latest) && <p>{sq ? "Njoftimi ka skaduar. Shifrat paraqiten vetëm për referencë historike." : "This notice has expired. The figures are shown for historical reference."}</p>}
     {!compact && history.length > 0 && <details><summary>{sq ? "Njoftime të mëparshme" : "Earlier announcements"}</summary>
