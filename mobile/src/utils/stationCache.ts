@@ -7,6 +7,7 @@ export type CacheEnvelope = {
   radiusM: number;
   stations: Station[];
   source?: StationSource | "proxy" | "backup";
+  datasetDate?: string | null;
 };
 
 const CACHE_TTL_MS = 15 * 60 * 1000;

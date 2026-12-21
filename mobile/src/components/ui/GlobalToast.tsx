@@ -6,9 +6,10 @@ import type { Theme } from "../../theme/theme";
 type Props = {
   theme: Theme;
   message: string | null;
+  bottom: number;
 };
 
-export default function GlobalToast({ theme, message }: Props) {
+export default function GlobalToast({ theme, message, bottom }: Props) {
   const [visibleMessage, setVisibleMessage] = useState<string | null>(null);
   const fade = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(10)).current;
@@ -37,7 +38,7 @@ export default function GlobalToast({ theme, message }: Props) {
   if (!visibleMessage) return null;
 
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 14, right: 14, bottom: 22, zIndex: 999, alignItems: "center" }} importantForAccessibility="no-hide-descendants">
+    <View pointerEvents="none" style={{ position: "absolute", left: 14, right: 14, bottom, zIndex: 999, alignItems: "center" }} importantForAccessibility="no-hide-descendants">
       <Animated.View
         style={{
           maxWidth: 520,

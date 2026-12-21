@@ -114,7 +114,7 @@ export default function FuelDeck(props: Props) {
     tone === "neutral" ? "remove" : kind === "diff" ? (tone === "bad" ? "caret-up" : "caret-down") : tone === "bad" ? "trending-up" : "trending-down";
 
   const moduleLabel = [
-    `${selectedName}, ${props.country}`,
+    `${selectedName}, ${t.countryName(props.country)}`,
     current == null ? t.notReported : `${currentText} ${t.perLitre}`,
     props.diff?.text,
     props.week?.text,
@@ -141,7 +141,7 @@ export default function FuelDeck(props: Props) {
           }]}>
             <View style={s.marketLockPin} />
             <Text style={s.marketLockFlag} maxFontSizeMultiplier={1.2}>{props.flag || "•"}</Text>
-            <Text style={s.marketLockText} numberOfLines={1}>{props.country}</Text>
+            <Text style={s.marketLockText} numberOfLines={1}>{t.countryName(props.country)}</Text>
           </Animated.View>
         </View>
         <View style={s.routeRail}>
@@ -174,12 +174,12 @@ export default function FuelDeck(props: Props) {
           onPress={props.onOpenCountry}
           style={({ pressed }) => [s.countryButton, pressed ? { backgroundColor: p.pressed } : null]}
           accessibilityRole="button"
-          accessibilityLabel={t.changeCountryA11y(props.country)}
+          accessibilityLabel={t.changeCountryA11y(t.countryName(props.country))}
           hitSlop={4}
         >
           <Text style={s.flag} maxFontSizeMultiplier={1.2}>{props.flag || "•"}</Text>
           <Text style={s.countryName} numberOfLines={theme.m.isLargeText ? undefined : 1}>
-            {props.country}
+            {t.countryName(props.country)}
           </Text>
           <Ionicons name="chevron-down" size={16} color={p.inkSoft} />
         </Pressable>
@@ -188,7 +188,7 @@ export default function FuelDeck(props: Props) {
           contentStyle={s.star}
           scaleIn={0.9}
           reduceMotion={reduce}
-          accessibilityLabel={props.isFavorite ? t.unsaveMarketA11y(props.country) : t.saveMarketA11y(props.country)}
+          accessibilityLabel={props.isFavorite ? t.unsaveMarketA11y(t.countryName(props.country)) : t.saveMarketA11y(t.countryName(props.country))}
           accessibilityState={{ selected: props.isFavorite }}
         >
           <Ionicons name={props.isFavorite ? "star" : "star-outline"} size={20} color={props.isFavorite ? p.accent : p.inkSoft} />

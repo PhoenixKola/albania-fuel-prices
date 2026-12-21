@@ -1,13 +1,21 @@
+import { countryName } from "../utils/countryName";
+
 export type Lang = "en" | "sq";
 
+/** Stored choice first; with none, Albanian-language phones start in Albanian. */
+export function resolveLang(stored: string | null | undefined): Lang {
+  if (stored === "sq" || stored === "en") return stored;
+  try {
+    return /^sq\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale) ? "sq" : "en";
+  } catch {
+    return "en";
+  }
+}
+
 export type TDict = {
-  title: string;
-  subtitleAsOf: (d: string) => string;
   couldntLoad: string;
   tryAgain: string;
   refresh: string;
-  refreshing: string;
-  selectCountry: string;
   changeCountry: string;
   searchPlaceholder: string;
   close: string;
@@ -19,47 +27,28 @@ export type TDict = {
 
   source: string;
   open: string;
-  fetchedAt: (s: string) => string;
 
-  langEN: string;
-  langSQ: string;
 
   stationsTitle: string;
   rankingsTitle: string;
-  rankingsExpensiveSubtitle: (fuel: string) => string;
-  yourRank: (n: number) => string;
 
   compareTitle: string;
-  maxCompareReached: string;
   remove: string;
 
-  favoritesTitle: string;
   quickSwitch: string;
-  edit: string;
 
   currency: string;
-  currencyEUR: string;
   currencyLocal: string;
 
-  share: string;
 
-  cityEstimateTitle: string;
-  city: string;
-  bias: string;
-  biasHint: string;
-  estimate: string;
-  approxNote: string;
-  reset: string;
   lastUpdated: string;
   showingCached: string;
 
   stationsNearbyTitle: string;
   stationsNearbyGettingLocation: string;
-  stationsNearbyOpen: string;
   stationsNearbyOpenNow: string;
   stationsNearbyHoursUnknown: string;
   stationsTryWiderRadius: string;
-  tapToSwitch: string;
   quickSwitchEmpty: string;
   unlockTitle: (m: number) => string;
   unlockStations: string;
@@ -72,33 +61,18 @@ export type TDict = {
   rateNow: string;
   rateLater: string;
   feedback: string;
-  unlockRewards: string;
-  unlockLater: string;
-  rewardsEnabled: string;
-  unlockMoreRankingsTitle: string;
-  unlockMoreRankingsSubtitle: string;
 
   homeTitle: string;
   settingsTitle: string;
-  settingsSubtitle: string;
   appearance: string;
   themeLight: string;
   themeDark: string;
 
-  trendStableWeek: string;
 
   scopeEurope: string;
-  scopeWorld: string;
-  rankingsCheapSubtitle: (fuel: string) => string;
   rankingsFavoritesTitle: string;
-  rankingsFavoritesSubtitle: (fuel: string) => string;
-  rankingsAroundYouTitle: string;
-  rankingsAroundYouSubtitle: string;
-  yourRankInFavorites: (n: number) => string;
-  notInFavoritesRank: string;
   addFavoritesToUseFavoritesRanking: string;
   locked: string;
-  unlocked: string;
 
   aboutSection: string;
   privacyPolicy: string;
@@ -108,16 +82,10 @@ export type TDict = {
   shareApp: string;
   shareAppSubtitle: string;
   shareAppMessage: string;
-  darkMode: string;
-  darkModeOn: string;
-  darkModeOff: string;
   language: string;
-  extraFeaturesOn: string;
-  dataSource: string;
   rateApp: string;
   rateAppSubtitle: string;
   feedbackSubtitle: string;
-  feedbackSupport: string;
   toastThemeLight: string;
   toastThemeDark: string;
   toastLanguageChanged: string;
@@ -129,13 +97,9 @@ export type TDict = {
   toastRewardsUnlocked: string;
   toastRewardsLater: string;
   version: string;
-  allCountries: string;
   favorites: string;
-  homeVerified: string;
-  allFuelPrices: string;
 
   // Compare sets, alerts and quick-switch labels
-  best: string;
   setNamePlaceholder: string;
   save: string;
   noSavedSets: string;
@@ -144,8 +108,6 @@ export type TDict = {
   searchAllCountries: string;
   priceAlert: string;
   saveAlert: string;
-  keepCurrent: string;
-  loading: string;
   fxUnavailable: string;
   searchStations: string;
   stationSearchPlaceholder: string;
@@ -156,8 +118,6 @@ export type TDict = {
   noStationMatches: string;
   clearFilters: string;
   selectedCountries: string;
-  sevenDays: string;
-  thirtyDays: string;
   trendComparison: string;
   trendMovedUp: (country: string) => string;
   trendMovedDown: (country: string) => string;
@@ -169,8 +129,6 @@ export type TDict = {
   dataHealth: string;
   liveData: string;
   cachedData: string;
-  themeSystem: string;
-  followDeviceTheme: string;
   chooseLanguage: string;
   chooseCurrency: string;
   lastSync: string;
@@ -193,23 +151,19 @@ export type TDict = {
   closePlaces: string;
   locationSettings: string;
   chooseTown: string;
-  updateMyLocation: string;
   placeSource: (source: string) => string;
   stationsAroundCity: (city: string) => string;
   cityCenterDistanceNote: string;
-  useDeviceLocation: string;
   recentPositionNote: string;
   stationsLookupHint: string;
   stationsGlobalLookupHint: string;
   stationsGlobalSourceNote: string;
   stationsLoadError: string;
-  stationsTimeoutCached: string;
   linkUnavailable: string;
   locationUsingPrevious: string;
   regionExpired: string;
   regionNotice: string;
   regionReported: string;
-  regionCompareNote: string;
   regionPetrol: string;
   regionGas: string;
   regionTripIntro: string;
@@ -233,6 +187,7 @@ export type TDict = {
   tripLitres: string;
   tripCost: string;
   tripBasis: string;
+  tripLastKnown: string;
   tripInvalid: string;
   tripNoPrice: (fuel: string, country: string) => string;
   tripNoData: string;
@@ -242,7 +197,6 @@ export type TDict = {
   tripSceneA11y: (km: string) => string;
   // Home fuel deck
   journeyLiveRoute: string;
-  journeyYourMarket: string;
   monthsShort: string[];
   ordinalCheapest: (rank: number, total: number) => string;
   changeCountryA11y: (country: string) => string;
@@ -277,7 +231,6 @@ export type TDict = {
   alertInvalid: string;
   alertPermissionDenied: string;
   shareAction: string;
-  shareMessage: (fuel: string, country: string, price: string, date: string) => string;
   compareAction: string;
   compareMarketA11y: (country: string) => string;
   savedMarkets: string;
@@ -293,7 +246,6 @@ export type TDict = {
   dearestShort: string;
   lastSyncAt: (when: string) => string;
   sourceIs: (source: string) => string;
-  ceilingNote: string;
   unlockExtras: string;
   extrasTitle: string;
   extrasDetail: string;
@@ -308,7 +260,6 @@ export type TDict = {
   hoursClosesAt: (time: string) => string;
   hoursOpensAt: (time: string) => string;
   hoursListedNote: string;
-  stationsSourceNote: string;
   stationsWithin: (count: number, km: number) => string;
   stationsMatches: (count: number) => string;
   otherStations: string;
@@ -317,7 +268,6 @@ export type TDict = {
   stationsLookingWithin: (km: number) => string;
   locationPrimerTitle: string;
   locationPrimerBody: string;
-  allowLocation: string;
   stationsLoadFailedTitle: string;
   noStationsWithin: (km: number) => string;
   searchWithinKm: (km: number) => string;
@@ -341,6 +291,7 @@ export type TDict = {
   samePriceEverywhere: string;
   tankEstimate: (amount: string) => string;
   addOneMore: string;
+  addOneMoreNotices: string;
   compareEmptyTitle: string;
   compareEmptyBody: (max: number) => string;
   quickPicks: string;
@@ -369,7 +320,6 @@ export type TDict = {
   setUnavailable: string;
   trendNoData: string;
   trendChangeOver: (amount: string, days: number) => string;
-  trendPeriodA11y: (days: number) => string;
   secondaryPriceA11y: (amount: string) => string;
   selectFuel: string;
   // Rankings
@@ -417,10 +367,8 @@ export type TDict = {
   officialRuleMeaning: string;
   officialTemporary: string;
   officialRuleSource: string;
-  excludedFromRanking: (markets: string) => string;
   // System messages
   alertSavedTitle: string;
-  alertSavedBody: (fuel: string, country: string, direction: "below" | "above", amount: string) => string;
   alertFiredTitle: string;
   alertFiredBody: (fuel: string, country: string, direction: "below" | "above", amount: string) => string;
   noEmailTitle: string;
@@ -429,18 +377,28 @@ export type TDict = {
   storeUnavailableBody: string;
   feedbackSubject: string;
   feedbackBody: string;
+  countryName: (country: string) => string;
+  trendMonth: string;
+  trendAll: string;
+  compareNoticesOnly: string;
+  compareNoticesBody: string;
+  laneNoticeNote: string;
+  rankNoticeNote: string;
+  excludedUnverified: (markets: string) => string;
+  excludedNotices: (markets: string) => string;
+  favoritesNeedComparable: string;
+  alertRegionalNote: string;
+  stationsSourceNote: (date: string | null) => string;
+  alertChannelName: string;
+  alertChannelDescription: string;
   tabHomeShort: string;
 };
 
 export const i18n: Record<Lang, TDict> = {
   en: {
-    title: "Fuel Today",
-    subtitleAsOf: (d: string) => `As of ${d}`,
     couldntLoad: "Couldn’t load data",
     tryAgain: "Try again",
     refresh: "Refresh",
-    refreshing: "Refreshing…",
-    selectCountry: "Country",
     changeCountry: "Search",
     searchPlaceholder: "Search country…",
     close: "Close",
@@ -452,47 +410,28 @@ export const i18n: Record<Lang, TDict> = {
 
     source: "Source",
     open: "Open",
-    fetchedAt: (s: string) => `Fetched at: ${s}`,
 
-    langEN: "EN",
-    langSQ: "AL",
 
     stationsTitle: "Stations",
     rankingsTitle: "Rankings",
-    rankingsExpensiveSubtitle: (fuel: string) => `Most expensive countries for ${fuel}`,
-    yourRank: (n: number) => `Your country rank: #${n}`,
 
     compareTitle: "Compare",
-    maxCompareReached: "You can compare up to 3 countries.",
     remove: "Remove",
 
-    favoritesTitle: "Favorites",
     quickSwitch: "Quick switch",
-    edit: "Edit",
 
     currency: "Currency",
-    currencyEUR: "EUR",
     currencyLocal: "Local",
 
-    share: "Share",
 
-    cityEstimateTitle: "City price estimate (Albania)",
-    city: "City",
-    bias: "Bias",
-    biasHint: "Use bias if your city is usually a bit higher/lower than the base.",
-    estimate: "Estimated price",
-    approxNote: "Estimate only. Not official city data.",
-    reset: "Reset",
     lastUpdated: "Last updated",
     showingCached: "Showing cached data",
 
     stationsNearbyTitle: "Stations nearby",
     stationsNearbyGettingLocation: "Getting location…",
-    stationsNearbyOpen: "Open",
     stationsNearbyOpenNow: "Open now",
     stationsNearbyHoursUnknown: "Hours not listed",
     stationsTryWiderRadius: "Try a wider radius or refresh the station list.",
-    tapToSwitch: "Tap a country to switch instantly.",
     quickSwitchEmpty: "Add favorites to switch countries in one tap.",
     unlockTitle: (m: number) => `Unlock bonus for ${m} min`,
     unlockStations: "Stations radius: unlock 30km + 50km",
@@ -505,33 +444,18 @@ export const i18n: Record<Lang, TDict> = {
     rateNow: "Rate now",
     rateLater: "Not now",
     feedback: "Feedback",
-    unlockRewards: "Unlock rewards",
-    unlockLater: "Unlock later",
-    rewardsEnabled: "Rewards enabled",
-    unlockMoreRankingsTitle: "Unlock more rankings",
-    unlockMoreRankingsSubtitle: "Watch a rewarded ad to unlock more.",
 
     homeTitle: "Home",
     settingsTitle: "Settings",
-    settingsSubtitle: "Customize your experience",
     appearance: "Appearance",
     themeLight: "Light",
     themeDark: "Dark",
 
-    trendStableWeek: "Stable this week",
 
     scopeEurope: "Europe",
-    scopeWorld: "World",
-    rankingsCheapSubtitle: (fuel: string) => `Cheapest countries for ${fuel}`,
     rankingsFavoritesTitle: "Favorites ranking",
-    rankingsFavoritesSubtitle: (fuel: string) => `Your favorites ranked by ${fuel}`,
-    rankingsAroundYouTitle: "Around you",
-    rankingsAroundYouSubtitle: "Your position with neighbors",
-    yourRankInFavorites: (n: number) => `Your favorites rank: #${n}`,
-    notInFavoritesRank: "Your country is not in your favorites list.",
     addFavoritesToUseFavoritesRanking: "Add at least 2 favorites to use Favorites ranking.",
     locked: "Locked",
-    unlocked: "Unlocked",
 
     aboutSection: "About",
     privacyPolicy: "Privacy Policy",
@@ -541,16 +465,10 @@ export const i18n: Record<Lang, TDict> = {
     shareApp: "Share App",
     shareAppSubtitle: "Tell your friends about Karburanti Sot",
     shareAppMessage: "Compare fuel prices across Albania and Europe with Karburanti Sot:",
-    darkMode: "Dark Mode",
-    darkModeOn: "On",
-    darkModeOff: "Off",
     language: "Language",
-    extraFeaturesOn: "Extra ON",
-    dataSource: "Data & Sources",
     rateApp: "Rate App",
     rateAppSubtitle: "Rate us on Google Play",
     feedbackSubtitle: "Send us your thoughts",
-    feedbackSupport: "Feedback & Support",
     toastThemeLight: "Switched to light theme",
     toastThemeDark: "Switched to dark theme",
     toastLanguageChanged: "Language updated",
@@ -562,11 +480,7 @@ export const i18n: Record<Lang, TDict> = {
     toastRewardsUnlocked: "Extra features unlocked",
     toastRewardsLater: "Maybe later",
     version: "Version",
-    allCountries: "All",
     favorites: "Favorites",
-    homeVerified: "Verified",
-    allFuelPrices: "All fuel prices",
-    best: "Best",
     setNamePlaceholder: "Name",
     save: "Save",
     noSavedSets: "No saved sets yet.",
@@ -575,8 +489,6 @@ export const i18n: Record<Lang, TDict> = {
     searchAllCountries: "Search all countries",
     priceAlert: "Price alert",
     saveAlert: "Save alert",
-    keepCurrent: "Keep current",
-    loading: "Loading…",
     fxUnavailable: "FX unavailable",
     searchStations: "Search stations",
     stationSearchPlaceholder: "Search name or brand",
@@ -587,8 +499,6 @@ export const i18n: Record<Lang, TDict> = {
     noStationMatches: "No stations match these filters.",
     clearFilters: "Clear filters",
     selectedCountries: "Selected countries",
-    sevenDays: "7 days",
-    thirtyDays: "Recorded period",
     trendComparison: "Price movement",
     trendMovedUp: (country: string) => `${country} rose the most in this period.`,
     trendMovedDown: (country: string) => `${country} fell the most in this period.`,
@@ -600,8 +510,6 @@ export const i18n: Record<Lang, TDict> = {
     dataHealth: "Data health",
     liveData: "Live data",
     cachedData: "Cached data",
-    themeSystem: "System",
-    followDeviceTheme: "Follow device appearance",
     chooseLanguage: "Choose language",
     chooseCurrency: "Choose currency",
     lastSync: "Last sync",
@@ -624,30 +532,26 @@ export const i18n: Record<Lang, TDict> = {
     closePlaces: "Close town search",
     locationSettings: "Open location settings",
     chooseTown: "Search by town in Albania",
-    updateMyLocation: "Update my location",
     placeSource: (source: string) => `Place names: ${source}`,
     stationsAroundCity: (city: string) => `Stations around ${city}`,
     cityCenterDistanceNote: "Distances are from this approximate place centre, not your phone.",
-    useDeviceLocation: "Use my location",
     recentPositionNote: "Distances are from your last known location.",
     stationsLookupHint: "Looking for fuel stations in this area…",
     stationsGlobalLookupHint: "Searching mapped fuel stations worldwide. This may take longer outside Albania.",
     stationsGlobalSourceNote: "Outside Albania, station data comes from a public OpenStreetMap lookup and may be unavailable or incomplete. Distances are straight-line; these are not live pump prices. © OpenStreetMap contributors (ODbL).",
     stationsLoadError: "Check your internet connection, then reload the station list.",
-    stationsTimeoutCached: "Live station search is taking longer than usual. Your saved results are ready.",
     linkUnavailable: "This link is unavailable right now.",
     locationUsingPrevious: "Couldn’t get a new location. Still showing the previous search area.",
     regionExpired: "Notice expired · historical prices",
     regionNotice: "Dated official fuel notice",
     regionReported: "Reported retail ceilings",
-    regionCompareNote: "Regional notices are shown separately from comparable EU averages.",
     regionPetrol: "Petrol (grade unspecified)",
     regionGas: "Gas (type unspecified)",
     regionTripIntro: "Estimate your fuel budget from a dated regional price. Pump prices can differ.",
     adPrivacyChoices: "Advertising privacy choices",
     adPrivacyDetail: "Review or change your advertising consent",
     adOptionsUnavailable: "Advertising options are unavailable right now.",
-    independentApp: "Fuel Today is an independent app and does not represent a government authority.",
+    independentApp: "Karburanti Sot is an independent app and does not represent a government authority.",
     alertForegroundOnly: "Alert saved. Background checks are unavailable on this device right now.",
     alertSaveFailed: "Your alert change couldn’t be saved. Check your saved alerts and try again.",
     dataUnavailable: "Data unavailable",
@@ -663,6 +567,7 @@ export const i18n: Record<Lang, TDict> = {
     tripLitres: "Fuel needed",
     tripCost: "Estimated fuel cost",
     tripBasis: "Price used",
+    tripLastKnown: "Last known price, notice ended",
     tripInvalid: "Enter a distance up to 10,000 km and a consumption up to 100 L/100 km, both above zero.",
     tripNoPrice: (fuel: string, country: string) => `No ${fuel} reference price is reported for ${country}. Choose another fuel or market to see a cost.`,
     tripNoData: "Reference prices are not available right now, so no cost is shown.",
@@ -671,7 +576,6 @@ export const i18n: Record<Lang, TDict> = {
     tripWebA11y: "Open the full trip calculator on karburantisot.com with this trip",
     tripSceneA11y: (km: string) => `Illustrated road. The car has driven a schematic ${km}.`,
     journeyLiveRoute: "Fuel route",
-    journeyYourMarket: "Your market",
     monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     ordinalCheapest: (rank: number, total: number) => {
       const mod100 = rank % 100;
@@ -711,14 +615,13 @@ export const i18n: Record<Lang, TDict> = {
     alertInvalid: "Enter a price above zero.",
     alertPermissionDenied: "Notifications are off. Enable them in your phone settings to use price alerts.",
     shareAction: "Share",
-    shareMessage: (fuel: string, country: string, price: string, date: string) => `${fuel} in ${country}: ${price}\nPrices of ${date}`,
     compareAction: "Compare",
     compareMarketA11y: (country: string) => `Compare ${country} with other markets`,
     savedMarkets: "Saved markets",
     savedMarketsEmpty: "Save the markets you drive through",
     addMarket: "Add market",
     marketPulse: "Market pulse",
-    movement: (days: number) => `Movement · last ${days} days`,
+    movement: (days: number) => `Movement · last ${days >= 14 ? `${Math.round(days / 7)} weeks` : `${days} days`}`,
     movementRange: (low: string, high: string) => `Range ${low} – ${high}`,
     movementMissing: "Price history isn’t available for this market yet.",
     positionInEurope: "Position in Europe",
@@ -727,7 +630,6 @@ export const i18n: Record<Lang, TDict> = {
     dearestShort: "Dearest",
     lastSyncAt: (when: string) => `Last sync ${when}`,
     sourceIs: (source: string) => `Source: ${source}`,
-    ceilingNote: "Albania figures are the announced maximum retail price (ceiling), converted to EUR. Pump prices may be lower.",
     unlockExtras: "Unlock extras",
     extrasTitle: "Extras",
     extrasDetail: "Watch a short ad to unlock bonus features for 30 minutes",
@@ -741,8 +643,6 @@ export const i18n: Record<Lang, TDict> = {
     hoursClosesAt: (time: string) => `closes ${time}`,
     hoursOpensAt: (time: string) => `opens ${time}`,
     hoursListedNote: "Based on listed opening hours",
-    stationsSourceNote:
-      "Albania OpenStreetMap station snapshot: 20 Oct 2026. Coverage and listed hours may be incomplete. Distances are straight-line, not driving routes or live pump prices. © OpenStreetMap contributors (ODbL).",
     stationsWithin: (count: number, km: number) => `${count} ${count === 1 ? "station" : "stations"} within ${km} km`,
     stationsMatches: (count: number) => `${count} ${count === 1 ? "match" : "matches"}`,
     otherStations: "More nearby",
@@ -751,7 +651,6 @@ export const i18n: Record<Lang, TDict> = {
     stationsLookingWithin: (km: number) => `Looking for stations within ${km} km…`,
     locationPrimerTitle: "Find fuel near you",
     locationPrimerBody: "Use your phone’s location anywhere in the world, or search in Albania without sharing your location.",
-    allowLocation: "Allow location",
     stationsLoadFailedTitle: "Stations didn’t load",
     noStationsWithin: (km: number) => `No stations within ${km} km`,
     searchWithinKm: (km: number) => `Search within ${km} km`,
@@ -774,6 +673,7 @@ export const i18n: Record<Lang, TDict> = {
     samePriceEverywhere: "Same price in every selected market",
     tankEstimate: (amount: string) => `≈ ${amount} more for a 50 L tank (estimate)`,
     addOneMore: "Add one more market to see the price gap.",
+    addOneMoreNotices: "Add another EU market to see the price gap. Albania and Kosovo notices are listed separately.",
     compareEmptyTitle: "Compare fuel prices",
     compareEmptyBody: (max: number) => `Pick up to ${max} markets to see which is cheaper, by how much, and how prices are moving.`,
     quickPicks: "Quick picks",
@@ -802,8 +702,7 @@ export const i18n: Record<Lang, TDict> = {
     setSaved: (name: string) => `Saved “${name}”`,
     setUnavailable: "None of these markets are in the current data.",
     trendNoData: "Not enough price history to compare movement yet.",
-    trendChangeOver: (amount: string, days: number) => `${amount} over ${days} days`,
-    trendPeriodA11y: (days: number) => `Show last ${days} days`,
+    trendChangeOver: (amount: string, days: number) => `${amount} over ${days >= 14 ? `${Math.round(days / 7)} weeks` : `${days} days`}`,
     secondaryPriceA11y: (amount: string) => `also ${amount}`,
     selectFuel: "Fuel type",
     yourMarket: "Your market",
@@ -850,10 +749,7 @@ export const i18n: Record<Lang, TDict> = {
     officialTemporary: "Announced as a temporary measure.",
     officialRuleSource: "MINTI announcement",
     notRankedUnverified: "Not ranked: the latest value could not be confirmed as current, so it is not compared with this week's readings.",
-    excludedFromRanking: (markets: string) => `Not ranked: ${markets} (latest value not confirmed as current)`,
     alertSavedTitle: "Price alert saved",
-    alertSavedBody: (fuel: string, country: string, direction: "below" | "above", amount: string) =>
-      `${fuel} in ${country}: we’ll notify you when it is ${direction === "below" ? "at or below" : "at or above"} ${amount}/L.`,
     alertFiredTitle: "Fuel price alert",
     alertFiredBody: (fuel: string, country: string, direction: "below" | "above", amount: string) =>
       `${fuel} in ${country} is now ${direction === "below" ? "at or below" : "at or above"} ${amount}/L.`,
@@ -863,16 +759,27 @@ export const i18n: Record<Lang, TDict> = {
     storeUnavailableBody: "Open Google Play and search for Karburanti Sot.",
     feedbackSubject: "Feedback for Karburanti Sot",
     feedbackBody: "Hi! I have feedback:\n\n",
+    countryName: (country: string) => country,
+    trendMonth: "Last month",
+    trendAll: "All recorded",
+    compareNoticesOnly: "Only dated notices selected",
+    compareNoticesBody: "Albania and Kosovo publish dated price notices, not weekly averages, so they are listed below without a verdict. Add an EU market to compare.",
+    laneNoticeNote: "Shown separately from EU weekly averages",
+    rankNoticeNote: "Dated national notice, so it is shown separately and not ranked against EU weekly averages.",
+    excludedUnverified: (markets: string) => `Not ranked: ${markets} (latest value not confirmed as current)`,
+    excludedNotices: (markets: string) => `Shown separately: ${markets} (dated national notices, not weekly averages)`,
+    favoritesNeedComparable: "Albania and Kosovo are shown separately, so add at least 2 favorites with EU weekly prices to use this ranking.",
+    alertRegionalNote: "Albania and Kosovo alerts use dated price notices, so they are checked only while a notice is in effect.",
+    stationsSourceNote: (date: string | null) =>
+      `Albania OpenStreetMap station snapshot${date ? `: ${date}` : ""}. Coverage and listed hours may be incomplete. Distances are straight-line, not driving routes or live pump prices. © OpenStreetMap contributors (ODbL).`,
+    alertChannelName: "Fuel price alerts",
+    alertChannelDescription: "Price alerts for the markets you follow",
     tabHomeShort: "Home",
   },
   sq: {
-    title: "Karburanti Sot",
-    subtitleAsOf: (d: string) => `Data: ${d}`,
     couldntLoad: "S’u arrit të ngarkohen të dhënat",
     tryAgain: "Provo përsëri",
     refresh: "Rifresko",
-    refreshing: "Po rifreskohet…",
-    selectCountry: "Shteti",
     changeCountry: "Kërko",
     searchPlaceholder: "Kërko shtet…",
     close: "Mbyll",
@@ -884,47 +791,28 @@ export const i18n: Record<Lang, TDict> = {
 
     source: "Burimi",
     open: "Hap",
-    fetchedAt: (s: string) => `Marrë më: ${s}`,
 
-    langEN: "EN",
-    langSQ: "AL",
 
     stationsTitle: "Pikat",
     rankingsTitle: "Renditja",
-    rankingsExpensiveSubtitle: (fuel: string) => `Shtetet më të shtrenjta për ${fuel}`,
-    yourRank: (n: number) => `Renditja e shtetit: #${n}`,
 
     compareTitle: "Krahaso",
-    maxCompareReached: "Mund të krahasosh deri në 3 shtete.",
     remove: "Hiqe",
 
-    favoritesTitle: "Të preferuarat",
     quickSwitch: "Ndërrim i shpejtë",
-    edit: "Ndrysho",
 
     currency: "Monedha",
-    currencyEUR: "EUR",
     currencyLocal: "Vendase",
 
-    share: "Ndaj",
 
-    cityEstimateTitle: "Vlerësim çmimi sipas qytetit (Shqipëri)",
-    city: "Qyteti",
-    bias: "Korrigjim",
-    biasHint: "Përdore nëse qyteti yt zakonisht është pak më lart/më poshtë.",
-    estimate: "Çmimi i vlerësuar",
-    approxNote: "Vetëm vlerësim. Jo të dhëna zyrtare qyteti.",
-    reset: "Rivendos",
     lastUpdated: "Përditësuar",
     showingCached: "Po shfaqen të dhënat e ruajtura",
 
     stationsNearbyTitle: "Pikat e karburantit afër",
     stationsNearbyGettingLocation: "Po merret vendndodhja…",
-    stationsNearbyOpen: "Hap",
     stationsNearbyOpenNow: "Hapur tani",
     stationsNearbyHoursUnknown: "Orari s’është i shënuar",
     stationsTryWiderRadius: "Provo një rreze më të gjerë ose rifresko listën.",
-    tapToSwitch: "Prek një shtet për ta ndërruar menjëherë.",
     quickSwitchEmpty: "Shto të preferuarat që t’i ndërroni shtetet me një prekje.",
     unlockTitle: (m: number) => `Zhblloko bonus për ${m} min`,
     unlockStations: "Rrezja e pikave: zhblloko 30km + 50km",
@@ -937,33 +825,18 @@ export const i18n: Record<Lang, TDict> = {
     rateNow: "Vlerëso tani",
     rateLater: "Jo tani",
     feedback: "Sugjerim",
-    unlockRewards: "Zhblloko shpërblimet",
-    unlockLater: "Më vonë",
-    rewardsEnabled: "Shpërblimet aktive",
-    unlockMoreRankingsTitle: "Zhblloko më shumë renditje",
-    unlockMoreRankingsSubtitle: "Shiko një reklamë për të zhbllokuar më shumë renditje.",
 
     homeTitle: "Kryefaqja",
     settingsTitle: "Cilësimet",
-    settingsSubtitle: "Personalizo eksperiencën",
     appearance: "Pamja",
     themeLight: "E çelët",
     themeDark: "E errët",
 
-    trendStableWeek: "Stabil këtë javë",
 
-    scopeEurope: "Europa",
-    scopeWorld: "Bota",
-    rankingsCheapSubtitle: (fuel: string) => `Shtetet më të lira për ${fuel}`,
+    scopeEurope: "Evropa",
     rankingsFavoritesTitle: "Renditja e të preferuarave",
-    rankingsFavoritesSubtitle: (fuel: string) => `Të preferuarat sipas ${fuel}`,
-    rankingsAroundYouTitle: "Rreth jush",
-    rankingsAroundYouSubtitle: "Pozicioni juaj me fqinjët",
-    yourRankInFavorites: (n: number) => `Renditja në të preferuarat: #${n}`,
-    notInFavoritesRank: "Shteti juaj nuk është në listën e të preferuarave.",
     addFavoritesToUseFavoritesRanking: "Shto të paktën 2 të preferuara për këtë renditje.",
     locked: "E kyçur",
-    unlocked: "E zhbllokuar",
 
     aboutSection: "Rreth aplikacionit",
     privacyPolicy: "Politika e Privatësisë",
@@ -972,17 +845,11 @@ export const i18n: Record<Lang, TDict> = {
     termsOfUseSubtitle: "Rregullat e përdorimit të aplikacionit",
     shareApp: "Ndaje aplikacionin",
     shareAppSubtitle: "Tregoju miqve për Karburanti Sot",
-    shareAppMessage: "Krahaso çmimet e karburanteve në Shqipëri dhe Europë me Karburanti Sot:",
-    darkMode: "Modaliteti i errët",
-    darkModeOn: "Aktiv",
-    darkModeOff: "Joaktiv",
+    shareAppMessage: "Krahaso çmimet e karburanteve në Shqipëri dhe Evropë me Karburanti Sot:",
     language: "Gjuha",
-    extraFeaturesOn: "Extra ON",
-    dataSource: "Të dhënat & Burimet",
     rateApp: "Vlerëso aplikacionin",
     rateAppSubtitle: "Vlerëso në Google Play",
     feedbackSubtitle: "Na dërgo mendimet e tua",
-    feedbackSupport: "Sugjerime & Mbështetje",
     toastThemeLight: "Kalove në temën e çelët",
     toastThemeDark: "Kalove në temën e errët",
     toastLanguageChanged: "Gjuha u përditësua",
@@ -994,21 +861,15 @@ export const i18n: Record<Lang, TDict> = {
     toastRewardsUnlocked: "Veçoritë extra u zhbllokuan",
     toastRewardsLater: "Ndoshta më vonë",
     version: "Versioni",
-    allCountries: "Të gjitha",
     favorites: "Të preferuarat",
-    homeVerified: "Verifikuar",
-    allFuelPrices: "Të gjitha çmimet",
-    best: "Më i miri",
     setNamePlaceholder: "Emri",
     save: "Ruaj",
     noSavedSets: "Ende nuk ka grupe të ruajtura.",
     spread: "Diferenca",
     current: "Aktual",
     searchAllCountries: "Kërko të gjitha shtetet",
-    priceAlert: "Njoftim çmimi",
-    saveAlert: "Ruaj njoftimin",
-    keepCurrent: "Ruaj aktualin",
-    loading: "Po ngarkohet…",
+    priceAlert: "Alarm çmimi",
+    saveAlert: "Ruaj alarmin",
     fxUnavailable: "Kursi s'disponohet",
     searchStations: "Kërko pika",
     stationSearchPlaceholder: "Kërko emër ose markë",
@@ -1019,8 +880,6 @@ export const i18n: Record<Lang, TDict> = {
     noStationMatches: "Asnjë pikë nuk përputhet me filtrat.",
     clearFilters: "Pastro filtrat",
     selectedCountries: "Shtetet e zgjedhura",
-    sevenDays: "7 ditë",
-    thirtyDays: "Periudha e regjistruar",
     trendComparison: "Lëvizja e çmimeve",
     trendMovedUp: (country: string) => `${country} u rrit më shumë në këtë periudhë.`,
     trendMovedDown: (country: string) => `${country} u ul më shumë në këtë periudhë.`,
@@ -1032,8 +891,6 @@ export const i18n: Record<Lang, TDict> = {
     dataHealth: "Gjendja e të dhënave",
     liveData: "Të dhëna live",
     cachedData: "Të dhëna nga memoria",
-    themeSystem: "Sistemi",
-    followDeviceTheme: "Ndiq pamjen e pajisjes",
     chooseLanguage: "Zgjidh gjuhën",
     chooseCurrency: "Zgjidh monedhën",
     lastSync: "Sinkronizimi i fundit",
@@ -1056,23 +913,19 @@ export const i18n: Record<Lang, TDict> = {
     closePlaces: "Mbyll kërkimin",
     locationSettings: "Hap cilësimet e vendndodhjes",
     chooseTown: "Kërko sipas qytetit në Shqipëri",
-    updateMyLocation: "Përditëso vendndodhjen time",
     placeSource: (source: string) => `Emrat e vendeve: ${source}`,
     stationsAroundCity: (city: string) => `Pikat rreth ${city}`,
     cityCenterDistanceNote: "Distancat janë nga qendra e përafërt e këtij vendbanimi, jo nga telefoni yt.",
-    useDeviceLocation: "Përdor vendndodhjen time",
     recentPositionNote: "Largësitë maten nga vendndodhja e fundit e njohur.",
     stationsLookupHint: "Po kërkojmë pika karburanti në këtë zonë…",
     stationsGlobalLookupHint: "Po kërkohen pika karburanti në hartën botërore. Jashtë Shqipërisë mund të zgjasë më shumë.",
     stationsGlobalSourceNote: "Jashtë Shqipërisë, të dhënat vijnë nga një kërkim publik OpenStreetMap dhe mund të mungojnë ose të jenë të paplota. Distancat janë në vijë ajrore; këto nuk janë çmime aktuale. © kontribuesit e OpenStreetMap (ODbL).",
     stationsLoadError: "Kontrollo lidhjen me internetin dhe ringarko listën e pikave.",
-    stationsTimeoutCached: "Kërkimi i drejtpërdrejtë po zgjat më shumë se zakonisht. Rezultatet e ruajtura janë gati.",
     linkUnavailable: "Kjo lidhje nuk është e disponueshme tani.",
     locationUsingPrevious: "Vendndodhja nuk u përditësua. Po shfaqet ende zona e kërkimit të mëparshëm.",
     regionExpired: "Njoftimi ka skaduar · çmime historike",
     regionNotice: "Njoftim zyrtar i datuar për karburantet",
     regionReported: "Çmime tavan të raportuara për pakicën",
-    regionCompareNote: "Njoftimet rajonale shfaqen veçmas nga mesataret e krahasueshme të BE-së.",
     regionPetrol: "Benzinë (pa oktan të përcaktuar)",
     regionGas: "Gaz (pa lloj të përcaktuar)",
     regionTripIntro: "Vlerëso koston e udhëtimit me një çmim rajonal të datuar. Çmimet në pompë mund të ndryshojnë.",
@@ -1095,20 +948,20 @@ export const i18n: Record<Lang, TDict> = {
     tripLitres: "Karburanti i nevojshëm",
     tripCost: "Kostoja e vlerësuar",
     tripBasis: "Çmimi i përdorur",
+    tripLastKnown: "Çmimi i fundit i njohur, njoftimi ka mbaruar",
     tripInvalid: "Vendos një distancë deri në 10 000 km dhe një konsum deri në 100 L/100 km, të dyja mbi zero.",
-    tripNoPrice: (fuel: string, country: string) => `Nuk raportohet çmim orientues për ${fuel} në ${country}. Zgjidh një karburant ose treg tjetër për të parë koston.`,
+    tripNoPrice: (fuel: string, country: string) => `Nuk raportohet çmim orientues për ${fuel} në ${country}. Zgjidh një karburant ose shtet tjetër për të parë koston.`,
     tripNoData: "Çmimet orientuese nuk janë të disponueshme tani, prandaj nuk shfaqet kosto.",
     tripSchematic: "Pozicionet në rrugë janë skematike, jo hartë.",
     tripWeb: "Udhëtime me disa ndalesa dhe vajtje-ardhje në karburantisot.com",
     tripWebA11y: "Hap llogaritësin e plotë të udhëtimit në karburantisot.com me këtë udhëtim",
     tripSceneA11y: (km: string) => `Rrugë e ilustruar. Makina ka përshkuar skematikisht ${km}.`,
     journeyLiveRoute: "Rruga e karburantit",
-    journeyYourMarket: "Tregu yt",
     monthsShort: ["jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"],
     ordinalCheapest: (rank: number, total: number) => `Vendi ${rank} nga ${total} për çmim më të lirë`,
     changeCountryA11y: (country: string) => `${country}, ndrysho shtetin`,
-    saveMarketA11y: (country: string) => `Ruaj ${country} te tregjet e tua`,
-    unsaveMarketA11y: (country: string) => `Hiq ${country} nga tregjet e tua`,
+    saveMarketA11y: (country: string) => `Ruaj ${country} te shtetet e tua`,
+    unsaveMarketA11y: (country: string) => `Hiq ${country} nga shtetet e tua`,
     pricesOf: (date: string) => `Çmimet e ${date}`,
     freshSynced: "sinkronizuar",
     freshChecking: "po kontrollohet",
@@ -1126,7 +979,7 @@ export const i18n: Record<Lang, TDict> = {
     weekChange: (amount: string) => `${amount} këtë javë`,
     weekFlat: "E pandryshuar këtë javë",
     localRateUnavailable: "Kursi lokal mungon · në EUR",
-    alertAction: "Njoftim",
+    alertAction: "Alarm",
     alertBelowShort: (amount: string) => `Nën ${amount}`,
     alertAboveShort: (amount: string) => `Mbi ${amount}`,
     alertBelow: "Nën",
@@ -1138,23 +991,21 @@ export const i18n: Record<Lang, TDict> = {
     alertInvalid: "Shkruaj një çmim mbi zero.",
     alertPermissionDenied: "Njoftimet janë çaktivizuar. Aktivizoji te cilësimet e telefonit për alarmet e çmimeve.",
     shareAction: "Shpërndaj",
-    shareMessage: (fuel: string, country: string, price: string, date: string) => `${fuel} në ${country}: ${price}\nÇmimet e ${date}`,
     compareAction: "Krahaso",
-    compareMarketA11y: (country: string) => `Krahaso ${country} me tregje të tjera`,
-    savedMarkets: "Tregjet e ruajtura",
-    savedMarketsEmpty: "Ruaj tregjet ku udhëton",
-    addMarket: "Shto treg",
-    marketPulse: "Pulsi i tregut",
-    movement: (days: number) => `Lëvizja · ${days} ditët e fundit`,
+    compareMarketA11y: (country: string) => `Krahaso ${country} me shtete të tjera`,
+    savedMarkets: "Shtetet e ruajtura",
+    savedMarketsEmpty: "Ruaj shtetet ku udhëton",
+    addMarket: "Shto shtet",
+    marketPulse: "Pulsi i çmimeve",
+    movement: (days: number) => (days >= 14 ? `Lëvizja · ${Math.round(days / 7)} javët e fundit` : `Lëvizja · ${days} ditët e fundit`),
     movementRange: (low: string, high: string) => `Intervali ${low} – ${high}`,
-    movementMissing: "Historiku i çmimeve nuk disponohet ende për këtë treg.",
+    movementMissing: "Historiku i çmimeve nuk disponohet ende për këtë shtet.",
     positionInEurope: "Pozicioni në Evropë",
     europeAverageIs: (amount: string) => `Mesatarja evropiane ${amount}`,
     cheapestShort: "Më i liri",
     dearestShort: "Më i shtrenjti",
     lastSyncAt: (when: string) => `Sinkronizimi i fundit ${when}`,
     sourceIs: (source: string) => `Burimi: ${source}`,
-    ceilingNote: "Shifrat për Shqipërinë janë çmimi maksimal i shpallur me pakicë (tavan), i konvertuar në EUR. Çmimet në pompë mund të jenë më të ulëta.",
     unlockExtras: "Zhblloko shtesat",
     extrasTitle: "Shtesat",
     extrasDetail: "Shiko një reklamë të shkurtër për të zhbllokuar veçori shtesë për 30 minuta",
@@ -1168,8 +1019,6 @@ export const i18n: Record<Lang, TDict> = {
     hoursClosesAt: (time: string) => `mbyllet në ${time}`,
     hoursOpensAt: (time: string) => `hapet në ${time}`,
     hoursListedNote: "Sipas orarit të shënuar",
-    stationsSourceNote:
-      "Regjistri i pikave OpenStreetMap për Shqipërinë: 20 tetor 2026. Mbulimi dhe oraret mund të jenë të paplota. Distancat janë në vijë ajrore, jo itinerare ose çmime aktuale në pompë. © kontribuesit e OpenStreetMap (ODbL).",
     stationsWithin: (count: number, km: number) => `${count} ${count === 1 ? "pikë" : "pika"} brenda ${km} km`,
     stationsMatches: (count: number) => `${count} ${count === 1 ? "rezultat" : "rezultate"}`,
     otherStations: "Të tjera afër",
@@ -1178,7 +1027,6 @@ export const i18n: Record<Lang, TDict> = {
     stationsLookingWithin: (km: number) => `Po kërkojmë pika brenda ${km} km…`,
     locationPrimerTitle: "Gjej karburant pranë teje",
     locationPrimerBody: "Përdor vendndodhjen e telefonit kudo në botë ose kërko në Shqipëri pa e ndarë vendndodhjen.",
-    allowLocation: "Lejo vendndodhjen",
     stationsLoadFailedTitle: "Pikat nuk u ngarkuan",
     noStationsWithin: (km: number) => `Asnjë pikë brenda ${km} km`,
     searchWithinKm: (km: number) => `Kërko brenda ${km} km`,
@@ -1195,30 +1043,31 @@ export const i18n: Record<Lang, TDict> = {
     removeFilterA11y: (name: string) => `Hiq filtrin: ${name}`,
     byListedHours: "sipas orarit të shënuar",
     savedStation: "E ruajtur",
-    compareKicker: (fuel: string, count: number) => `${fuel} · ${count} ${count === 1 ? "treg" : "tregje"}`,
+    compareKicker: (fuel: string, count: number) => `${fuel} · ${count} ${count === 1 ? "shtet" : "shtete"}`,
     cheapestIn: (country: string) => `${country} ka çmimin më të ulët`,
     costsMore: (country: string, amount: string) => `${country} kushton ${amount} më shumë për litër`,
-    samePriceEverywhere: "I njëjti çmim në të gjitha tregjet e zgjedhura",
+    samePriceEverywhere: "I njëjti çmim në të gjitha shtetet e zgjedhura",
     tankEstimate: (amount: string) => `≈ ${amount} më shumë për një depozitë 50 L (vlerësim)`,
-    addOneMore: "Shto edhe një treg për të parë diferencën e çmimit.",
+    addOneMore: "Shto edhe një shtet për të parë diferencën e çmimit.",
+    addOneMoreNotices: "Shto një shtet tjetër të BE-së për të parë diferencën e çmimit. Njoftimet e Shqipërisë dhe Kosovës renditen veçmas.",
     compareEmptyTitle: "Krahaso çmimet e karburantit",
-    compareEmptyBody: (max: number) => `Zgjidh deri në ${max} tregje për të parë cili është më i lirë, sa më i lirë dhe si lëvizin çmimet.`,
+    compareEmptyBody: (max: number) => `Zgjidh deri në ${max} shtete për të parë cili është më i lirë, sa më i lirë dhe si lëvizin çmimet.`,
     quickPicks: "Zgjedhje të shpejta",
     moreThanCheapest: (amount: string) => `${amount} më shumë se më i liri`,
-    europeRank: (rank: number, total: number) => `#${rank} nga ${total} në Europë`,
+    europeRank: (rank: number, total: number) => `#${rank} nga ${total} në Evropë`,
     noWeekData: "Pa të dhëna javore",
     fuelNotReported: (fuel: string) => `${fuel} nuk raportohet`,
     removeMarketA11y: (country: string) => `Hiq ${country} nga krahasimi`,
     removedMarket: (country: string) => `${country} u hoq`,
     undo: "Zhbëj",
-    marketsCount: (count: number, max: number) => `${count} nga ${max} tregje`,
-    unlockMoreMarkets: "Krahaso deri në 5 tregje",
+    marketsCount: (count: number, max: number) => `${count} nga ${max} shtete`,
+    unlockMoreMarkets: "Krahaso deri në 5 shtete",
     unlockMoreDetail: "Shiko një video të shkurtër për 2 vende më shumë për 30 min.",
     allSlotsUsed: (max: number) => `Të ${max} vendet janë në përdorim`,
     hiddenMarkets: (count: number) =>
       count === 1
-        ? "1 treg i ruajtur është i fshehur derisa të zhbllokohen sërish shtesat."
-        : `${count} tregje të ruajtura janë të fshehura derisa të zhbllokohen sërish shtesat.`,
+        ? "1 shtet i ruajtur është i fshehur derisa të zhbllokohen sërish shtesat."
+        : `${count} shtete të ruajtura janë të fshehura derisa të zhbllokohen sërish shtesat.`,
     removeHidden: "Hiq të fshehurat",
     added: "Shtuar",
     noCountryResults: "Asnjë shtet nuk përputhet me kërkimin.",
@@ -1227,16 +1076,15 @@ export const i18n: Record<Lang, TDict> = {
     setNameReplaces: "Krahasimi i ruajtur me këtë emër do të zëvendësohet.",
     openSetA11y: (name: string) => `Hap ${name}`,
     deleteSetA11y: (name: string) => `Fshi ${name}`,
-    setTrimmed: (count: number) => `U hapën ${count} tregjet e para`,
+    setTrimmed: (count: number) => `U hapën ${count} shtetet e para`,
     setSaved: (name: string) => `U ruajt “${name}”`,
-    setUnavailable: "Asnjë nga këto tregje nuk është në të dhënat aktuale.",
+    setUnavailable: "Asnjë nga këto shtete nuk është në të dhënat aktuale.",
     trendNoData: "Ende s’ka histori të mjaftueshme çmimesh për të krahasuar lëvizjen.",
-    trendChangeOver: (amount: string, days: number) => `${amount} në ${days} ditë`,
-    trendPeriodA11y: (days: number) => `Shfaq ${days} ditët e fundit`,
+    trendChangeOver: (amount: string, days: number) => `${amount} në ${days >= 14 ? `${Math.round(days / 7)} javë` : `${days} ditë`}`,
     secondaryPriceA11y: (amount: string) => `gjithashtu ${amount}`,
     selectFuel: "Lloji i karburantit",
-    yourMarket: "Tregu yt",
-    rankOfEurope: (total: number) => `nga ${total} në Europë`,
+    yourMarket: "Shteti yt",
+    rankOfEurope: (total: number) => `nga ${total} në Evropë`,
     rankOfFavorites: (total: number) => `nga ${total} të preferuarat`,
     notRanked: (fuel: string) => `Këtu nuk raportohet çmim për ${fuel}, ndaj s’ka renditje.`,
     notInFavorites: "Nuk është te të preferuarat, ndaj nuk renditet këtu.",
@@ -1250,16 +1098,16 @@ export const i18n: Record<Lang, TDict> = {
     orderExpensiveFirst: "Më të shtrenjtat së pari",
     orderSwitchHint: "Kthen renditjen e shkallës",
     orderLockedHint: "“Më të shtrenjtat së pari” zhbllokohet për 30 min me një video të shkurtër.",
-    ladderEurope: "Shkalla e Europës",
+    ladderEurope: "Shkalla e Evropës",
     ladderFavorites: "Shkalla e të preferuarave",
-    marketsInScope: (count: number) => `${count} ${count === 1 ? "treg" : "tregje"}`,
+    marketsInScope: (count: number) => `${count} ${count === 1 ? "shtet" : "shtete"}`,
     rankRowA11y: (rank: number, total: number, country: string, price: string) => `Vendi ${rank} nga ${total}, ${country}, ${price} për litër`,
-    setAsMyMarket: "Vendose si tregun tim",
+    setAsMyMarket: "Vendose si shtetin tim",
     addToCompare: "Shto te krahasimi",
     inCompare: "Është tashmë në krahasim",
-    marketSet: (country: string) => `${country} është tani tregu yt`,
+    marketSet: (country: string) => `${country} është tani shteti yt`,
     addedToCompare: (country: string) => `${country} u shtua te krahasimi`,
-    favoritesRankNote: "Renditur vetëm mes të preferuarave, jo në gjithë Europën.",
+    favoritesRankNote: "Renditur vetëm mes të preferuarave, jo në gjithë Evropën.",
     officialCeilingTitle: "Çmimi tavan zyrtar",
     officialRuleTitle: "Rregulli zyrtar i marzhit",
     officialInForce: (checked: string) => `Në fuqi · kontrolluar më ${checked}`,
@@ -1279,10 +1127,7 @@ export const i18n: Record<Lang, TDict> = {
     officialTemporary: "Shpallur si masë e përkohshme.",
     officialRuleSource: "Njoftimi i MINTI",
     notRankedUnverified: "Jashtë renditjes: vlera e fundit nuk u konfirmua si aktuale, prandaj nuk krahasohet me leximet e kësaj jave.",
-    excludedFromRanking: (markets: string) => `Jashtë renditjes: ${markets} (vlera e fundit nuk u konfirmua si aktuale)`,
     alertSavedTitle: "Alarmi i çmimit u ruajt",
-    alertSavedBody: (fuel: string, country: string, direction: "below" | "above", amount: string) =>
-      `${fuel} në ${country}: do të njoftohesh kur çmimi të jetë ${direction === "below" ? "në ose nën" : "në ose mbi"} ${amount}/L.`,
     alertFiredTitle: "Alarm për çmimin e karburantit",
     alertFiredBody: (fuel: string, country: string, direction: "below" | "above", amount: string) =>
       `${fuel} në ${country} tani është ${direction === "below" ? "në ose nën" : "në ose mbi"} ${amount}/L.`,
@@ -1292,6 +1137,21 @@ export const i18n: Record<Lang, TDict> = {
     storeUnavailableBody: "Hap Google Play dhe kërko Karburanti Sot.",
     feedbackSubject: "Koment për Karburanti Sot",
     feedbackBody: "Përshëndetje! Kam një koment:\n\n",
+    countryName: (country: string) => countryName(country, "sq"),
+    trendMonth: "Muaji i fundit",
+    trendAll: "Gjithë periudha",
+    compareNoticesOnly: "Janë zgjedhur vetëm njoftime të datuara",
+    compareNoticesBody: "Shqipëria dhe Kosova publikojnë njoftime çmimesh të datuara, jo mesatare javore, prandaj renditen më poshtë pa krahasim. Shto një shtet të BE-së për ta krahasuar.",
+    laneNoticeNote: "Shfaqet veçmas nga mesataret javore të BE-së",
+    rankNoticeNote: "Njoftim kombëtar i datuar, prandaj shfaqet veçmas dhe nuk renditet me mesataret javore të BE-së.",
+    excludedUnverified: (markets: string) => `Jashtë renditjes: ${markets} (vlera e fundit nuk u konfirmua si aktuale)`,
+    excludedNotices: (markets: string) => `Shfaqen veçmas: ${markets} (njoftime kombëtare të datuara, jo mesatare javore)`,
+    favoritesNeedComparable: "Shqipëria dhe Kosova shfaqen veçmas, prandaj shto të paktën 2 të preferuara me çmime javore të BE-së për këtë renditje.",
+    alertRegionalNote: "Alarmet për Shqipërinë dhe Kosovën përdorin njoftime çmimesh të datuara, prandaj kontrollohen vetëm kur një njoftim është në fuqi.",
+    stationsSourceNote: (date: string | null) =>
+      `Regjistri i pikave OpenStreetMap për Shqipërinë${date ? `: ${date}` : ""}. Mbulimi dhe oraret mund të jenë të paplota. Distancat janë në vijë ajrore, jo itinerare ose çmime aktuale në pompë. © kontribuesit e OpenStreetMap (ODbL).`,
+    alertChannelName: "Alarmet e çmimeve të karburantit",
+    alertChannelDescription: "Alarmet e çmimeve për shtetet që ndjek",
     tabHomeShort: "Kreu",
   },
 };

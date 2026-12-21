@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, Text, View, type ListRenderItem } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useScrollToTop } from "@react-navigation/native";
 
 import { useApp } from "../context/AppContext";
 import type { FuelType } from "../types/fuel";
@@ -32,6 +33,7 @@ export default function RankingsTab() {
   const [sheetRow, setSheetRow] = useState<RankRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const listRef = useRef<FlatList<LadderItem>>(null);
+  useScrollToTop(listRef);
 
   const model = useRankingsModel(scope, order);
   const fuelName = fuelLabel(ctx.fuelType, t);
@@ -107,8 +109,8 @@ export default function RankingsTab() {
   // ── Blocks ────────────────────────────────────────────────────────────────
 
   const statusNotes = ctx.data ? [
-    ctx.data.countries.filter((row) => (row.provenance || (row.source_as_of && row.source_as_of !== ctx.data?.as_of)) && model.rows.some((ranked) => ranked.country === row.country)).map((row) => `${row.country}: ${row.provenance ? t.sourceDateUnverified : t.pricesOf(formatShortDate(row.source_as_of, t))}`).join(", ") || null,
-    model.excluded.length ? t.excludedFromRanking(model.excluded.join(", ")) : null,
+    model.excluded.notices.length ? t.excludedNotices(model.excluded.notices.map(t.countryName).join(", ")) : null,
+    model.excluded.unverified.length ? t.excludedUnverified(model.excluded.unverified.map(t.countryName).join(", ")) : null,
     ctx.error ? t.refreshFailed : null,
   ].filter(Boolean).join(" · ") : "";
   const status = ctx.data ? (
@@ -186,7 +188,7 @@ export default function RankingsTab() {
     <View style={s.state}>
       <View style={s.stateIcon}><Ionicons name="star-outline" size={26} color={p.accent} /></View>
       <Text style={s.stateTitle} accessibilityRole="header">{t.rankingsFavoritesTitle}</Text>
-      <Text style={s.stateBody}>{t.addFavoritesToUseFavoritesRanking}</Text>
+      <Text style={s.stateBody}>{ctx.favorites.length >= 2 ? t.favoritesNeedComparable : t.addFavoritesToUseFavoritesRanking}</Text>
       <AnimatedPressable onPress={() => setFavoritesOpen(true)} contentStyle={s.primaryButton} reduceMotion={reduce} accessibilityLabel={t.manageFavorites}>
         <Ionicons name="star" size={19} color={p.onAccent} />
         <Text style={s.primaryText}>{t.manageFavorites}</Text>
@@ -206,6 +208,7 @@ export default function RankingsTab() {
       hasPrice={model.selectedHasPrice}
       inScope={model.selectedInScope}
       unverified={model.selectedUnverified}
+      notice={model.selectedNotice}
       rows={model.rows}
       total={model.total}
       average={model.average}
@@ -281,6 +284,7 @@ export default function RankingsTab() {
         onClose={() => setSheetOpen(false)}
       />
       <CountrySearchModal
+        nameOf={t.countryName}
         theme={theme}
         open={favoritesOpen}
         title={t.manageFavorites}

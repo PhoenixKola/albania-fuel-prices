@@ -12,10 +12,8 @@ export function useOtaUpdateOnLaunch() {
         const update = await Updates.checkForUpdateAsync();
         if (cancelled || !update.isAvailable) return;
 
+        // Downloaded now, applied on the next cold start: reloading mid-session would wipe what the user is doing.
         await Updates.fetchUpdateAsync();
-        if (cancelled) return;
-
-        await Updates.reloadAsync();
       } catch {
         // Keep startup resilient if the update server or network is unavailable.
       }

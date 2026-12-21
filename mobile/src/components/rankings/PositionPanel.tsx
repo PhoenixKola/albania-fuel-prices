@@ -5,6 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { TDict } from "../../i18n";
 import type { RankRow, RankScope } from "../../hooks/useRankingsModel";
 import AnimatedPressable from "../ui/AnimatedPressable";
+import { formatShortDate } from "../../hooks/useHomeMarket";
 import type { RankingStyles, RankingsPalette } from "./rankings.styles";
 
 type Props = {
@@ -25,6 +26,7 @@ type Props = {
   fmt: (eur: number | null) => string;
   canJump: boolean;
   unverified: boolean;
+  notice: { eur: number; date: string | null } | null;
   onJump: () => void;
   onAddFavorite: () => void;
 };
@@ -33,7 +35,8 @@ type Props = {
 export default function PositionPanel(props: Props) {
   const { s, p, t, selected, rows } = props;
   const kicker = `${t.yourMarket} · ${props.fuelName}`;
-  const name = `${props.flag} ${props.country}`.trim();
+  const countryName = t.countryName(props.country);
+  const name = `${props.flag} ${countryName}`.trim();
   const cheapest = rows[0] ?? null;
   const dearest = rows.length ? rows[rows.length - 1] : null;
   const scopeCaption = props.scope === "europe" ? t.rankOfEurope(props.total) : t.rankOfFavorites(props.total);
@@ -45,6 +48,17 @@ export default function PositionPanel(props: Props) {
   if (!props.hasPrice) {
     label = t.notRanked(props.fuelName);
     body = <Text style={s.moduleBody}>{label}</Text>;
+  } else if (props.notice) {
+    const price = props.fmt(props.notice.eur);
+    const date = props.notice.date ? formatShortDate(props.notice.date, t) : null;
+    label = [`${price} ${t.perLitre}`, date, t.rankNoticeNote].filter(Boolean).join(". ");
+    body = (
+      <>
+        <Text style={s.modulePrice}>{price}/L</Text>
+        {date ? <Text style={s.moduleBody}>{date}</Text> : null}
+        <Text style={s.moduleBody}>{t.rankNoticeNote}</Text>
+      </>
+    );
   } else if (props.unverified) {
     label = t.notRankedUnverified;
     body = <Text style={s.moduleBody}>{label}</Text>;
@@ -62,7 +76,7 @@ export default function PositionPanel(props: Props) {
   } else {
     const price = props.fmt(selected.eur);
     const versus =
-      cheapest && selected.eur - cheapest.eur >= 0.0005 ? t.vsCheapest(props.fmt(selected.eur - cheapest.eur), cheapest.country) : t.cheapestInScope;
+      cheapest && selected.eur - cheapest.eur >= 0.0005 ? t.vsCheapest(props.fmt(selected.eur - cheapest.eur), t.countryName(cheapest.country)) : t.cheapestInScope;
     const avg = props.scope === "europe" && props.average != null ? t.europeAverageIs(props.fmt(props.average)) : null;
     const span = cheapest && dearest ? dearest.eur - cheapest.eur : 0;
     const pct = (eur: number) => `${span > 0 && cheapest ? ((eur - cheapest.eur) / span) * 100 : 0}%` as const;
@@ -110,7 +124,7 @@ export default function PositionPanel(props: Props) {
 
   return (
     <View style={s.deck}>
-      <View style={s.module} accessible accessibilityLabel={`${kicker}. ${props.country}. ${label}`}>
+      <View style={s.module} accessible accessibilityLabel={`${kicker}. ${countryName}. ${label}`}>
         <Text style={s.kicker}>{kicker}</Text>
         <Text style={s.country}>{name}</Text>
         {body}

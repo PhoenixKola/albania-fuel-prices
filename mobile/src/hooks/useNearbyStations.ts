@@ -59,6 +59,7 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
   const [fromCache, setFromCache] = useState(false);
   const [source, setSource] = useState<StationSource>("snapshot");
   const [cacheSavedAtUtc, setCacheSavedAtUtc] = useState<string | null>(null);
+  const [datasetDate, setDatasetDate] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
@@ -78,6 +79,7 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     setFromCache(true);
     setSource(env.source === "global" ? "global" : "snapshot");
     setCacheSavedAtUtc(env.savedAtUtc);
+    setDatasetDate(env.datasetDate ?? null);
     resultKeyRef.current = key;
     return env;
   }, [centerLat, centerLon, radiusM, key, knownAlbanianPlace]);
@@ -97,7 +99,7 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
     try {
-      const { json, source: fetchedSource } = await requestStations({ lat: centerLat, lon: centerLon }, radiusM, controller.signal, fetch, knownAlbanianPlace);
+      const { json, source: fetchedSource, datasetDate: fetchedDate } = await requestStations({ lat: centerLat, lon: centerLon }, radiusM, controller.signal, fetch, knownAlbanianPlace);
       if (requestId !== requestIdRef.current) return;
       const parsed = parseStationSnapshot(json, { lat: centerLat, lon: centerLon }, new Date(), radiusM);
 
@@ -106,10 +108,11 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
       setFromCache(false);
       setSource(fetchedSource);
       setCacheSavedAtUtc(savedAtUtc);
+      setDatasetDate(fetchedDate);
       resultKeyRef.current = key;
       if (__DEV__) console.info("[stations]", { phase: "fetch", status: "success", source: fetchedSource, durationMs: Date.now() - startedAt, count: parsed.length });
 
-      const env: CacheEnvelope = { savedAtUtc, center: { lat: centerLat, lon: centerLon }, radiusM, stations: parsed, source: fetchedSource };
+      const env: CacheEnvelope = { savedAtUtc, center: { lat: centerLat, lon: centerLon }, radiusM, stations: parsed, source: fetchedSource, datasetDate: fetchedDate };
       AsyncStorage.setItem(STORAGE_STATIONS_CACHE_KEY, JSON.stringify(env)).catch(() => {});
     } catch (caught) {
       // A superseded request (newer refresh or changed centre/radius) is dropped silently.
@@ -172,5 +175,5 @@ export function useNearbyStations(opts: { center: { lat: number; lon: number } |
   const matches = !!key && resultKeyRef.current === key;
   return { stations: matches ? stations : [], totalCount: matches ? stations.length : 0,
     loading: !!key && loading, error, refresh, recheckHours, fromCache: matches && fromCache,
-    source, cacheSavedAtUtc: matches ? cacheSavedAtUtc : null };
+    source, cacheSavedAtUtc: matches ? cacheSavedAtUtc : null, datasetDate: matches ? datasetDate : null };
 }

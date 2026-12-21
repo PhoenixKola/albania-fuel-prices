@@ -128,7 +128,9 @@ export function useHomeMarket() {
       if (p.v < min) min = p.v;
       if (p.v > max) max = p.v;
     }
-    return { points, min, max, days: trends.dates.length };
+    // Weekly history: the label must state the real time span, not the number of points.
+    const days = Math.round((Date.parse(points[points.length - 1].date) - Date.parse(points[0].date)) / 86_400_000);
+    return { points, min, max, days };
   }, [trends, country, fuelType]);
 
   const saved = useMemo(() => {

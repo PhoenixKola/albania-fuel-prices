@@ -18,12 +18,13 @@ type Props = {
   subtitle: string;
   currentEur: number | null;
   rule: PriceAlertRule | null;
+  note?: string | null;
   onSave: (direction: Direction, targetEur: number) => boolean | Promise<boolean>;
   onRemove: () => void;
   onClose: () => void;
 };
 
-export default function PriceAlertSheet({ theme, t, open, subtitle, currentEur, rule, onSave, onRemove, onClose }: Props) {
+export default function PriceAlertSheet({ theme, t, open, subtitle, currentEur, rule, note, onSave, onRemove, onClose }: Props) {
   const s = useMemo(() => makeStyles(theme), [theme]);
   const [direction, setDirection] = useState<Direction>("below");
   const [target, setTarget] = useState("");
@@ -120,6 +121,7 @@ export default function PriceAlertSheet({ theme, t, open, subtitle, currentEur, 
           <Text style={[s.helper, invalid ? s.helperInvalid : null]}>
             {invalid ? t.alertInvalid : currentEur != null ? t.alertNow(`€${currentEur.toFixed(3)}/L`) : ""}
           </Text>
+          {note ? <Text style={s.helper}>{note}</Text> : null}
         </View>
       </View>
     </BottomSheet>

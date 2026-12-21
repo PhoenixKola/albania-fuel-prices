@@ -19,6 +19,7 @@ export default function VerdictCard(props: {
   dearest: CompareLane | null;
   spreadEur: number | null;
   pricedCount: number;
+  noticeCount: number;
   fmt: (eur: number | null) => string;
 }) {
   const { s, p, t, cheapest, dearest, spreadEur, fmt } = props;
@@ -27,16 +28,25 @@ export default function VerdictCard(props: {
   let body: React.ReactNode;
   let label: string;
 
-  if (props.pricedCount === 0) {
+  if (props.pricedCount === 0 && props.noticeCount > 0) {
+    label = `${t.compareNoticesOnly}. ${t.compareNoticesBody}`;
+    body = (
+      <>
+        <Text style={s.headline}>{t.compareNoticesOnly}</Text>
+        <Text style={s.moduleBody}>{t.compareNoticesBody}</Text>
+      </>
+    );
+  } else if (props.pricedCount === 0) {
     label = t.fuelNotReported(props.fuelName);
     body = <Text style={s.headline}>{label}</Text>;
   } else if (props.pricedCount === 1 && cheapest) {
-    label = `${cheapest.country}, ${cheapest.primary} ${t.perLitre}. ${t.addOneMore}`;
+    const more = props.noticeCount > 0 ? t.addOneMoreNotices : t.addOneMore;
+    label = `${t.countryName(cheapest.country)}, ${cheapest.primary} ${t.perLitre}. ${more}`;
     body = (
       <>
-        <Text style={s.headline}>{`${cheapest.flag} ${cheapest.country}`.trim()}</Text>
+        <Text style={s.headline}>{`${cheapest.flag} ${t.countryName(cheapest.country)}`.trim()}</Text>
         <Text style={s.endPrice}>{cheapest.primary}/L</Text>
-        <Text style={s.moduleBody}>{t.addOneMore}</Text>
+        <Text style={s.moduleBody}>{more}</Text>
       </>
     );
   } else if (cheapest && dearest && spreadEur != null && spreadEur < 0.0005) {
@@ -50,12 +60,12 @@ export default function VerdictCard(props: {
   } else if (cheapest && dearest && spreadEur != null) {
     const gap = fmt(spreadEur);
     const tank = t.tankEstimate(fmt(spreadEur * TANK_LITRES));
-    label = `${t.cheapestIn(cheapest.country)}, ${cheapest.primary}. ${t.costsMore(dearest.country, gap)}. ${tank}`;
+    label = `${t.cheapestIn(t.countryName(cheapest.country))}, ${cheapest.primary}. ${t.costsMore(t.countryName(dearest.country), gap)}. ${tank}`;
     body = (
       <>
         <View style={s.ends}>
-          <End s={s} p={p} icon="arrow-down" label={t.cheapestShort} lane={cheapest} />
-          <End s={s} p={p} icon="arrow-up" label={t.dearestShort} lane={dearest} />
+          <End s={s} p={p} icon="arrow-down" label={t.cheapestShort} lane={cheapest} name={t.countryName(cheapest.country)} />
+          <End s={s} p={p} icon="arrow-up" label={t.dearestShort} lane={dearest} name={t.countryName(dearest.country)} />
         </View>
         <View style={s.moduleRule} />
         <Text style={s.spreadLabel}>{t.spread}</Text>
@@ -81,14 +91,14 @@ export default function VerdictCard(props: {
   );
 }
 
-function End({ s, p, icon, label, lane }: { s: CompareStyles; p: ComparePalette; icon: "arrow-down" | "arrow-up"; label: string; lane: CompareLane }) {
+function End({ s, p, icon, label, lane, name }: { s: CompareStyles; p: ComparePalette; icon: "arrow-down" | "arrow-up"; label: string; lane: CompareLane; name: string }) {
   return (
     <View style={s.end}>
       <View style={s.endLabel}>
         <Ionicons name={icon} size={14} color={icon === "arrow-down" ? p.moduleGood : p.moduleBad} />
         <Text style={s.endLabelText}>{label}</Text>
       </View>
-      <Text style={s.endCountry}>{`${lane.flag} ${lane.country}`.trim()}</Text>
+      <Text style={s.endCountry}>{`${lane.flag} ${name}`.trim()}</Text>
       <Text style={s.endPrice}>{lane.primary}/L</Text>
     </View>
   );

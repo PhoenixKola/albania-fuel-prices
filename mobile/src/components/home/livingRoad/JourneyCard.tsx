@@ -35,6 +35,8 @@ type Props = {
   prices: Record<FuelType, number | null>;
   hasData: boolean;
   regionalBasis: boolean;
+  /** The regional notice has lapsed: the price is a dated starting point, not a current one. */
+  lastKnown?: boolean;
   dateText: string | null;
   format: (eur: number | null) => string;
   mode: "eur" | "local";
@@ -71,12 +73,12 @@ const JourneyCard = forwardRef<View, Props>(function JourneyCard(props, ref) {
 
   let basis: React.ReactNode;
   if (estimate.status === "invalid") basis = <Text style={[s.basis, s.warn]}>{t.tripInvalid}</Text>;
-  else if (estimate.status === "noPrice") basis = <Text style={[s.basis, s.warn]}>{props.hasData ? t.tripNoPrice(fuelName, props.country) : t.tripNoData}</Text>;
+  else if (estimate.status === "noPrice") basis = <Text style={[s.basis, s.warn]}>{props.hasData ? t.tripNoPrice(fuelName, t.countryName(props.country)) : t.tripNoData}</Text>;
   else {
     basis = (
       <Text style={s.basis}>
-        <Text style={s.basisLabel}>{t.tripBasis} </Text>
-        {[fuelName, props.country, `${props.format(price)}/L`, props.dateText].filter(Boolean).join(" · ")}
+        <Text style={s.basisLabel}>{props.lastKnown ? t.tripLastKnown : t.tripBasis} </Text>
+        {[fuelName, t.countryName(props.country), `${props.format(price)}/L`, props.dateText].filter(Boolean).join(" · ")}
       </Text>
     );
   }

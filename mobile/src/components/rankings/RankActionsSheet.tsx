@@ -54,7 +54,7 @@ export default function RankActionsSheet(props: Props) {
   );
 
   return (
-    <BottomSheet theme={theme} open={props.open && !!row} title={row ? `${row.flag} ${row.country}`.trim() : ""} closeLabel={t.close} onClose={props.onClose}>
+    <BottomSheet theme={theme} open={props.open && !!row} title={row ? `${row.flag} ${t.countryName(row.country)}`.trim() : ""} closeLabel={t.close} onClose={props.onClose}>
       {row ? (
         <View style={s.sheetBody}>
           <Text style={s.sheetSub}>{props.subtitle}</Text>

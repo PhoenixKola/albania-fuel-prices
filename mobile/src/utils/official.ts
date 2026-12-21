@@ -1,3 +1,4 @@
+import { closedAlbaniaNotice } from "../../../shared/albaniaBoard";
 export type RegulationStatus = "current" | "unconfirmed" | "expired" | "superseded";
 
 type PerLitre = { amount: string; currency: "ALL" | "EUR"; unit: "L" };
@@ -78,11 +79,16 @@ export type MarketOfficialView =
 
 export const OFFICIAL_MARKETS: Record<string, "AL" | "XK"> = { Albania: "AL", Kosovo: "XK" };
 
-export function marketOfficial(market: "AL" | "XK", now: Date, file: OfficialFile | null): MarketOfficialView | null {
+/** newerNotice: date of a dated regional price notice; a decision older than it no longer describes the pump price. */
+export function marketOfficial(market: "AL" | "XK", now: Date, file: OfficialFile | null, newerNotice: string | null = null): MarketOfficialView | null {
   const m = file?.markets[market];
   if (!m || !file) return null;
   const ceiling = m.ceilings.find((c) => !c.superseded_by);
-  if (ceiling) return { kind: "ceiling", record: ceiling, status: regulationStatus(ceiling, m.checked_on, now, file.policy), checkedOn: m.checked_on, indexUrl: m.index_url };
+  if (ceiling) {
+    if (newerNotice && ceiling.effective_from.slice(0, 10) < newerNotice.slice(0, 10)) return null;
+    const closed = market === "AL" && closedAlbaniaNotice(ceiling.decision_date, now.toISOString().slice(0, 10));
+    return { kind: "ceiling", record: ceiling, status: closed ? "expired" : regulationStatus(ceiling, m.checked_on, now, file.policy), checkedOn: m.checked_on, indexUrl: m.index_url };
+  }
   const rule = m.rules.find((r) => !r.superseded_by);
   if (rule) return { kind: "rule", record: rule, status: regulationStatus(rule, m.checked_on, now, file.policy), checkedOn: m.checked_on, indexUrl: m.index_url };
   return null;

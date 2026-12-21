@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 type Options = {
@@ -35,16 +35,28 @@ export function useReturnInterstitial(opts: Options) {
   useEffect(() => {
     if (!ad) return;
     const { AdEventType } = require("react-native-google-mobile-ads");
-    const unsubLoaded = ad.addAdEventListener(AdEventType.LOADED, () => setLoaded(true));
+    let cancelled = false;
+    let attempts = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const unsubLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+      attempts = 0;
+      setLoaded(true);
+    });
     const unsubClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
       setLoaded(false);
       ad.load();
     });
-    const unsubError = ad.addAdEventListener(AdEventType.ERROR, () => setLoaded(false));
+    const unsubError = ad.addAdEventListener(AdEventType.ERROR, () => {
+      setLoaded(false);
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { if (!cancelled) ad.load(); }, Math.min(15_000 * 2 ** attempts++, 300_000));
+    });
 
     ad.load();
 
     return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
       unsubLoaded();
       unsubClosed();
       unsubError();
@@ -93,10 +105,10 @@ export function useReturnInterstitial(opts: Options) {
     return () => { sub.remove(); if (showTimer) clearTimeout(showTimer); };
   }, [ad, loaded, cooldownMs, maxPerSession, minBackgroundMs]);
 
-  return {
-    markMapsOpened: () => {
-      if (!enabled) return;
-      pendingRef.current = true;
-    }
-  };
+  const markMapsOpened = useCallback(() => {
+    if (!enabled) return;
+    pendingRef.current = true;
+  }, [enabled]);
+
+  return { markMapsOpened };
 }

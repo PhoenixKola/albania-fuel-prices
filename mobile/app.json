@@ -2,7 +2,7 @@
   "expo": {
     "name": "Karburanti Sot",
     "slug": "karburanti-sot",
-    "version": "1.5.3",
+    "version": "1.5.4",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -17,7 +17,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0b1220"
+      "backgroundColor": "#0F766E"
     },
     "ios": {
       "supportsTablet": true
@@ -28,7 +28,9 @@
       "package": "com.phoenixkola.karburantisot",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0b1220"
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#0F766E"
       }
     },
     "plugins": [
@@ -41,7 +43,13 @@
         }
       ],
       "expo-font",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0F766E"
+        }
+      ],
       "expo-background-task",
       [
         "expo-build-properties",

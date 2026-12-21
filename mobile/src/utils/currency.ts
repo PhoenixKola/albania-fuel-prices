@@ -18,7 +18,7 @@ const RAW: Record<string, string> = {
   Bosnia: "BAM",
   "Bosnia and Herzegovina": "BAM",
   Brazil: "BRL",
-  Bulgaria: "BGN",
+  Bulgaria: "EUR",
   Canada: "CAD",
   China: "CNY",
   Croatia: "EUR",

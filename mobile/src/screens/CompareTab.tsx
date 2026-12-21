@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useScrollToTop } from "@react-navigation/native";
 
 import { useApp } from "../context/AppContext";
-import { isRegionalFuel, regionalExpired } from "../utils/regionalFuel";
 import { useCompareModel } from "../hooks/useCompareModel";
 import { formatShortDate } from "../hooks/useHomeMarket";
 import type { FuelType } from "../types/fuel";
@@ -31,6 +31,8 @@ export default function CompareTab() {
   const layout = useMemo(() => makeCompareTabStyles(theme), [theme]);
   const reduce = theme.motion.reduced;
   const model = useCompareModel();
+  const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [setsOpen, setSetsOpen] = useState(false);
@@ -95,7 +97,7 @@ export default function CompareTab() {
 
   // Selection order, not price order, so each market keeps its colour and marker when the fuel changes.
   const trendCountries = useMemo(() => {
-    const priced = new Set(model.lanes.filter((l) => l.eur != null).map((l) => l.country));
+    const priced = new Set(model.lanes.filter((l) => l.eur != null && l.comparable).map((l) => l.country));
     return model.visible.filter((c) => priced.has(c));
   }, [model.lanes, model.visible]);
   const count = model.visible.length;
@@ -113,14 +115,7 @@ export default function CompareTab() {
 
   // ── Blocks ────────────────────────────────────────────────────────────────
 
-  const statusNotes = ctx.data ? [
-    ctx.data.countries.filter(row => model.visible.includes(row.country) && (isRegionalFuel(row) || row.provenance || (row.source_as_of && row.source_as_of !== ctx.data?.as_of))).map(row => {
-      const label = regionalExpired(row) ? t.regionExpired : row.regional_notice?.tier === "authority-announcement" ? t.regionNotice : isRegionalFuel(row) ? t.regionReported : row.provenance ? t.sourceDateUnverified : t.pricesOf(formatShortDate(row.source_as_of, t));
-      return `${row.country}: ${label}${isRegionalFuel(row) && row.source_as_of ? ` · ${formatShortDate(row.source_as_of, t)}` : ""}`;
-    }).join(", ") || null,
-    model.lanes.some(lane => !lane.comparable && lane.eur != null) ? t.regionCompareNote : null,
-    ctx.error ? t.refreshFailed : null,
-  ].filter(Boolean).join(" · ") : "";
+  const statusNotes = ctx.error ? t.refreshFailed : "";
   const status = ctx.data ? (
     <View style={s.statusRow}>
       <View style={s.statusLead}><View style={[s.dot, { backgroundColor: ctx.error ? p.warn : p.accent }]} /><Text style={s.statusDate}>{t.pricesOf(formatShortDate(ctx.data.as_of, t))}</Text></View>
@@ -173,10 +168,10 @@ export default function CompareTab() {
         <View style={s.notice} accessibilityLiveRegion="polite">
           <View style={s.noticeRow}>
             <Ionicons name="trash-outline" size={18} color={p.inkSoft} />
-            <Text style={s.noticeText}>{t.removedMarket(removed.country)}</Text>
+            <Text style={s.noticeText}>{t.removedMarket(t.countryName(removed.country))}</Text>
           </View>
           <View style={s.noticeActions}>
-            <AnimatedPressable onPress={undoRemove} contentStyle={s.secondaryButton} reduceMotion={reduce} accessibilityLabel={`${t.undo}, ${removed.country}`}>
+            <AnimatedPressable onPress={undoRemove} contentStyle={s.secondaryButton} reduceMotion={reduce} accessibilityLabel={`${t.undo}, ${t.countryName(removed.country)}`}>
               <Ionicons name="arrow-undo-outline" size={18} color={p.ink} />
               <Text style={s.secondaryText}>{t.undo}</Text>
             </AnimatedPressable>
@@ -206,7 +201,7 @@ export default function CompareTab() {
   );
 
   const board =
-    count > 0 ? (
+    ctx.data && count > 0 ? (
       <View style={s.board}>
         <View style={s.boardHeader}>
           <Text style={s.boardKicker} accessibilityRole="header">{t.selectedCountries}</Text>
@@ -216,7 +211,7 @@ export default function CompareTab() {
           <MarketLane
             key={lane.country}
             lane={lane}
-            order={lane.eur != null ? i + 1 : null}
+            order={lane.comparable && lane.eur != null ? i + 1 : null}
             s={s}
             p={p}
             t={t}
@@ -246,8 +241,8 @@ export default function CompareTab() {
             <Text style={s.picksLabel}>{t.quickPicks}</Text>
             <View style={s.picks}>
               {quickPicks.map((c) => (
-                <AnimatedPressable key={c} onPress={() => ctx.addCompare(c)} contentStyle={s.pick} reduceMotion={reduce} accessibilityLabel={`${t.addMarket}: ${c}`}>
-                  <Text style={s.pickText}>{`${getFlagForCountry(c)} ${c}`.trim()}</Text>
+                <AnimatedPressable key={c} onPress={() => ctx.addCompare(c)} contentStyle={s.pick} reduceMotion={reduce} accessibilityLabel={`${t.addMarket}: ${t.countryName(c)}`}>
+                  <Text style={s.pickText}>{`${getFlagForCountry(c)} ${t.countryName(c)}`.trim()}</Text>
                   <Ionicons name="add" size={18} color={p.accent} />
                 </AnimatedPressable>
               ))}
@@ -296,6 +291,7 @@ export default function CompareTab() {
         dearest={model.dearest}
         spreadEur={model.spreadEur}
         pricedCount={model.pricedCount}
+        noticeCount={model.noticeCount}
         fmt={model.fmt}
       />
     ) : null;
@@ -326,6 +322,7 @@ export default function CompareTab() {
   const overlays = (
     <>
       <CountrySearchModal
+        nameOf={t.countryName}
         theme={theme}
         open={pickerOpen}
         title={t.addMarket}
@@ -357,7 +354,6 @@ export default function CompareTab() {
         open={setsOpen}
         current={model.visible}
         onApply={applySet}
-        onSaved={(name) => ctx.showToast(t.setSaved(name))}
         onClose={() => setSetsOpen(false)}
       />
     </>
@@ -366,7 +362,7 @@ export default function CompareTab() {
   if (isTwoPaneCompare(theme) && ctx.data && count > 0) {
     return (
       <View style={layout.screen}>
-        <ScrollView contentContainerStyle={layout.wideContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+        <ScrollView ref={scrollRef} contentContainerStyle={layout.wideContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
           <ScreenTitle theme={theme} title={t.compareTitle} />
           {status}
           <View style={layout.panes}>
@@ -386,7 +382,7 @@ export default function CompareTab() {
 
   return (
     <View style={layout.screen}>
-      <ScrollView contentContainerStyle={layout.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
+      <ScrollView ref={scrollRef} contentContainerStyle={layout.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
         <ScreenTitle theme={theme} title={t.compareTitle} />
         {status}
         {ctx.data ? fuelSelector : null}

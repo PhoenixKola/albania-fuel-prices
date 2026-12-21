@@ -25,6 +25,7 @@ export function useRewardUnlock(opts: Options) {
   }, [enabled, opts.unitId]);
 
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [unlockUntilMs, setUnlockUntilMs] = useState<number>(0);
   const [hydrated, setHydrated] = useState(false);
 
@@ -69,14 +70,20 @@ export function useRewardUnlock(opts: Options) {
 
     const { AdEventType, RewardedAdEventType } = require("react-native-google-mobile-ads");
 
+    // No-fill and network errors are common; retry with backoff so the unlock never stays unavailable.
+    let attempts = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const unsubLoaded = ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
-      if (!cancelled) setLoaded(true);
+      attempts = 0;
+      if (!cancelled) { setLoaded(true); setFailed(false); }
     });
 
     const unsubError = ad.addAdEventListener(AdEventType.ERROR, () => {
-      if (!cancelled) setLoaded(false);
+      if (!cancelled) { setLoaded(false); setFailed(true); }
       pendingResultRef.current?.(false);
       pendingResultRef.current = null;
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { if (!cancelled) ad.load(); }, Math.min(15_000 * 2 ** attempts++, 300_000));
     });
 
     const unsubClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
@@ -108,6 +115,7 @@ export function useRewardUnlock(opts: Options) {
 
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
       pendingResultRef.current?.(false);
       pendingResultRef.current = null;
       unsubLoaded();
@@ -141,6 +149,7 @@ export function useRewardUnlock(opts: Options) {
 
   return {
     loaded,
+    failed,
     hydrated,
     unlocked,
     minutesLeft,

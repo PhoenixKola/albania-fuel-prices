@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react";
 
 import { useApp } from "../context/AppContext";
-import { excludedFromRanking, isUnverifiedMarket, rankableEurope } from "../utils/ranking";
+import { excludedFromRanking, separateReference, rankableEurope } from "../utils/ranking";
+import { isRegionalFuel } from "../utils/regionalFuel";
 import { getFuelPrice } from "../utils/fuel";
 import { isEuropeanCountry } from "../utils/regions";
 import { getFlagForCountry } from "../utils/countryFlag";
@@ -84,7 +85,10 @@ export function useRankingsModel(scope: RankScope, order: RankOrder) {
     selectedIndex,
     selectedHasPrice: typeof selectedPrice === "number" && Number.isFinite(selectedPrice),
     selectedInScope: scope === "europe" ? isEuropeanCountry(country) : favoriteSet.has(country),
-    selectedUnverified: isUnverifiedMarket(selectedData),
+    selectedUnverified: separateReference(selectedData) && !(isRegionalFuel(selectedData) && selectedData?.regional_notice),
+    selectedNotice: isRegionalFuel(selectedData) && selectedData?.regional_notice && typeof selectedPrice === "number"
+      ? { eur: selectedPrice, date: selectedData.source_as_of ?? null }
+      : null,
     excluded: excludedFromRanking(data?.countries ?? [], fuelType),
     favoriteSet,
     fmt,

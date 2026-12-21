@@ -17,7 +17,7 @@ import {
   STORAGE_LANG_KEY,
   STORAGE_STATIONS_RADIUS_KEY,
 } from "../constants/storage";
-import { i18n, type Lang, type TDict } from "../i18n";
+import { i18n, resolveLang, type Lang, type TDict } from "../i18n";
 import type { FuelType, LatestEurope, CountryPrices } from "../types/fuel";
 import { useAsyncStorageState } from "../hooks/useAsyncStorageState";
 import { useFuelData } from "../hooks/useFuelData";
@@ -52,6 +52,7 @@ export const STATION_RADII_M = [2000, 5000, 10000, 30000, 50000] as const;
 type RewardPlaceholder = {
   unlocked: boolean;
   loaded: boolean;
+  failed: boolean;
   hydrated: boolean;
   minutesLeft: number;
   showRewardedAndUnlock: () => Promise<boolean>;
@@ -106,6 +107,8 @@ type AppContextType = {
 
   fxRates: Record<string, number> | null;
   trends: Trends | null;
+  /** Bumped by refreshAll so screen-level feeds (official decisions) refetch too. */
+  refreshToken: number;
   priceAlerts: ReturnType<typeof usePriceAlerts>;
 
   loc: ReturnType<typeof useUserLocation>;
@@ -148,8 +151,8 @@ export function useApp(): AppContextType {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const { theme, themeName, themePreference, setThemePreference, toggleTheme } = useTheme();
 
-  const { value: lang, setValue: setLang } = useAsyncStorageState<Lang>(STORAGE_LANG_KEY, "en", {
-    deserialize: (raw) => (raw === "sq" ? "sq" : "en"),
+  const { value: lang, setValue: setLang } = useAsyncStorageState<Lang>(STORAGE_LANG_KEY, resolveLang(null), {
+    deserialize: resolveLang,
   });
 
   const { value: radiusM, setValue: setRadiusM, hydrated: radiusHydrated } = useAsyncStorageState<number>(STORAGE_STATIONS_RADIUS_KEY, 5000, {
@@ -192,7 +195,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     useFuelData({ url: DATA_URL, country });
 
   const fx = useFxRates();
-  const trends = useTrends();
+  const { trends, refresh: refreshTrends } = useTrends();
+  const [refreshToken, setRefreshToken] = useState(0);
   const priceAlerts = usePriceAlerts(isFromCache ? null : data, t);
   useEffect(() => {
     if (!stationAlertsEnabled) return;
@@ -264,9 +268,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (next) => {
       const nextLang = typeof next === "function" ? next(lang) : next;
       setLang(next);
-      if (nextLang !== lang) showToast(t.toastLanguageChanged);
+      if (nextLang !== lang) showToast(i18n[nextLang].toastLanguageChanged);
     },
-    [lang, setLang, showToast, t]
+    [lang, setLang, showToast]
   );
 
   const setCurrencyModeTracked = useCallback<AppContextType["setCurrencyMode"]>(
@@ -281,25 +285,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const toggleLang = useCallback(() => setLangTracked((p) => (p === "en" ? "sq" : "en")), [setLangTracked]);
 
-  const toggleFavorite = (c: string) => {
+  const toggleFavorite = useCallback((c: string) => {
     setFavorites((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [c, ...prev]));
-  };
+  }, [setFavorites]);
 
-  const addCompare = (c: string) => {
+  const addCompare = useCallback((c: string) => {
     setCompareCountries((prev) => {
       if (prev.includes(c)) return prev;
       if (prev.length >= maxCompare) return prev;
       return [...prev, c];
     });
-  };
+  }, [setCompareCountries, maxCompare]);
 
-  const removeCompare = (c: string) => {
+  const removeCompare = useCallback((c: string) => {
     setCompareCountries((prev) => prev.filter((x) => x !== c));
-  };
+  }, [setCompareCountries]);
 
-  const applyCompareSet = (countriesToApply: string[]) => {
+  const applyCompareSet = useCallback((countriesToApply: string[]) => {
     setCompareCountries(countriesToApply);
-  };
+  }, [setCompareCountries]);
 
   const [rewardModalOpen, setRewardModalOpen] = useState(false);
   const pendingActionRef = useRef<null | (() => void)>(null);
@@ -363,8 +367,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     showToast(t.toastRefreshing);
     nearby.refresh?.();
     refresh();
+    void refreshTrends();
+    void fx.refresh();
+    setRefreshToken((n) => n + 1);
     void checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {});
-  }, [nearby.refresh, refresh, showToast, t, lang]);
+  }, [nearby.refresh, refresh, refreshTrends, fx.refresh, showToast, t, lang]);
 
   const [rateOpen, setRateOpen] = useState(false);
 
@@ -466,6 +473,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       selected,
       fxRates: fx.rates,
       trends,
+      refreshToken,
       priceAlerts,
       loc,
       nearby,
@@ -526,6 +534,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       selected,
       fx.rates,
       trends,
+      refreshToken,
       priceAlerts,
       loc,
       nearby,
@@ -550,6 +559,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showToast,
       toastMessage,
       toggleFavorite,
+      addCompare,
+      removeCompare,
+      applyCompareSet,
     ]
   );
 

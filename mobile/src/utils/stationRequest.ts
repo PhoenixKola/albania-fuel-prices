@@ -123,10 +123,10 @@ export async function requestStations(
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
   knownAlbanianPlace = false,
-): Promise<{ json: unknown; source: StationSource }> {
+): Promise<{ json: unknown; source: StationSource; datasetDate: string | null }> {
   const area = knownAlbanianPlace ? "inside" : albaniaArea(center);
   let lastError: unknown;
-  let emptyFallback: { json: unknown; source: StationSource } | null = null;
+  let emptyFallback: { json: unknown; source: StationSource; datasetDate: string | null } | null = null;
   for (const attempt of attemptsFor(center, radiusM, area)) {
     if (signal.aborted) throw new Error("aborted");
     const controller = new AbortController();
@@ -138,11 +138,13 @@ export async function requestStations(
       if (!response.ok) throw new Error(`http-${response.status}`);
       const data = attempt.read(await response.json());
       if (!data) throw new Error("Invalid station response");
+      const dated = attempt.source === "snapshot" ? response.headers?.get?.("x-fuel-dataset-date") ?? null : null;
+      const datasetDate = dated && /^\d{4}-\d{2}-\d{2}$/.test(dated) ? dated : null;
       if (data.elements.length === 0 && !attempt.emptyIsFinal) {
-        emptyFallback ??= { json: data, source: attempt.source };
+        emptyFallback ??= { json: data, source: attempt.source, datasetDate };
         continue;
       }
-      return { json: data, source: attempt.source };
+      return { json: data, source: attempt.source, datasetDate };
     } catch (error) {
       lastError = error;
       if (signal.aborted) throw error;

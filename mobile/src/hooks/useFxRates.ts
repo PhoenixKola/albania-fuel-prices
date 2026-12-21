@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { timedFetch } from "../utils/timedFetch";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_FX_KEY } from "../constants/storage";
 
@@ -9,7 +11,11 @@ type FxCache = {
   rates: Record<string, number>;
 };
 
-const FX_URL = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json";
+// The API publishes the same file on two hosts; the second answers when jsDelivr is unreachable.
+const FX_URLS = [
+  "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json",
+  "https://latest.currency-api.pages.dev/v1/currencies/eur.json",
+];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 function safeParse(raw: string | null): FxCache | null {
@@ -39,58 +45,55 @@ function normalizeRatesToUpper(rates: Record<string, any>) {
 export function useFxRates() {
   const [cache, setCache] = useState<FxCache | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const loadCache = useCallback(async () => {
-    const raw = await AsyncStorage.getItem(STORAGE_FX_KEY);
-    const parsed = safeParse(raw);
-    setCache(parsed);
-    return parsed;
-  }, []);
+  const cacheRef = useRef<FxCache | null>(null);
+  const inFlight = useRef(false);
 
   const refresh = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     try {
-      const r = await fetch(FX_URL);
-      if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-      const json = await r.json();
-
-      const date = String(json?.date ?? "");
-      const eurRates = (json?.eur ?? {}) as Record<string, any>;
-      const ratesUpper = normalizeRatesToUpper(eurRates);
-
-      const next: FxCache = {
-        fetchedAtUtc: new Date().toISOString(),
-        date,
-        base: "EUR",
-        rates: ratesUpper,
-      };
-
-      setCache(next);
-      await AsyncStorage.setItem(STORAGE_FX_KEY, JSON.stringify(next));
-    } catch {
+      for (const url of FX_URLS) {
+        try {
+          const r = await timedFetch(url, {}, 10_000);
+          if (!r.ok) continue;
+          const json = await r.json();
+          const rates = normalizeRatesToUpper((json?.eur ?? {}) as Record<string, any>);
+          if (!Number.isFinite(rates.ALL)) continue;
+          const next: FxCache = { fetchedAtUtc: new Date().toISOString(), date: String(json?.date ?? ""), base: "EUR", rates };
+          cacheRef.current = next;
+          setCache(next);
+          await AsyncStorage.setItem(STORAGE_FX_KEY, JSON.stringify(next)).catch(() => {});
+          return;
+        } catch {
+          // try the next host
+        }
+      }
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   }, []);
 
+  const refreshIfStale = useCallback(async () => {
+    if (!cacheRef.current) {
+      const parsed = safeParse(await AsyncStorage.getItem(STORAGE_FX_KEY).catch(() => null));
+      if (parsed) {
+        cacheRef.current = parsed;
+        setCache(parsed);
+      }
+    }
+    const existing = cacheRef.current;
+    const fetchedAt = existing?.fetchedAtUtc ? new Date(existing.fetchedAtUtc).getTime() : 0;
+    const stale = !fetchedAt || Date.now() - fetchedAt > ONE_DAY_MS;
+    if (stale || !Number.isFinite(existing?.rates.ALL)) await refresh();
+  }, [refresh]);
+
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const existing = await loadCache();
-      if (cancelled) return;
-
-      const fetchedAt = existing?.fetchedAtUtc ? new Date(existing.fetchedAtUtc).getTime() : 0;
-      const stale = !fetchedAt || Date.now() - fetchedAt > ONE_DAY_MS;
-
-      const missingAll = !existing?.rates || !Number.isFinite(existing.rates["ALL"]);
-
-      if (!existing || stale || missingAll) await refresh();
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loadCache, refresh]);
+    void refreshIfStale();
+    const sub = AppState.addEventListener("change", (state) => { if (state === "active") void refreshIfStale(); });
+    return () => sub.remove();
+  }, [refreshIfStale]);
 
   return { rates: cache?.rates ?? null, date: cache?.date ?? null, loading, refresh };
 }

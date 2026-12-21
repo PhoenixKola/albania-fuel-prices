@@ -37,7 +37,7 @@ function LadderRow({ row, total, mine, favorite, top, endTag, s, p, t, reduceMot
           : { text: t.weekChange(fmtSigned(row.weekEur)), icon: "trending-down" as const, color: p.good };
 
   const label = [
-    t.rankRowA11y(row.rank, total, row.country, price),
+    t.rankRowA11y(row.rank, total, t.countryName(row.country), price),
     endTag,
     mine ? t.yourMarket : null,
     favorite ? t.favorites : null,
@@ -60,7 +60,7 @@ function LadderRow({ row, total, mine, favorite, top, endTag, s, p, t, reduceMot
       </View>
       <View style={s.rowMain}>
         <View style={s.rowHead}>
-          <Text style={s.rowCountry}>{`${row.flag} ${row.country}`.trim()}</Text>
+          <Text style={s.rowCountry}>{`${row.flag} ${t.countryName(row.country)}`.trim()}</Text>
           <Text style={s.rowPrice}>{price}</Text>
         </View>
         {endTag || mine || favorite || week ? (

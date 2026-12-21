@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { NavigationProp, ParamListBase, useNavigation } from "@react-navigation/native";
+import { NavigationProp, ParamListBase, useNavigation, useScrollToTop } from "@react-navigation/native";
 
 import { useApp } from "../context/AppContext";
 import { isTwoColumnHome, makeHomeStyles } from "./HomeTab.styles";
@@ -48,6 +48,8 @@ import { isRegionalFuel, regionalExpired } from "../utils/regionalFuel";
 import { getFlagForCountry } from "../utils/countryFlag";
 
 const FLAT = 0.0005;
+/** How long a lapsed regional notice may still seed the trip estimate, in days after its last stated date (same as web). */
+const LAST_KNOWN_DAYS: Record<string, number> = { Albania: 90, Kosovo: 3 };
 let homeOpeningPlayedThisSession = false;
 
 export default function HomeTab() {
@@ -73,6 +75,7 @@ export default function HomeTab() {
   const [columnWidth, setColumnWidth] = useState(0);
   const [journeySeen, setJourneySeen] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
   const journeyRef = useRef<View>(null);
   const journeyY = useRef<number | null>(null);
   const viewportH = useRef(0);
@@ -159,8 +162,9 @@ export default function HomeTab() {
     [t.diesel, region?.prices.diesel], [t.gasoline95, region?.prices.gasoline95], [t.lpg, region?.prices.lpg],
     [t.regionPetrol, region?.prices.gasoline], [t.regionGas, region?.prices.gas],
   ] as const;
-  const officialFile = useOfficial(officialMarket != null);
-  const officialView = useMemo(() => (officialMarket ? marketOfficial(officialMarket, new Date(), officialFile) : null), [officialMarket, officialFile]);
+  const officialFile = useOfficial(officialMarket != null, ctx.refreshToken);
+  const noticeDate = region ? ctx.selected?.source_as_of ?? null : null;
+  const officialView = useMemo(() => (officialMarket ? marketOfficial(officialMarket, new Date(), officialFile, noticeDate) : null), [officialMarket, officialFile, noticeDate]);
 
   const diff = useMemo(() => {
     if (signal.diffEur == null) return null;
@@ -184,7 +188,7 @@ export default function HomeTab() {
       ? (ctx.lang === "sq" ? "/sq/cmimet-e-karburanteve-ne-shqiperi" : "/fuel-prices/albania")
       : ctx.country === "Kosovo" ? "/fuel-prices/kosovo" : "/";
     const message = region && regionAmount !== undefined && !expired ? [
-      `${ctx.country} · ${fuelName} · ${region.tier === "reported-ceiling" ? t.regionReported : t.regionNotice}`,
+      `${t.countryName(ctx.country)} · ${fuelName} · ${region.tier === "reported-ceiling" ? t.regionReported : t.regionNotice}`,
       `${regionAmount} ${region.currency}/L · ${ctx.selected?.source_as_of} · ${ownSource ?? ""}`,
       `https://karburantisot.com${path}`,
     ].join("\n") : shareReading ? referenceShare(shareReading, ctx.country, fuelName, ctx.lang, path) : null;
@@ -217,7 +221,7 @@ export default function HomeTab() {
       onPress: () => setAlertOpen(true),
     },
     { key: "share", icon: "share-outline", label: t.shareAction, a11yLabel: t.shareAction, disabled: !shareReading && (regionAmount === undefined || expired), onPress: sharePrice },
-    { key: "compare", icon: "git-compare-outline", label: t.compareAction, a11yLabel: t.compareMarketA11y(ctx.country), onPress: compareThis },
+    { key: "compare", icon: "git-compare-outline", label: t.compareAction, a11yLabel: t.compareMarketA11y(t.countryName(ctx.country)), onPress: compareThis },
     ...(widget.available ? [{
       key: "widget", icon: "apps-outline" as const,
       label: ctx.lang === "sq" ? "Miniaplikacioni" : "Home widget",
@@ -297,6 +301,8 @@ export default function HomeTab() {
     <ErrorCard theme={theme} title={t.couldntLoad} message={t.dataUnavailable} cta={t.tryAgain} onPress={ctx.refreshAll} />
   );
 
+  const lastKnownThrough = region?.through ?? ctx.selected?.source_as_of ?? null;
+  const lastKnownTrip = expired && !!lastKnownThrough && (Date.now() - Date.parse(`${lastKnownThrough}T23:59:59`)) / 86_400_000 <= (LAST_KNOWN_DAYS[ctx.country] ?? 0);
   const journey = ctx.data && columnWidth > 0 ? (
     <JourneyCard
       ref={journeyRef}
@@ -306,10 +312,11 @@ export default function HomeTab() {
       width={columnWidth}
       country={ctx.country}
       fuelType={ctx.fuelType}
-      prices={expired ? { diesel: null, gasoline95: null, lpg: null } : market.prices}
+      prices={expired && !lastKnownTrip ? { diesel: null, gasoline95: null, lpg: null } : market.prices}
       hasData={!!ctx.data}
       regionalBasis={isRegionalFuel(ctx.selected)}
-      dateText={market.freshness.kind === "fresh" || market.freshness.kind === "offline" ? market.freshness.asOf : null}
+      lastKnown={lastKnownTrip}
+      dateText={lastKnownTrip ? formatShortDate(lastKnownThrough, t) : market.freshness.kind === "fresh" || market.freshness.kind === "offline" ? market.freshness.asOf : null}
       format={market.fmt}
       mode={market.mode}
       currency={market.currency}
@@ -460,6 +467,7 @@ export default function HomeTab() {
       />
 
       <CountrySearchModal
+        nameOf={t.countryName}
         theme={theme}
         open={countryModalOpen}
         title={t.changeCountry}
@@ -483,9 +491,10 @@ export default function HomeTab() {
         theme={theme}
         t={t}
         open={alertOpen}
-        subtitle={`${ctx.country} · ${fuelName}`}
+        subtitle={`${t.countryName(ctx.country)} · ${fuelName}`}
         currentEur={current}
         rule={alertRule}
+        note={isRegionalFuel(ctx.selected) ? t.alertRegionalNote : null}
         onSave={async (direction, target) => {
           try {
             const result = await ctx.priceAlerts.upsertRule(ctx.country, ctx.fuelType, direction, target);

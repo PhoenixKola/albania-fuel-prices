@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { timedFetch } from "../utils/timedFetch";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { OFFICIAL_URL } from "../constants/urls";
@@ -21,31 +23,46 @@ export function readOfficialCache(raw: string | null): Envelope | null {
 }
 
 /** Official decisions for the current market; loaded only when needed, cached for offline use. */
-export function useOfficial(enabled: boolean) {
+export function useOfficial(enabled: boolean, refreshToken = 0) {
   const [file, setFile] = useState<OfficialFile | null>(null);
+  const savedAtRef = useRef(0);
+  const lastToken = useRef(refreshToken);
+
+  const load = useCallback(async (force: boolean, isCancelled: () => boolean) => {
+    if (!savedAtRef.current) {
+      const cached = readOfficialCache(await AsyncStorage.getItem(STORAGE_OFFICIAL_CACHE_KEY).catch(() => null));
+      if (cached && !isCancelled()) {
+        setFile(cached.data);
+        savedAtRef.current = Date.parse(cached.savedAtUtc);
+      }
+    }
+    if (!force && savedAtRef.current && Date.now() - savedAtRef.current < REFRESH_MS) return;
+    try {
+      const res = await timedFetch(OFFICIAL_URL, { headers: { "Cache-Control": "no-cache" } });
+      if (!res.ok) return;
+      const data = readOfficial(await res.json());
+      if (!data || isCancelled()) return;
+      savedAtRef.current = Date.now();
+      setFile(data);
+      await AsyncStorage.setItem(STORAGE_OFFICIAL_CACHE_KEY, JSON.stringify({ savedAtUtc: new Date().toISOString(), data } satisfies Envelope));
+    } catch {
+      // Offline or unpublished: keep the cached decision, or show nothing.
+    }
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    (async () => {
-      const cached = readOfficialCache(await AsyncStorage.getItem(STORAGE_OFFICIAL_CACHE_KEY).catch(() => null));
-      if (cached && !cancelled) setFile(cached.data);
-      if (cached && Date.now() - Date.parse(cached.savedAtUtc) < REFRESH_MS) return;
-      try {
-        const res = await fetch(OFFICIAL_URL, { headers: { "Cache-Control": "no-cache" } });
-        if (!res.ok) return;
-        const data = readOfficial(await res.json());
-        if (!data || cancelled) return;
-        setFile(data);
-        await AsyncStorage.setItem(STORAGE_OFFICIAL_CACHE_KEY, JSON.stringify({ savedAtUtc: new Date().toISOString(), data } satisfies Envelope));
-      } catch {
-        // Offline or unpublished: keep the cached decision, or show nothing.
-      }
-    })();
+    const isCancelled = () => cancelled;
+    const force = lastToken.current !== refreshToken;
+    lastToken.current = refreshToken;
+    void load(force, isCancelled);
+    const sub = AppState.addEventListener("change", (state) => { if (state === "active") void load(false, isCancelled); });
     return () => {
       cancelled = true;
+      sub.remove();
     };
-  }, [enabled]);
+  }, [enabled, refreshToken, load]);
 
   return file;
 }

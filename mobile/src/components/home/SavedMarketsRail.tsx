@@ -51,12 +51,12 @@ export default function SavedMarketsRail({ theme, t, markets, current, format, o
               contentStyle={[s.chip, active ? s.chipActive : null]}
               scaleIn={0.96}
               reduceMotion={theme.motion.reduced}
-              accessibilityLabel={`${m.country}, ${m.price == null ? t.notReported : format(m.price)}`}
+              accessibilityLabel={`${t.countryName(m.country)}, ${m.price == null ? t.notReported : format(m.price)}`}
               accessibilityState={{ selected: active }}
             >
               <View style={s.chipTop}>
                 <Text style={s.chipFlag}>{getFlagForCountry(m.country) || "•"}</Text>
-                <Text style={s.chipName} numberOfLines={theme.m.isLargeText ? undefined : 1}>{m.country}</Text>
+                <Text style={s.chipName} numberOfLines={theme.m.isLargeText ? undefined : 1}>{t.countryName(m.country)}</Text>
               </View>
               <View style={s.chipBottom}>
                 <Text style={s.chipPrice} numberOfLines={theme.m.isLargeText ? undefined : 1}>

@@ -48,8 +48,8 @@ export default function MarketPulse(props: Props) {
         {t.marketPulse} · {props.fuelName}
       </Text>
 
-      <View style={s.block} accessible accessibilityLabel={`${t.movement(props.series?.days ?? 30)}. ${movementSummary}`}>
-        <Text style={s.blockTitle}>{t.movement(props.series?.days ?? 30)}</Text>
+      <View style={s.block} accessible accessibilityLabel={`${(props.series ? t.movement(props.series.days) : t.trendComparison)}. ${movementSummary}`}>
+        <Text style={s.blockTitle}>{(props.series ? t.movement(props.series.days) : t.trendComparison)}</Text>
         {props.series ? <Sparkline points={props.series.points} min={props.series.min} max={props.series.max} p={p} /> : null}
         <Text style={s.summary}>{movementSummary}</Text>
       </View>

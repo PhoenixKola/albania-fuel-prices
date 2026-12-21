@@ -40,7 +40,7 @@ export default function FavoritesQuickSheet({
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={isCurrent ? `${country}, ${t.selected}` : country}
+        accessibilityLabel={isCurrent ? `${t.countryName(country)}, ${t.selected}` : t.countryName(country)}
         accessibilityState={{ selected: !!isCurrent }}
         style={[s.row, isCurrent ? s.rowActive : null]}
         onPress={() => {
@@ -49,7 +49,7 @@ export default function FavoritesQuickSheet({
         }}
       >
         <Text style={s.rowFlag} accessibilityElementsHidden importantForAccessibility="no">{getFlagForCountry(country) || "•"}</Text>
-        <Text style={s.rowName} numberOfLines={theme.m.isLargeText ? undefined : 1}>{country}</Text>
+        <Text style={s.rowName} numberOfLines={theme.m.isLargeText ? undefined : 1}>{t.countryName(country)}</Text>
         {isCurrent ? (
           <View style={s.currentBadge}>
             <Text style={s.currentBadgeText}>{t.selected}</Text>

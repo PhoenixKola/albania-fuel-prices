@@ -4,7 +4,8 @@ import { useApp } from "../context/AppContext";
 import { getFuelPrice } from "../utils/fuel";
 import { getCurrencyForCountry } from "../utils/currency";
 import { hasRate } from "../utils/money";
-import { rankableEurope, separateReference } from "../utils/ranking";
+import { laneNotice, rankableEurope, separateReference, type LaneNotice } from "../utils/ranking";
+export type { LaneNotice } from "../utils/ranking";
 import { getFlagForCountry } from "../utils/countryFlag";
 import { getWeeklyDeltaEur } from "./useTrends";
 import { formatAmount, formatSignedAmount } from "./useHomeMarket";
@@ -27,7 +28,10 @@ export type CompareLane = {
   isDearest: boolean;
   comparable: boolean;
   weekEur: number | null;
+  /** Why a priced market is listed apart from the EU weekly averages, with its own date. */
+  notice: LaneNotice | null;
 };
+
 
 /** Everything Compare shows, derived once per data/fuel/selection/currency change. */
 export function useCompareModel() {
@@ -52,7 +56,7 @@ export function useCompareModel() {
     const raw = visible.map((country) => {
       const row = byName.get(country);
       const v = getFuelPrice(row, fuelType);
-      return { country, eur: typeof v === "number" && Number.isFinite(v) ? v : null, comparable: !!row && !separateReference(row) };
+      return { country, eur: typeof v === "number" && Number.isFinite(v) ? v : null, comparable: !!row && !separateReference(row), notice: laneNotice(row) };
     });
     const priced = raw.filter((r): r is typeof r & { eur: number } => r.eur != null && r.comparable);
     const min = priced.length ? Math.min(...priced.map((r) => r.eur)) : null;
@@ -60,7 +64,7 @@ export function useCompareModel() {
     const span = min != null && max != null ? max - min : 0;
     const distinct = priced.length >= 2 && span > 0.0005;
 
-    const out: CompareLane[] = raw.map(({ country, eur, comparable }) => {
+    const out: CompareLane[] = raw.map(({ country, eur, comparable, notice }) => {
       const marketCurrency = getCurrencyForCountry(country);
       const differs = marketCurrency !== primaryCurrency;
       const canConvert = marketCurrency === "EUR" || hasRate(marketCurrency, fxRates);
@@ -83,6 +87,7 @@ export function useCompareModel() {
         isDearest: comparable && distinct && eur != null && max != null && max - eur < 0.0005,
         comparable,
         weekEur: comparable ? getWeeklyDeltaEur(trends, country, fuelType) : null,
+        notice,
       };
     });
 
@@ -95,5 +100,6 @@ export function useCompareModel() {
   const dearest = priced.length ? priced[priced.length - 1] : null;
   const spreadEur = cheapest && dearest ? (dearest.eur as number) - (cheapest.eur as number) : null;
 
-  return { lanes, visible, hidden, cheapest, dearest, spreadEur, pricedCount: priced.length, europeTotal: europe.total, fmt, fmtSigned };
+  const noticeCount = lanes.filter(l => !l.comparable && l.eur != null).length;
+  return { lanes, visible, hidden, cheapest, dearest, spreadEur, pricedCount: priced.length, noticeCount, europeTotal: europe.total, fmt, fmtSigned };
 }

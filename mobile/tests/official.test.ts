@@ -60,7 +60,7 @@ test("legacy reader still accepts the published latest.json; stale Kosovo is nev
   assert.ok(ranked.length >= 25);
   assert.ok(!ranked.some((r) => r.country === "Kosovo"));
   assert.ok(!ranked.some((r) => r.country === "Albania"));
-  assert.deepEqual(excludedFromRanking(data.countries, "diesel"), ["Albania", "Kosovo"]);
+  assert.deepEqual(excludedFromRanking(data.countries, "diesel"), { notices: ["Albania", "Kosovo"], unverified: [] });
 });
 
 test("no price alert fires from a stale reference, and official files are not alert input", () => {

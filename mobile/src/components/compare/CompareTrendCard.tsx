@@ -17,6 +17,7 @@ const DASHES: (string | undefined)[] = [undefined, "7 5", undefined, "2 4", "10 
 const H = 150;
 const PAD = 12;
 const FLAT = 0.0005;
+const DAY = 86_400_000;
 
 type Props = {
   s: CompareStyles;
@@ -31,13 +32,16 @@ type Props = {
 };
 
 function CompareTrendCard({ s, p, t, trends, countries, fuelType, reduceMotion, fmt, fmtSigned }: Props) {
-  const [period, setPeriod] = useState<7 | 30>(30);
+  const [period, setPeriod] = useState<"month" | "all">("all");
   const [width, setWidth] = useState(0);
 
   const model = useMemo(() => {
     if (!trends?.dates?.length) return null;
     const end = trends.dates.length;
-    const start = Math.max(0, end - period);
+    // The history is weekly, so periods are chosen by date, never by point count.
+    const lastMs = Date.parse(trends.dates[end - 1]);
+    const firstInMonth = trends.dates.findIndex((d) => lastMs - Date.parse(d) <= 31 * DAY);
+    const start = period === "month" ? Math.max(0, Math.min(firstInMonth < 0 ? end - 1 : firstInMonth, end - 2)) : 0;
     const dates = trends.dates.slice(start, end);
 
     const rows = countries
@@ -66,7 +70,7 @@ function CompareTrendCard({ s, p, t, trends, countries, fuelType, reduceMotion, 
     let summary: string | null = null;
     if (moved.length >= 2) {
       const strongest = moved.reduce((best, r) => (Math.abs(r.delta) > Math.abs(best.delta) ? r : best), moved[0]);
-      summary = Math.abs(strongest.delta) < FLAT ? t.trendHeldSteady : strongest.delta > 0 ? t.trendMovedUp(strongest.country) : t.trendMovedDown(strongest.country);
+      summary = Math.abs(strongest.delta) < FLAT ? t.trendHeldSteady : strongest.delta > 0 ? t.trendMovedUp(t.countryName(strongest.country)) : t.trendMovedDown(t.countryName(strongest.country));
     }
 
     const all = rows.flatMap((r) => r.points.map((pt) => pt.v));
@@ -75,7 +79,7 @@ function CompareTrendCard({ s, p, t, trends, countries, fuelType, reduceMotion, 
       dates,
       min: Math.min(...all),
       max: Math.max(...all),
-      days: commonEnd > commonStart ? commonEnd - commonStart : dates.length - 1,
+      days: Math.round((Date.parse(dates[commonEnd > commonStart ? commonEnd : dates.length - 1]) - Date.parse(dates[commonEnd > commonStart ? commonStart : 0])) / DAY),
       summary,
     };
   }, [trends, countries, fuelType, period, t]);
@@ -114,7 +118,7 @@ function CompareTrendCard({ s, p, t, trends, countries, fuelType, reduceMotion, 
       <View style={s.trendHeader}>
         <Text style={s.trendTitle} accessibilityRole="header">{title}</Text>
         <View style={s.period} accessibilityRole="tablist">
-          {([7, 30] as const).map((value) => {
+          {(["month", "all"] as const).map((value) => {
             const active = period === value;
             return (
               <AnimatedPressable
@@ -125,9 +129,9 @@ function CompareTrendCard({ s, p, t, trends, countries, fuelType, reduceMotion, 
                 reduceMotion={reduceMotion}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={t.trendPeriodA11y(value)}
+                accessibilityLabel={value === "month" ? t.trendMonth : t.trendAll}
               >
-                <Text style={[s.periodText, active ? s.periodTextActive : null]}>{value === 7 ? t.sevenDays : t.thirtyDays}</Text>
+                <Text style={[s.periodText, active ? s.periodTextActive : null]}>{value === "month" ? t.trendMonth : t.trendAll}</Text>
               </AnimatedPressable>
             );
           })}
@@ -173,12 +177,12 @@ function CompareTrendCard({ s, p, t, trends, countries, fuelType, reduceMotion, 
         {model.rows.map((r) => {
           const change = r.delta == null ? null : t.trendChangeOver(Math.abs(r.delta) < FLAT ? fmt(0) : fmtSigned(r.delta), model.days);
           return (
-            <View key={r.country} style={s.legendRow} accessible accessibilityLabel={[r.country, fmt(r.last), change].filter(Boolean).join(", ")}>
+            <View key={r.country} style={s.legendRow} accessible accessibilityLabel={[t.countryName(r.country), fmt(r.last), change].filter(Boolean).join(", ")}>
               <Svg width={30} height={16}>
                 <Line x1={1} x2={29} y1={8} y2={8} stroke={color(r.i)} strokeWidth={2.5} strokeDasharray={DASHES[r.i % DASHES.length]} />
                 <MarkerShape kind={MARKERS[r.i % MARKERS.length]} x={15} y={8} color={color(r.i)} hole={p.deck} />
               </Svg>
-              <Text style={s.legendName}>{r.country}</Text>
+              <Text style={s.legendName}>{t.countryName(r.country)}</Text>
               <Text style={s.legendValue}>{[fmt(r.last), change].filter(Boolean).join(" · ")}</Text>
             </View>
           );

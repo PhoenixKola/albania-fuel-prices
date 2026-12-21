@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { countrySearchKey } from "../../utils/countryName";
 import type { Theme } from "../../theme/theme";
 import { getFlagForCountry } from "../../utils/countryFlag";
 import { makeCountryModalStyles } from "./CountrySearchModal.styles";
@@ -27,6 +29,8 @@ export default function CountrySearchModal(props: {
   unavailable?: string[];
   unavailableLabel?: string;
   emptyLabel?: string;
+  /** Display name in the app language; search matches English and Albanian names. */
+  nameOf?: (country: string) => string;
 }) {
   const s = useMemo(() => makeCountryModalStyles(props.theme), [props.theme]);
   const insets = useSafeAreaInsets();
@@ -40,13 +44,16 @@ export default function CountrySearchModal(props: {
   const addedSet = useMemo(() => new Set(props.added ?? []), [props.added]);
   const unavailableSet = useMemo(() => new Set(props.unavailable ?? []), [props.unavailable]);
 
+  const nameOf = props.nameOf ?? ((c: string) => c);
   const items = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    const base = !query ? props.countries : props.countries.filter((c) => c.toLowerCase().includes(query));
+    const name = props.nameOf ?? ((c: string) => c);
+    const query = q.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+    const sorted = [...props.countries].sort((a, b) => name(a).localeCompare(name(b)));
+    const base = !query ? sorted : sorted.filter((c) => countrySearchKey(c).includes(query));
     const fav = base.filter((c) => favSet.has(c));
     const rest = base.filter((c) => !favSet.has(c));
     return [...fav, ...rest];
-  }, [q, props.countries, favSet]);
+  }, [q, props.countries, favSet, props.nameOf]);
 
   return (
     <Modal
@@ -104,7 +111,7 @@ export default function CountrySearchModal(props: {
                     onPress={() => props.onSelect(item)}
                     disabled={disabled}
                     accessibilityRole="button"
-                    accessibilityLabel={badge ? `${item}, ${badge}` : item}
+                    accessibilityLabel={badge ? `${nameOf(item)}, ${badge}` : nameOf(item)}
                     accessibilityState={{ selected: active || isAdded, disabled }}
                     style={({ pressed }) => [
                       s.row,
@@ -115,7 +122,7 @@ export default function CountrySearchModal(props: {
                   >
                     <Text style={s.flag} accessibilityElementsHidden importantForAccessibility="no">{getFlagForCountry(item) || "•"}</Text>
                     <View style={s.rowCopy}>
-                      <Text style={[s.rowText, isUnavailable ? s.rowTextMuted : null]}>{item}</Text>
+                      <Text style={[s.rowText, isUnavailable ? s.rowTextMuted : null]}>{nameOf(item)}</Text>
                       {badge ? <Text style={s.badgeText}>{badge}</Text> : null}
                     </View>
 
@@ -124,10 +131,10 @@ export default function CountrySearchModal(props: {
                         onPress={() => props.onToggleFavorite?.(item)}
                         style={s.starBtn}
                         accessibilityRole="button"
-                        accessibilityLabel={(isFav ? props.unsaveLabel : props.saveLabel)?.(item) ?? item}
+                        accessibilityLabel={(isFav ? props.unsaveLabel : props.saveLabel)?.(nameOf(item)) ?? nameOf(item)}
                         accessibilityState={{ selected: isFav }}
                       >
-                        <Text style={[s.starText, isFav ? s.starOn : s.starOff]}>{isFav ? "★" : "☆"}</Text>
+                        <Ionicons name={isFav ? "star" : "star-outline"} size={20} color={isFav ? props.theme.colors.primary : props.theme.colors.muted} />
                       </Pressable>
                     ) : null}
                   </Pressable>

@@ -9,11 +9,12 @@ import { Platform } from "react-native";
 
 import { DATA_URL } from "../constants/urls";
 import { STORAGE_FUEL_CACHE_KEY, STORAGE_LANG_KEY, STORAGE_PRICE_ALERTS_KEY } from "../constants/storage";
-import { i18n, type Lang, type TDict } from "../i18n";
+import { i18n, resolveLang, type Lang, type TDict } from "../i18n";
 import type { FuelType, LatestEurope } from "../types/fuel";
 import { fuelLabel } from "../utils/fuel";
 import { acceptFuelRefresh, readFuelCache } from "../utils/fuelCache";
 import { validFuelPayload } from "../utils/validateFuel";
+import { formatShortDate } from "../hooks/useHomeMarket";
 
 
 export const PRICE_ALERT_TASK = "karburanti-price-alert-check-v2";
@@ -64,9 +65,10 @@ export function parsePriceAlertRules(raw: string | null): PriceAlertRule[] {
 
 export async function preparePriceAlertNotificationsAsync() {
   if (Platform.OS === "android") {
+    const t = i18n[resolveLang(await AsyncStorage.getItem(STORAGE_LANG_KEY).catch(() => null))];
     await Notifications.setNotificationChannelAsync(ALERT_CHANNEL_ID, {
-      name: "Fuel price alerts",
-      description: "Price threshold alerts for saved fuel markets",
+      name: t.alertChannelName,
+      description: t.alertChannelDescription,
       importance: Notifications.AndroidImportance.HIGH,
       sound: "default",
       vibrationPattern: [0, 180, 100, 180],
@@ -129,11 +131,11 @@ export function checkPriceAlertsAsync(data: LatestEurope, t: TDict) {
 }
 
 function notificationBody(rule: PriceAlertRule, data: LatestEurope, t: TDict) {
-  const body = t.alertFiredBody(fuelLabel(rule.fuelType, t), rule.country, rule.direction, `€${rule.targetEur.toFixed(3)}`);
+  const body = t.alertFiredBody(fuelLabel(rule.fuelType, t), t.countryName(rule.country), rule.direction, `€${rule.targetEur.toFixed(3)}`);
   const market = data.countries.find(row => row.country === rule.country);
   if (!market?.regional_notice) return body;
   const label = market.regional_notice.tier === "reported-ceiling" ? t.regionReported : t.regionNotice;
-  return `${body}\n${label} · ${market.source_as_of}`;
+  return `${body}\n${label} · ${formatShortDate(market.source_as_of, t)}`;
 }
 
 export function syncPriceAlertBackgroundTaskAsync(hasRules: boolean) {
@@ -162,8 +164,7 @@ if (!TaskManager.isTaskDefined(PRICE_ALERT_TASK)) {
   TaskManager.defineTask(PRICE_ALERT_TASK, async () => {
     try {
       const rules = parsePriceAlertRules(await AsyncStorage.getItem(STORAGE_PRICE_ALERTS_KEY));
-      const storedLang = await AsyncStorage.getItem(STORAGE_LANG_KEY);
-      const lang: Lang = storedLang === "sq" ? "sq" : "en";
+      const lang: Lang = resolveLang(await AsyncStorage.getItem(STORAGE_LANG_KEY));
       if (!rules.length) {
         await checkStationAlerts(lang, presentPriceAlertNotificationAsync).catch(() => {});
         return BackgroundTask.BackgroundTaskResult.Success;

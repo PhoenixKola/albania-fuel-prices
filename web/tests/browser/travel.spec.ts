@@ -479,14 +479,15 @@ test("Albanian navbar keeps every action inside its border", async ({ page }) =>
   }
 });
 
-test("disabled-ad visual matrix stays responsive across priority routes and themes", async ({ page }) => {
-  const counters = await isolate(page, { advertising: false });
-  await page.goto(origin);
-  const paths = ["/", "/fuel-prices/albania", "/fuel-prices/greece", "/trip-cost-calculator", "/road-status", "/road-status/tirana-theth", "/stations", "/albania-car-rental-guide", "/road-trip-fuel-guide", "/how-fuel-prices-work", "/europe-fuel-comparison", "/privacy"];
-  for (const width of [390, 1366]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const theme of ["light", "dark"]) {
-      for (const path of paths) {
+const matrixPaths = ["/", "/fuel-prices/albania", "/fuel-prices/greece", "/trip-cost-calculator", "/road-status", "/road-status/tirana-theth", "/stations", "/albania-car-rental-guide", "/road-trip-fuel-guide", "/how-fuel-prices-work", "/europe-fuel-comparison", "/privacy"];
+for (const width of [390, 1366]) {
+  for (const theme of ["light", "dark"]) {
+    test(`disabled-ad visual matrix stays responsive at ${width}px in ${theme} theme`, async ({ page }) => {
+      test.setTimeout(60_000);
+      const counters = await isolate(page, { advertising: false });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(origin);
+      for (const path of matrixPaths) {
         await page.evaluate((value) => localStorage.setItem("theme", value), theme);
         await page.goto(`${origin}${path}`);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -494,11 +495,11 @@ test("disabled-ad visual matrix stays responsive across priority routes and them
         await expect(page.locator(".adsterraPlacement")).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }
-    }
+      expect(counters.adsenseScripts).toBe(0);
+      expect(counters.errors).toEqual([]);
+    });
   }
-  expect(counters.adsenseScripts).toBe(0);
-  expect(counters.errors).toEqual([]);
-});
+}
 
 test("private Albanian render fixtures retain translated content and fit both screen sizes", async ({ page }) => {
   await isolate(page);

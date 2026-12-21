@@ -15,6 +15,7 @@ import StationFiltersSheet from "../components/stations/StationFiltersSheet";
 import { StationsState } from "../components/stations/StationsStates";
 import { makeStationStyles, stationsPalette } from "../components/stations/stations.styles";
 import { formatStamp, searchKey, stationTitle } from "../components/stations/stationFormat";
+import { formatShortDate } from "../hooks/useHomeMarket";
 import { openMaps } from "../utils/maps";
 import { STATION_CITIES } from "../data/stationCities";
 import { PLACE_SOURCE, PLACE_SOURCE_URL, searchAlbaniaPlaces, type StationPlace } from "../data/placeSearch";
@@ -354,7 +355,7 @@ export default function StationsTab() {
     phase === "ready" ? (
       <View style={s.note}>
         <Ionicons name="information-circle-outline" size={16} color={p.inkSoft} />
-        <Text style={s.noteText}>{nearby.source === "global" ? t.stationsGlobalSourceNote : t.stationsSourceNote}</Text>
+        <Text style={s.noteText}>{nearby.source === "global" ? t.stationsGlobalSourceNote : t.stationsSourceNote(nearby.datasetDate ? formatShortDate(nearby.datasetDate, t) : null)}</Text>
       </View>
     ) : null;
 

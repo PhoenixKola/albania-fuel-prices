@@ -20,7 +20,7 @@ const TAB_ICONS: Record<string, { active: IconName; inactive: IconName }> = {
   Settings: { active: "settings", inactive: "settings-outline" },
 };
 
-export default function BottomTabBar({ state, navigation }: BottomTabBarProps) {
+export default function BottomTabBar({ state, navigation, onHeight }: BottomTabBarProps & { onHeight?: (height: number) => void }) {
   const { theme, t, adUnitId } = useApp();
   const insets = useSafeAreaInsets();
   const showAdBar = ADS_ENABLED && !theme.m.isTablet;
@@ -39,7 +39,7 @@ export default function BottomTabBar({ state, navigation }: BottomTabBarProps) {
   const s = useMemo(() => makeBottomTabBarStyles(theme, layout.railWidth), [theme, layout.railWidth]);
 
   return (
-    <View style={s.container}>
+    <View style={s.container} onLayout={(e) => onHeight?.(theme.m.isTablet ? 0 : Math.round(e.nativeEvent.layout.height))}>
       {showAdBar ? <AdBar theme={theme} unitId={adUnitId} /> : null}
       {showAdBar ? <View style={s.adBuffer} pointerEvents="none" /> : null}
       <View style={[s.tabRow, { paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
