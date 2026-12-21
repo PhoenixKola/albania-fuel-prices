@@ -34,14 +34,14 @@ function TravelCardArtwork({ kind }: { kind: "calculator" | "guide" }) {
   );
 }
 
-export function TravelLinks({ lang, featured = false }: { lang: Lang; featured?: boolean }) {
+export function TravelLinks({ lang, featured = false, current }: { lang: Lang; featured?: boolean; current?: "calculator" | "guide" }) {
   const c = travelLabels[lang];
 
   if (!featured) {
     return (
       <nav className="travelLinks" aria-label={c.related}>
-        <a className="editorialAction editorialActionPrimary" href="/trip-cost-calculator">{c.openCalculator} →</a>
-        <a className="editorialAction" href="/albania-car-rental-guide">{c.openGuide} →</a>
+        {current !== "calculator" ? <a className="editorialAction editorialActionPrimary" href="/trip-cost-calculator">{c.openCalculator} →</a> : null}
+        {current !== "guide" ? <a className="editorialAction" href="/albania-car-rental-guide">{c.openGuide} →</a> : null}
       </nav>
     );
   }

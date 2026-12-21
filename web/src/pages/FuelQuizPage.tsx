@@ -1,5 +1,11 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
+import { Link } from "react-router-dom";
 import type { LatestEurope, CountryPrices } from "../models/fuel";
+import type { Lang } from "../models/i18n";
+import { QUIZ_SECTIONS } from "../config/gameContent";
+import { countryLabel } from "../utils/countryLabel";
+import { formatDate } from "../utils/localeFormat";
+import { litrePrice } from "../utils/money";
 import { isEuropeanCountry } from "../utils/regions";
 import { GameChoice, GameHeader } from "../components/games/GameChrome";
 import "../styles/games.css";
@@ -11,19 +17,17 @@ type GameState = "idle" | "picking" | "revealed";
 type Round = {
   a: CountryPrices;
   b: CountryPrices;
-  fuel: { key: FuelKey; label: string };
+  fuel: FuelKey;
   cheaperCountry: string;
 };
 
 type Props = {
+  lang: Lang;
   data: LatestEurope | null;
   loading: boolean;
 };
 
-const FUELS: { key: FuelKey; label: string }[] = [
-  { key: "gasoline95_eur", label: "Petrol 95" },
-  { key: "diesel_eur", label: "Diesel" },
-];
+const FUELS: FuelKey[] = ["gasoline95_eur", "diesel_eur"];
 
 function pickTwo(arr: CountryPrices[]): [CountryPrices, CountryPrices] {
   const copy = [...arr];
@@ -33,14 +37,31 @@ function pickTwo(arr: CountryPrices[]): [CountryPrices, CountryPrices] {
   return [a, copy[iB]];
 }
 
-const STREAK_MESSAGES: Record<number, string> = {
-  3: "🔥 3 in a row!",
-  5: "🔥🔥 5 in a row — you know your fuel markets!",
-  7: "💥 7 in a row — seriously impressive!",
-  10: "🏆 10 in a row — fuel price expert!",
+const COPY = {
+  en: {
+    title: "Fuel Price Quiz", eyebrow: "Open play / dated data", loading: "Loading fuel data…", connecting: "Loading prices",
+    failed: "Could not load fuel data. Please refresh the page.", unavailable: "Prices unavailable",
+    subtitle: "Pick the country with the lower national reference price.", dated: (date: string) => `Prices for the week of ${date}`,
+    score: "Score", streak: "Streak", accuracy: "Accuracy", best: "Best streak", matchup: "Dated matchup", lower: "Lower €/L wins",
+    question: (fuel: string) => <>Which country has the lower <strong>{fuel}</strong> reference price?</>, pick: "pick one",
+    correct: "✓ Correct!", wrong: (country: string, price: string) => `✗ Not this time. ${country} is cheaper at ${price}/L`, inRow: (n: number) => `🔥 ${n} in a row!`, next: "Next question →",
+    fuels: { gasoline95_eur: "Petrol 95", diesel_eur: "Diesel" },
+    rankings: "See the full ranking", daily: "Play the daily challenge", how: "How fuel prices work",
+  },
+  sq: {
+    title: "Kuizi i çmimeve të karburantit", eyebrow: "Lojë e lirë / të dhëna me datë", loading: "Po ngarkohen çmimet…", connecting: "Po ngarkohen çmimet",
+    failed: "Çmimet nuk u ngarkuan. Rifresko faqen.", unavailable: "Çmimet nuk disponohen",
+    subtitle: "Zgjidh shtetin me çmimin kombëtar më të ulët.", dated: (date: string) => `Çmimet e javës së ${date}`,
+    score: "Rezultati", streak: "Radhazi", accuracy: "Saktësia", best: "Rekordi radhazi", matchup: "Përballje me datë", lower: "Fiton çmimi më i ulët",
+    question: (fuel: string) => <>Cili shtet e ka më të lirë <strong>{fuel}</strong>?</>, pick: "zgjidh një",
+    correct: "✓ Saktë!", wrong: (country: string, price: string) => `✗ Jo këtë herë. Më lirë është në ${country}: ${price}/L`, inRow: (n: number) => `🔥 ${n} radhazi!`, next: "Pyetja tjetër →",
+    fuels: { gasoline95_eur: "benzinën 95", diesel_eur: "naftën" },
+    rankings: "Shiko renditjen e plotë", daily: "Luaj sfidën ditore", how: "Si formohen çmimet",
+  },
 };
 
-export default function FuelQuizPage({ data, loading }: Props) {
+export default function FuelQuizPage({ lang, data, loading }: Props) {
+  const c = COPY[lang];
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -62,10 +83,11 @@ export default function FuelQuizPage({ data, loading }: Props) {
 
   const newRound = useCallback(() => {
     if (eligible.length < 2) return;
-    const [a, b] = pickTwo(eligible);
     const fuel = FUELS[Math.floor(Math.random() * FUELS.length)];
-    const priceA = a[fuel.key] as number;
-    const priceB = b[fuel.key] as number;
+    let [a, b] = pickTwo(eligible);
+    for (let i = 0; i < 20 && a[fuel] === b[fuel]; i++) [a, b] = pickTwo(eligible);
+    const priceA = a[fuel] as number;
+    const priceB = b[fuel] as number;
     setRound({ a, b, fuel, cheaperCountry: priceA <= priceB ? a.country : b.country });
     setGameState("picking");
     setSelected(null);
@@ -103,13 +125,13 @@ export default function FuelQuizPage({ data, loading }: Props) {
 
   const streakMessage =
     lastCorrect && streak >= 3
-      ? STREAK_MESSAGES[streak] ?? `🔥 ${streak} in a row!`
+      ? c.inRow(streak)
       : null;
 
   if (loading) {
     return (
       <div className="quizPage gameExperience gameExperienceQuiz">
-        <GameHeader variant="quiz" eyebrow="Open play / dated data" title="Fuel Price Quiz" subtitle="Loading fuel data…" status="Connecting to market feed" />
+        <GameHeader lang={lang} variant="quiz" eyebrow={c.eyebrow} title={c.title} subtitle={c.loading} status={c.connecting} />
       </div>
     );
   }
@@ -117,14 +139,14 @@ export default function FuelQuizPage({ data, loading }: Props) {
   if (!data || eligible.length < 2) {
     return (
       <div className="quizPage gameExperience gameExperienceQuiz">
-        <GameHeader variant="quiz" eyebrow="Open play / dated data" title="Fuel Price Quiz" subtitle="Could not load fuel data. Please refresh the page." status="Market feed unavailable" />
+        <GameHeader lang={lang} variant="quiz" eyebrow={c.eyebrow} title={c.title} subtitle={c.failed} status={c.unavailable} />
       </div>
     );
   }
 
   return (
     <div className="quizPage gameExperience gameExperienceQuiz">
-      <GameHeader variant="quiz" eyebrow="Open play / dated data" title="Fuel Price Quiz" subtitle="Read the flags. Pick the country with the lower national reference price." status={`Prices dated ${data.as_of}`} />
+      <GameHeader lang={lang} variant="quiz" eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} status={c.dated(formatDate(data.as_of, lang))} />
 
       <div className="quizStats">
         <div className="quizStat quizStatScore">
@@ -132,39 +154,39 @@ export default function FuelQuizPage({ data, loading }: Props) {
           <span className="quizStatValue">
             {score.correct}/{score.total}
           </span>
-          <span className="quizStatLabel">Score</span>
+          <span className="quizStatLabel">{c.score}</span>
         </div>
         <div className="quizStat quizStatStreak">
           <span className="quizStatIndex">02</span>
           <span className="quizStatValue">
             {streak > 0 ? `🔥 ${streak}` : "—"}
           </span>
-          <span className="quizStatLabel">Streak</span>
+          <span className="quizStatLabel">{c.streak}</span>
         </div>
         <div className="quizStat quizStatAccuracy">
           <span className="quizStatIndex">03</span>
           <span className="quizStatValue">
             {accuracy !== null ? `${accuracy}%` : "—"}
           </span>
-          <span className="quizStatLabel">Accuracy</span>
+          <span className="quizStatLabel">{c.accuracy}</span>
         </div>
         <div className="quizStat quizStatBest">
           <span className="quizStatIndex">04</span>
           <span className="quizStatValue">{bestStreak > 0 ? bestStreak : "—"}</span>
-          <span className="quizStatLabel">Best streak</span>
+          <span className="quizStatLabel">{c.best}</span>
         </div>
       </div>
 
       {round && (
         <div className="quizGame">
-          <div className="quizArenaTopline"><span><i aria-hidden="true" />Dated matchup</span><span>Lower €/L wins</span></div>
+          <div className="quizArenaTopline"><span><i aria-hidden="true" />{c.matchup}</span><span>{c.lower}</span></div>
           <p className="quizQuestion">
-            Which country has the lower <strong>{round.fuel.label}</strong> reference price?
+            {c.question(c.fuels[round.fuel])}
           </p>
 
           <div className="quizBattle">
             {([round.a, round.b] as const).map((country, idx) => {
-              const price = country[round.fuel.key] as number;
+              const price = country[round.fuel] as number;
               const isCheaper = country.country === round.cheaperCountry;
               const isSelected = selected === country.country;
               const isRevealed = gameState === "revealed";
@@ -172,9 +194,9 @@ export default function FuelQuizPage({ data, loading }: Props) {
               return (
                 <div className="quizBattleEntry" key={country.country}>
                   {idx === 1 && (
-                    <div className="quizVs"><strong>VS</strong><span>pick one</span></div>
+                    <div className="quizVs"><strong>VS</strong><span>{c.pick}</span></div>
                   )}
-                  <GameChoice country={country.country} price={price} option={`Market ${idx === 0 ? "A" : "B"}`} revealed={isRevealed} cheaper={isCheaper} selected={isSelected} onPick={() => handlePick(country.country)} />
+                  <GameChoice country={country.country} price={price} lang={lang} side={idx === 0 ? "a" : "b"} revealed={isRevealed} cheaper={isCheaper} selected={isSelected} onPick={() => handlePick(country.country)} />
                 </div>
               );
             })}
@@ -186,101 +208,30 @@ export default function FuelQuizPage({ data, loading }: Props) {
             >
               {streakMessage ??
                 (lastCorrect
-                  ? "✓ Correct!"
-                  : `✗ Wrong — ${round.cheaperCountry} is cheaper at €${(round[round.a.country === round.cheaperCountry ? "a" : "b"][round.fuel.key] as number).toFixed(3)}/L`)}
+                  ? c.correct
+                  : c.wrong(countryLabel(round.cheaperCountry, lang), litrePrice(round[round.a.country === round.cheaperCountry ? "a" : "b"][round.fuel] as number, lang)))}
             </div>
           )}
 
           {gameState === "revealed" && (
             <button className="btn btn-primary quizNextBtn" onClick={newRound}>
-              Next question →
+              {c.next}
             </button>
           )}
         </div>
       )}
 
-
-
       <AdsterraNativeAd location="fuel-quiz-after-game" />
       <article className="contentPage">
-        <section className="contentSection">
-          <h2 className="contentHeading">How the quiz works</h2>
-          <p className="contentBody">
-            Each question shows two countries from the source-dated fuel data tracked
-            on this site. Pick the one you think has cheaper fuel — petrol or diesel
-            — and find out how well you know the European fuel market.
-          </p>
-          <p className="contentBody">
-            Prices are country-level averages in EUR per liter, the same data shown
-            in the comparison tools and rankings. Questions are randomized and use the
-            most recently fetched prices, so the correct answer can change as fuel
-            markets move.
-          </p>
-        </section>
-
-        <section className="contentSection">
-          <h2 className="contentHeading">Why fuel prices differ so much between countries</h2>
-          <p className="contentBody">
-            The biggest surprise most people have when playing this quiz is discovering
-            how wide the price gaps are — and that the differences are almost entirely
-            driven by government tax policy, not the underlying cost of crude oil.
-            Every country in Europe buys from the same global commodity markets, but
-            excise duties and VAT rates vary enormously.
-          </p>
-          <p className="contentBody">
-            A country like Kosovo or Albania tends to have very low excise rates,
-            keeping pump prices below €1.50/L for diesel. A country like Italy or
-            the United Kingdom layers decades of accumulated excise duties — some
-            originally introduced as "temporary" levies — onto the same base product,
-            pushing prices past €1.70–1.90/L. The crude oil cost is roughly the same.
-            The tax wedge is not.
-          </p>
-          <p className="contentBody">
-            LPG (autogas) is an even more extreme example: in countries that actively
-            promote it as an alternative fuel, prices can be half or less of petrol.
-            In countries with minimal LPG infrastructure, the fuel is barely sold at
-            all. Tax incentives and infrastructure investment, not production costs,
-            explain the variation.
-          </p>
-        </section>
-
-        <section className="contentSection">
-          <h2 className="contentHeading">Tips to improve your score</h2>
-          <p className="contentBody">
-            A few rules of thumb that hold up well in this quiz:
-          </p>
-          <ul className="contentList">
-            <li>
-              <strong>Balkan countries are almost always cheaper than Western European ones.</strong>{" "}
-              Albania, Kosovo, North Macedonia, and Montenegro consistently sit at the
-              lower end of the European price range due to lower excise duties.
-            </li>
-            <li>
-              <strong>Italy and the UK are usually expensive.</strong>{" "}
-              Italy carries some of the highest excise duties in the EU. The UK has
-              one of the highest fuel duty rates globally, at over 52p per liter
-              before VAT is added.
-            </li>
-            <li>
-              <strong>Switzerland surprises people.</strong>{" "}
-              Despite its high cost of living, Swiss fuel is often moderately priced
-              in EUR terms because its excise duty on fuel is lower than neighboring
-              EU countries.
-            </li>
-            <li>
-              <strong>Diesel and petrol don't always move together.</strong>{" "}
-              Some countries tax diesel more lightly than petrol to support
-              commercial transport. Others have equalized or reversed this, making
-              diesel more expensive. Knowing which fuel type the question asks about
-              matters.
-            </li>
-            <li>
-              <strong>Kosovo uses the Euro directly.</strong>{" "}
-              No exchange rate conversion is needed for Kosovo prices, which makes
-              comparisons with Albania especially direct.
-            </li>
-          </ul>
-        </section>
+        {QUIZ_SECTIONS[lang].map((section) => (
+          <section className="contentSection" key={section.title}>
+            <h2 className="contentHeading">{section.title}</h2>
+            {section.paragraphs.map((text) => <p className="contentBody" key={text}>{text}</p>)}
+          </section>
+        ))}
+        <p className="contentBody">
+          <Link to="/rankings" className="inlineLink">{c.rankings}</Link> · <Link to="/daily-challenge" className="inlineLink">{c.daily}</Link> · <Link to="/how-fuel-prices-work" className="inlineLink">{c.how}</Link>
+        </p>
       </article>
     </div>
   );

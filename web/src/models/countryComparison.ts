@@ -1,3 +1,6 @@
+import { countryLabel } from "../utils/countryLabel";
+import { formatDate } from "../utils/localeFormat";
+import { formatMoney, litrePrice } from "../utils/money";
 import type { CountryPrices, FuelType, LatestEurope } from "./fuel";
 
 export type Comparison = {
@@ -72,23 +75,27 @@ const labels = {
   sq: { gasoline95: "benzinën 95", diesel: "naftën", lpg: "LPG-në" },
 } as const;
 
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function comparisonSentence(result: Comparison | null, countryA: string, countryB: string, fuel: FuelType, lang: "en" | "sq" = "en"): string {
   const fuelName = labels[lang][fuel];
+  const nameA = countryLabel(countryA, lang);
+  const nameB = countryLabel(countryB, lang);
   if (!result) return lang === "sq"
-    ? `Krahasimi i ${fuelName} mes ${countryA} dhe ${countryB} nuk disponohet për këtë lexim burimor.`
+    ? `Krahasimi për ${fuelName} (${nameA} – ${nameB}) nuk disponohet: mungon një çmim i së njëjtës javë.`
     : `The ${fuelName} comparison between ${countryA} and ${countryB} is unavailable for this source reading.`;
-  const gap = `€${Math.abs(result.differencePerLitre).toFixed(3)}/L`;
-  const tank = `€${Math.abs(result.differenceForTank).toFixed(2)}`;
+  const gap = `${litrePrice(Math.abs(result.differencePerLitre), lang)}/L`;
+  const tank = formatMoney(Math.abs(result.differenceForTank), "EUR", lang);
   const unverified = lang === "sq" ? "e paverifikuar" : "unverified";
   const dates = result.sourceDateA === result.sourceDateB && result.sourceDateA
-    ? result.sourceDateA
-    : `${countryA} ${result.sourceDateA ?? unverified} / ${countryB} ${result.sourceDateB ?? unverified}`;
+    ? formatDate(result.sourceDateA, lang)
+    : `${nameA} ${result.sourceDateA ? formatDate(result.sourceDateA, lang) : unverified} / ${nameB} ${result.sourceDateB ? formatDate(result.sourceDateB, lang) : unverified}`;
   if (lang === "sq") {
-    const direction = result.direction === "equal" ? `${countryA} dhe ${countryB} kanë të njëjtin çmim orientues` :
-      result.direction === "a-higher" ? `${fuelName} kushton ${gap} më shumë në ${countryA} sesa në ${countryB}` : `${fuelName} kushton ${gap} më pak në ${countryA} sesa në ${countryB}`;
-    return `${direction}${result.direction === "equal" ? "" : ` (rreth ${tank} për ${result.litres} L)`}. Data e burimit: ${dates}.${result.provisional ? " Datat e dy tregjeve nuk janë verifikuar si të njëjta." : ""} Këto janë vlera kombëtare orientuese; çmimet në pompa, rruga dhe devijimet mund të ndryshojnë koston reale.`;
+    const direction = result.direction === "equal" ? `${nameA} dhe ${nameB} kanë të njëjtin çmim orientues` :
+      result.direction === "a-higher" ? `${fuelName} kushton ${gap} më shumë në ${nameA} sesa në ${nameB}` : `${fuelName} kushton ${gap} më pak në ${nameA} sesa në ${nameB}`;
+    return `${capital(direction)}${result.direction === "equal" ? "" : ` (rreth ${tank} për ${result.litres} L)`}. Data e burimit: ${dates}.${result.provisional ? " Datat e dy tregjeve nuk janë verifikuar si të njëjta." : ""} Këto janë vlera kombëtare orientuese; çmimet në pompa, rruga dhe devijimet mund të ndryshojnë koston reale.`;
   }
   const direction = result.direction === "equal" ? `${countryA} and ${countryB} have the same reference price` :
     result.direction === "a-higher" ? `${fuelName} costs ${gap} more in ${countryA} than in ${countryB}` : `${fuelName} costs ${gap} less in ${countryA} than in ${countryB}`;
-  return `${direction}${result.direction === "equal" ? "" : ` (about ${tank} for ${result.litres} L)`}. Source date: ${dates}.${result.provisional ? " The market dates are not verified as matching." : ""} These are national reference values; pump prices, route and detours can change actual costs.`;
+  return `${capital(direction)}${result.direction === "equal" ? "" : ` (about ${tank} for ${result.litres} L)`}. Source date: ${dates}.${result.provisional ? " The market dates are not verified as matching." : ""} These are national reference values; pump prices, route and detours can change actual costs.`;
 }

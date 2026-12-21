@@ -61,13 +61,14 @@ test("rejects invalid bounds, duplicate markets, and restores only valid shared 
   assert.equal(parseDetourSearch("?home=Greece&alternate=Unknown&fuel=diesel&litres=50&extraKm=10&consumption=7").invalid, true);
 });
 
-test("dated diesel ceiling converts to euros, unspecified grades and expired notices require manual input", () => {
+test("dated diesel ceiling converts to euros, unspecified grades and long-expired notices require manual input", () => {
   const day = new Date("2026-12-16T08:30:00Z");
   const eu = { ...data, countries: data.countries.filter(row => row.country === "Greece") };
   assert.equal(calculateFuelDetour(DEFAULT_DETOUR, eu, day, 100)?.comparison.priceA, 1.81);
   assert.equal(calculateFuelDetour(DEFAULT_DETOUR, eu, day, null), null);
   assert.equal(calculateFuelDetour({ ...DEFAULT_DETOUR, fuel: "gasoline95" }, eu, day, 100), null);
-  assert.equal(calculateFuelDetour({ ...DEFAULT_DETOUR, alternate: "Kosovo" }, eu, day, 100), null);
+  assert.ok(calculateFuelDetour({ ...DEFAULT_DETOUR, alternate: "Kosovo" }, eu, day, 100));
+  assert.equal(calculateFuelDetour({ ...DEFAULT_DETOUR, alternate: "Kosovo" }, eu, new Date("2027-04-01T12:00:00Z"), 100), null);
   const custom = { ...DEFAULT_DETOUR, homePrice: "1,80", alternatePrice: "1.60" };
   assert.equal(calculateFuelDetour(custom, null)?.netDifference.toFixed(2), "8.74");
   assert.deepEqual(parseDetourSearch(detourSearch(custom)).input, custom);

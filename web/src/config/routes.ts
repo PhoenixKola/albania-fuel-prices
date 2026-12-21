@@ -59,7 +59,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     path: "/",
     title: "Fuel Prices in Albania & Europe | Petrol, Diesel & LPG",
     description:
-      "Check dated fuel price ceilings in Albania and Kosovo, compare weekly EU fuel prices, find nearby stations and estimate your trip cost.",
+      "See dated fuel prices for Albania and Kosovo, compare weekly EU fuel prices, find nearby stations and estimate your trip cost.",
     priority: 1.0,
     changefreq: "daily",
     jsonLdType: "WebSite",
@@ -138,9 +138,9 @@ export const STATIC_ROUTES: RouteConfig[] = [
   },
   {
     path: "/europe-fuel-comparison",
-    title: "Europe Fuel Comparison with Albania | Fuel Today",
+    title: "Why Fuel Prices Differ Across Europe | Fuel Today",
     description:
-      "Compare Albania's fuel prices with Kosovo, Greece, Italy, Croatia, Portugal, Switzerland and the United Kingdom, and see why European prices differ.",
+      "Why the same litre of petrol or diesel costs more in one European country than another: tax, transport, currency, and how to plan your next border crossing.",
     priority: 0.9,
     changefreq: "monthly",
     jsonLdType: "Article",
@@ -208,13 +208,13 @@ export const STATIC_ROUTES: RouteConfig[] = [
   },
   {
     path: "/insights",
-    title: "Albania Fuel Price Analysis & Balkan Market Insights",
+    title: "Fuel Price Guides for Albania | Costs, Borders & LPG",
     description:
-      "Read data-backed analysis of Albania and Balkan fuel prices, including diesel trends, cross-border fill-up costs, taxes, LPG and the lek-euro effect.",
+      "Practical fuel guides for Albania: how prices work after the price board, when crossing a border to fill up pays off, and petrol, diesel and LPG cost per 100 km.",
     priority: 0.8,
     changefreq: "weekly",
     jsonLdType: "WebPage",
-    lastmod: "2026-08-05",
+    lastmod: "2026-12-21",
   },
   {
     path: "/editorial-policy",

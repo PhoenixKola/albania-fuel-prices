@@ -1,18 +1,21 @@
 import { useMemo, useState } from "react";
 import type { LatestEurope, FuelType } from "../../models/fuel";
 import type { TDict } from "../../locales";
+import type { Lang } from "../../models/i18n";
+import { countryLabel } from "../../utils/countryLabel";
+import CountryFlag from "../ui/CountryFlag";
 import Chip from "../ui/Chip";
 import { getEurPrice, fuelLabel } from "../../utils/fuel";
 import type { Currency } from "../../models/currency";
 import type { Trends } from "../../models/trends";
 import { formatFuelPrice } from "../../utils/priceDisplay";
 import type { FxRates } from "../../utils/currency";
-import { getIso2ForCountry, getFlagImgUrl } from "../../utils/countryFlag";
 import CompareTrendChart from "./CompareTrendChart";
 import TripSelect from "../content/TripSelect";
 
 type Props = {
   t: TDict;
+  lang: Lang;
   data: LatestEurope | null;
   watchlist: string[];
   has: Set<string>;
@@ -28,6 +31,7 @@ type Props = {
 
 export default function WatchlistCard({
   t,
+  lang,
   data,
   watchlist,
   has,
@@ -73,18 +77,18 @@ export default function WatchlistCard({
         </p>
 
         <div className="watchlistAddPanel">
-          <TripSelect className="watchlistAddField" label={t.selectCountry} value={countryToAdd} options={countries.map((country) => ({ value: country, label: country }))} onChange={setCountryToAdd} />
+          <TripSelect className="watchlistAddField" label={t.selectCountry} value={countryToAdd} options={countries.map((country) => ({ value: country, label: countryLabel(country, lang) }))} onChange={setCountryToAdd} />
           <button
             className="btn btn-primary watchlistAddBtn"
             type="button"
             onClick={() => onAdd(countryToAdd)}
             disabled={!countryToAdd || selectedAlreadySaved}
           >
-            {selectedAlreadySaved ? "Already added" : "Add to comparison"}
+            {selectedAlreadySaved ? (lang === "sq" ? "Është shtuar" : "Already added") : (lang === "sq" ? "Shto në krahasim" : "Add to comparison")}
           </button>
         </div>
 
-        <div className="watchlistStats">
+        {watchlist.length ? <div className="watchlistStats">
           <div className="watchlistStat">
             <div className="watchlistStatLabel">{t.watchlist}</div>
             <div className="watchlistStatValue">{watchlist.length}</div>
@@ -97,9 +101,9 @@ export default function WatchlistCard({
 
           <div className="watchlistStat">
             <div className="watchlistStatLabel">{fuelLabel(t, fuelType)}</div>
-            <div className="watchlistStatValue watchlistStatValueText">{current}</div>
+            <div className="watchlistStatValue watchlistStatValueText">{countryLabel(current, lang)}</div>
           </div>
-        </div>
+        </div> : null}
       </div>
 
       <div className="body watchlistBody">
@@ -108,19 +112,16 @@ export default function WatchlistCard({
             <div className="mutedBox">{t.emptyWatchlist}</div>
           ) : (
             <div className="chipRow watchlistChipRow">
-              {watchlist.map((c) => {
-                const iso2 = getIso2ForCountry(c);
-                return (
-                  <Chip
-                    key={c}
-                    label={c}
-                    icon={iso2 ? <img src={getFlagImgUrl(iso2)} alt={c} className="countryFlagImg" /> : undefined}
-                    active={c === current}
-                    onClick={() => onOpen(c)}
-                    onRemove={() => onRemove(c)}
-                  />
-                );
-              })}
+              {watchlist.map((c) => (
+                <Chip
+                  key={c}
+                  label={countryLabel(c, lang)}
+                  icon={<CountryFlag country={c} />}
+                  active={c === current}
+                  onClick={() => onOpen(c)}
+                  onRemove={() => onRemove(c)}
+                />
+              ))}
             </div>
           )}
         </div>
@@ -129,7 +130,7 @@ export default function WatchlistCard({
           <div className="tableWrap watchlistTableWrap">
             <div className="tableTitle">{t.compare}</div>
 
-            <CompareTrendChart trends={trends} countries={rows.map((row) => row.country)} fuelType={fuelType} />
+            <CompareTrendChart lang={lang} trends={trends} countries={rows.map((row) => row.country)} fuelType={fuelType} />
 
             <div className="table watchlistTable">
               {rows.map((r, index) => (
@@ -144,19 +145,11 @@ export default function WatchlistCard({
 
                     <div className="watchlistRowText">
                       <div className="watchlistRowName">
-                        {(() => {
-                          const iso2 = getIso2ForCountry(r.country);
-                          return iso2 ? (
-                            <>
-                              <img src={getFlagImgUrl(iso2)} alt={r.country} className="countryFlagImg" />{" "}
-                            </>
-                          ) : null;
-                        })()}
-                        {r.country}
+                        <CountryFlag country={r.country} /> {countryLabel(r.country, lang)}
                       </div>
                       <div className="watchlistRowMeta">
                         {r.country === current ? (
-                          <span className="watchlistCurrentPill">{current}</span>
+                          <span className="watchlistCurrentPill">{t.rankingsYou}</span>
                         ) : (
                           <span className="watchlistMutedMeta">{fuelLabel(t, fuelType)}</span>
                         )}
@@ -166,7 +159,7 @@ export default function WatchlistCard({
 
                   <div className="watchlistRowRight">
                     <div className="watchlistPricePill">
-                      {formatFuelPrice(r.country, r.eur, currency, fxRates)}
+                      {formatFuelPrice(r.country, r.eur, currency, fxRates, lang)}
                     </div>
                   </div>
                 </button>

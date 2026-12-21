@@ -1,3 +1,5 @@
+import { countryLabel } from "../../utils/countryLabel";
+import { formatDate, formatNumber } from "../../utils/localeFormat";
 import { useMemo } from "react";
 import type { Lang } from "../../models/i18n";
 import { FUEL_TYPES, type CountryPrices, type FuelType, type LatestEurope } from "../../models/fuel";
@@ -74,7 +76,7 @@ const copy = {
 function shortDate(iso: string, lang: Lang) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "short" });
+  return formatDate(date, lang, { year: false });
 }
 
 export default function FuelPulse({
@@ -98,7 +100,7 @@ export default function FuelPulse({
     const key = regionalFuelForSlot(notice, fuel);
     if (market) return notice && key ? `${regionalAmount(notice.prices[key]!, notice.currency, lang)}/L` : null;
     const value = getEurPrice(selected, fuel);
-    return value == null ? null : formatFuelPrice(country, value, currency, fxRates);
+    return value == null ? null : formatFuelPrice(country, value, currency, fxRates, lang);
   };
   const history = useMemo(() => regionalHistory(regionalRows, fuelType), [regionalRows, fuelType]);
   const series = useMemo(() => market ? history.map(point => point.value) : getTrendSeries(trends, country, fuelType), [market, history, trends, country, fuelType]);
@@ -132,10 +134,10 @@ export default function FuelPulse({
     };
   }, [series, dates]);
 
-  const format = (value: number | null) => notice && value != null ? regionalAmount(value.toFixed(3), notice.currency, lang) + "/L" : formatFuelPrice(country, value, currency, fxRates);
+  const format = (value: number | null) => notice && value != null ? regionalAmount(value.toFixed(3), notice.currency, lang) + "/L" : formatFuelPrice(country, value, currency, fxRates, lang);
   const dated = useMemo(() => describeMarketDate(marketDate(selected, data?.as_of), lang), [data?.as_of, lang, selected]);
   const source = useMemo(() => marketSource(selected, data, lang), [data, lang, selected]);
-  const shareText = ["Fuel Today | Karburanti Sot", `${country} · ${market ? regionLabel : c.national} · ${market ? notice ? regionalDate(notice.date, lang) : t.notAvailable : data ? dated.plain : t.notAvailable}`,
+  const shareText = ["Fuel Today | Karburanti Sot", `${countryLabel(country, lang)} · ${market ? regionLabel : c.national} · ${market ? notice ? regionalDate(notice.date, lang) : t.notAvailable : data ? dated.plain : t.notAvailable}`,
     ...FUEL_TYPES.map(fuel => `${label(fuel)}: ${priceText(fuel) ?? t.notAvailable}`),
     ...(market ? notice ? [regionalScope(notice, lang), ...notice.sources.map(item => `${item.publisher}: ${item.url}`), ...(newer ? [newer.url] : [])] : [] : [`${c.source}: ${source.name ?? t.notAvailable}`]),
     "https://karburantisot.com"].join("\n");
@@ -149,9 +151,9 @@ export default function FuelPulse({
 
       <div className="homePulseShell">
         <div className="homePulseToolbar">
-          <div className="homePulseCountry"><span>{market ? regionLabel : c.national}</span><strong>{iso2 ? <img src={getFlagImgUrl(iso2)} alt="" aria-hidden="true" /> : null}{country}</strong></div>
+          <div className="homePulseCountry"><span>{market ? regionLabel : c.national}</span><strong>{iso2 ? <img src={getFlagImgUrl(iso2)} alt="" aria-hidden="true" /> : null}{countryLabel(country, lang)}</strong></div>
           <div className="homePulseControls">
-            <TripSelect label={t.selectCountry} value={country} options={countries.map((name) => ({ value: name, label: name }))} onChange={setCountry} />
+            <TripSelect label={t.selectCountry} value={country} options={countries.map((name) => ({ value: name, label: countryLabel(name, lang) }))} onChange={setCountry} />
             <button type="button" className="homePulseUtility" onClick={() => onCopy(shareText)}>{c.copy}</button>
             <button type="button" className="homePulseUtility" onClick={() => onShare(shareText)}>{c.share}</button>
           </div>
@@ -160,7 +162,7 @@ export default function FuelPulse({
         <div className="homePulseCountryRail" aria-label={t.selectCountry}>
           {quickCountries.map((name) => {
             const flag = getIso2ForCountry(name);
-            return <button key={name} type="button" className={name === country ? "is-active" : ""} aria-pressed={name === country} onClick={() => setCountry(name)}>{flag ? <img src={getFlagImgUrl(flag)} alt="" aria-hidden="true" /> : null}{name}</button>;
+            return <button key={name} type="button" className={name === country ? "is-active" : ""} aria-pressed={name === country} onClick={() => setCountry(name)}>{flag ? <img src={getFlagImgUrl(flag)} alt="" aria-hidden="true" /> : null}{countryLabel(name, lang)}</button>;
           })}
         </div>
 
@@ -177,14 +179,14 @@ export default function FuelPulse({
                     <span className="homePulsePriceIndex">{String(index + 1).padStart(2, "0")}</span>
                     <span className="homePulsePriceName"><i aria-hidden="true" /><span>{label(fuel)}</span><small>{market ? regionLabel : c.national}</small></span>
                     <strong>{value ?? "—"}</strong>
-                    <span className={`homePulseDelta${delta != null && delta > 0 ? " is-up" : ""}`}>{market ? notice && value ? regionalDate(notice.date, lang) : t.notAvailable : delta == null ? t.notAvailable : Math.abs(delta) < 0.0005 ? t.trendFlatWeek : `${delta > 0 ? "+" : "−"}${Math.abs(delta).toFixed(3)}`}</span>
+                    <span className={`homePulseDelta${delta != null && delta > 0 ? " is-up" : ""}`}>{market ? notice && value ? regionalDate(notice.date, lang) : t.notAvailable : delta == null ? t.notAvailable : Math.abs(delta) < 0.0005 ? t.trendFlatWeek : `${delta > 0 ? "+" : "−"}${formatNumber(Math.abs(delta), lang, { min: 3, max: 3 })}`}</span>
                   </button>
                 );
               })}
             </div>
 
             <div className="homePulseChartPanel">
-              <div className="homePulseChartHeader"><div><span>{c.history}</span><strong>{label(fuelType)} · {country}</strong></div>{chart ? <small>{shortDate(chart.firstDate, lang)} — {shortDate(chart.lastDate, lang)}</small> : null}</div>
+              <div className="homePulseChartHeader"><div><span>{c.history}</span><strong>{label(fuelType)} · {countryLabel(country, lang)}</strong></div>{chart ? <small>{shortDate(chart.firstDate, lang)} — {shortDate(chart.lastDate, lang)}</small> : null}</div>
               {chart ? (
                 <>
                   <dl className="homePulseStats">
@@ -193,7 +195,7 @@ export default function FuelPulse({
                     <div><dt>{c.high}</dt><dd>{format(chart.max)}</dd></div>
                     {market ? <div><dt>{lang === "sq" ? "Lexime" : "Readings"}</dt><dd>{history.length}</dd></div> : <div><dt>{c.rank}</dt><dd>{model.rank == null ? t.notAvailable : t.homeGaugeRankValue(model.rank, model.marketTotal)}</dd></div>}
                   </dl>
-                  <svg className="homePulseChart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${country} ${label(fuelType)} ${c.history}`}>
+                  <svg className="homePulseChart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${countryLabel(country, lang)} ${label(fuelType)} ${c.history}`}>
                     <defs><linearGradient id="homePulseFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="currentColor" stopOpacity="0.24" /><stop offset="100%" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
                     <path d={chart.area} fill="url(#homePulseFill)" /><path d={chart.line} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /><circle cx={chart.lastX} cy={chart.lastY} r="5" fill="currentColor" />
                   </svg>
@@ -205,7 +207,7 @@ export default function FuelPulse({
 
         <footer className="homePulseFooter">
           <p>{market ? notice ? regionalScope(notice, lang) : c.unavailable : c.scope}{newer ? <> <a href={newer.url}>{lang === "sq" ? "Njoftim në verifikim" : "Notice awaiting review"}</a></> : null}</p>
-          {market ? <p><b>{c.source}:</b> {notice ? <>{notice.sources.map((item, index) => <span key={item.url}>{index > 0 ? " · " : ""}<a href={item.url} target="_blank" rel="noopener noreferrer">{item.publisher} ↗</a></span>)} · {regionalDate(notice.date, lang)}</> : t.notAvailable}</p> : <p><b>{c.source}:</b> {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name ?? t.notAvailable} ↗</a> : source.name ?? t.notAvailable} · {data ? dated.plain : t.notAvailable}</p>}
+          {market ? <p><b>{c.source}:</b> {notice ? <>{notice.sources.map((item, index) => <span key={item.url}>{index > 0 ? " · " : ""}<a href={item.url} target="_blank" rel="noopener noreferrer">{item.publisher} ↗︎</a></span>)} · {regionalDate(notice.date, lang)}</> : t.notAvailable}</p> : <p><b>{c.source}:</b> {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name ?? t.notAvailable} ↗︎</a> : source.name ?? t.notAvailable} · {data ? dated.plain : t.notAvailable}</p>}
         </footer>
       </div>
     </section>

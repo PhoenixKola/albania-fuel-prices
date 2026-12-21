@@ -1,50 +1,75 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect } from "react";
 import { useLocalStorageState } from "./useLocalStorageState";
 import { STORAGE_FX_KEY } from "../config/constants";
 
 type FxCache = { fetchedAtUtc: string; date: string; rates: Record<string, number> };
 
-const FX_URL = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json";
+const FX_URLS = [
+  "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json",
+  "https://latest.currency-api.pages.dev/v1/currencies/eur.json",
+];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const RETRY_DELAYS_MS = [30_000, 120_000];
 
-function normalizeRatesToUpper(rates: Record<string, number | string>): Record<string, number> {
+function normalizeRates(rates: unknown): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(rates)) {
-    const n = typeof v === "number" ? v : Number(v);
-    if (Number.isFinite(n)) out[k.toUpperCase()] = n;
+  for (const [code, value] of Object.entries((rates ?? {}) as Record<string, unknown>)) {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) out[code.toUpperCase()] = n;
   }
   return out;
 }
 
-export function useFxRates() {
-  const [cache, setCache] = useLocalStorageState<FxCache | null>(STORAGE_FX_KEY, null);
-  const [loading, setLoading] = useState(false);
+export function parseFxCache(raw: string): FxCache | null {
+  try {
+    const value = JSON.parse(raw) as Partial<FxCache> | null;
+    if (!value || typeof value.fetchedAtUtc !== "string" || typeof value.date !== "string") return null;
+    const rates = normalizeRates(value.rates);
+    return rates.USD ? { fetchedAtUtc: value.fetchedAtUtc, date: value.date, rates } : null;
+  } catch {
+    return null;
+  }
+}
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+export function fxCacheIsFresh(cache: FxCache | null, now = Date.now()) {
+  const age = cache ? now - Date.parse(cache.fetchedAtUtc) : NaN;
+  return age >= 0 && age <= ONE_DAY_MS;
+}
+
+async function fetchRates(): Promise<FxCache | null> {
+  for (const url of FX_URLS) {
     try {
-      const r = await fetch(FX_URL);
-      if (!r.ok) throw new Error("Exchange rates unavailable");
-      const json = await r.json();
-      const next: FxCache = {
-        fetchedAtUtc: new Date().toISOString(),
-        date: String(json?.date ?? ""),
-        rates: normalizeRatesToUpper(json?.eur ?? {}),
-      };
-      setCache(next);
+      const response = await fetch(url);
+      if (!response.ok) continue;
+      const body = await response.json();
+      const rates = normalizeRates(body?.eur);
+      if (rates.USD) return { fetchedAtUtc: new Date().toISOString(), date: String(body?.date ?? ""), rates };
     } catch {
-      // A blocked/offline FX request must not break the EUR fuel tools.
-    } finally {
-      setLoading(false);
+      // Try the mirror; the EUR fuel tools keep working without rates.
     }
-  }, [setCache]);
+  }
+  return null;
+}
+
+const cacheOptions = { deserialize: parseFxCache, serialize: (value: FxCache | null) => JSON.stringify(value) };
+
+export function useFxRates() {
+  const [cache, setCache] = useLocalStorageState<FxCache | null>(STORAGE_FX_KEY, null, cacheOptions);
+  const fresh = fxCacheIsFresh(cache);
 
   useEffect(() => {
-    const fetchedAt = cache?.fetchedAtUtc ? new Date(cache.fetchedAtUtc).getTime() : 0;
-    const stale = !fetchedAt || Date.now() - fetchedAt > ONE_DAY_MS;
-    const missingEUR = !cache?.rates || !Number.isFinite(cache.rates["USD"]); // sanity
-    if (!cache || stale || missingEUR) refresh();
-  }, [cache, refresh]);
+    if (fresh) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const attempt = async (retry: number) => {
+      const next = await fetchRates();
+      if (cancelled) return;
+      if (next) setCache(next);
+      else if (retry < RETRY_DELAYS_MS.length) timer = window.setTimeout(() => void attempt(retry + 1), RETRY_DELAYS_MS[retry]);
+    };
+    void attempt(0);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [fresh, setCache]);
 
-  return { rates: cache?.rates ?? null, date: cache?.date ?? null, loading, refresh };
+  return { rates: cache?.rates ?? null, date: cache?.date ?? null };
 }

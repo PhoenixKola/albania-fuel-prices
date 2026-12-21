@@ -1,14 +1,20 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import type { TDict } from "../locales";
+import type { Lang } from "../models/i18n";
+import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
+import { countryLabel } from "../utils/countryLabel";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import AdsterraBannerAd from "../components/ads/AdsterraBannerAd";
 
-type Props = { t: TDict };
+type Props = { t: TDict; lang: Lang };
 
-export default function EuropeFuelComparisonPage({ t }: Props) {
+const LINKED_COUNTRIES = ["Albania", "Kosovo", "Greece", "Italy", "Croatia", "Portugal"];
+
+export default function EuropeFuelComparisonPage({ t, lang }: Props) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
+  const sq = lang === "sq";
   return (
     <article className="contentPage">
       <h1 className="contentPageTitle">{t.europeCompTitle}</h1>
@@ -65,22 +71,23 @@ export default function EuropeFuelComparisonPage({ t }: Props) {
       </section>
 
       <section className="contentSection">
-        <h2 className="contentHeading">How Albania compares with key countries</h2>
-        <p className="contentBody">
-          This website is built around Albania as the practical baseline, then expands outward to nearby and major European markets. The most useful comparison set for many users is Kosovo, Montenegro, North Macedonia, Greece, Italy, and Croatia.
-        </p>
-        <p className="contentBody">
-          For broader context, Portugal, Switzerland, and the United Kingdom help show how far prices can diverge across Europe due to taxation, currency, and distribution structure differences.
-        </p>
+        <h2 className="contentHeading">{sq ? "Shqipëria përballë vendeve të tjera" : "Albania next to other countries"}</h2>
+        <p className="contentBody">{sq
+          ? "Buletini javor i BE-së mbulon vetëm shtetet anëtare. Shqipëria dhe Kosova kanë njoftime të veçanta me datën e tyre, prandaj nuk i vendosim në të njëjtën renditje me Greqinë, Italinë ose Kroacinë."
+          : "The EU weekly bulletin covers member states only. Albania and Kosovo have separate notices with their own dates, so we do not place them in the same ranking as Greece, Italy or Croatia."}</p>
+        <p className="contentBody">{sq
+          ? "Për një rrugë që kalon kufirin, krahaso të njëjtin karburant dhe shiko datën e çdo çmimi."
+          : "For a trip across a border, compare the same fuel and look at the date of each price."}</p>
       </section>
 
       <section className="contentSection">
-        <h2 className="contentHeading">Practical interpretation instead of raw ranking</h2>
-        <p className="contentBody">
-          A lower country average does not automatically mean your full trip will be cheaper. Border detours, tolls, city traffic, and payment-currency effects can offset part of the fuel advantage.
-        </p>
-        <p className="contentBody">
-          Use country pages for context: <Link to="/fuel-prices/albania" className="inlineLink">Albania</Link>, <Link to="/fuel-prices/kosovo" className="inlineLink">Kosovo</Link>, <Link to="/fuel-prices/montenegro" className="inlineLink">Montenegro</Link>, <Link to="/fuel-prices/north-macedonia" className="inlineLink">North Macedonia</Link>, <Link to="/fuel-prices/greece" className="inlineLink">Greece</Link>, <Link to="/fuel-prices/italy" className="inlineLink">Italy</Link>, <Link to="/fuel-prices/croatia" className="inlineLink">Croatia</Link>, <Link to="/fuel-prices/portugal" className="inlineLink">Portugal</Link>, <Link to="/fuel-prices/switzerland" className="inlineLink">Switzerland</Link>, and <Link to="/fuel-prices/united-kingdom" className="inlineLink">United Kingdom</Link>.
+        <h2 className="contentHeading">{sq ? "Çmimi më i ulët nuk është gjithmonë udhëtimi më i lirë" : "The lowest price is not always the cheapest trip"}</h2>
+        <p className="contentBody">{sq
+          ? "Një mesatare më e ulët nuk e bën vetvetiu më të lirë të gjithë udhëtimin. Devijimi deri në kufi, pagesat e rrugës, trafiku dhe kursi i këmbimit mund ta hanë një pjesë të kursimit."
+          : "A lower country average does not make the whole trip cheaper by itself. The detour to the border, tolls, traffic and the exchange rate can use up part of the saving."}</p>
+        <p className="contentBody">{sq ? "Çmimet sipas vendit: " : "Prices by country: "}
+          {LINKED_COUNTRIES.map((country, index) => <span key={country}>{index ? " · " : ""}<Link className="inlineLink"
+            to={sq && country === "Albania" ? SQ_ALBANIA_PATH : `/fuel-prices/${country.toLowerCase()}`}>{countryLabel(country, lang)}</Link></span>)}
         </p>
       </section>
 

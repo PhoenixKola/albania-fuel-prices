@@ -3,12 +3,13 @@ import type { LatestEurope } from "../models/fuel";
 import { editorialCopy } from "../config/editorialCopy";
 import { MARKET_REPORT_HTML } from "../generated/marketReport";
 import { ANALYSIS_META } from "../generated/analysisMeta";
+import { holidayBulletinNote } from "../models/webReference";
+import { countryLabel } from "../utils/countryLabel";
+import { formatDate } from "../utils/localeFormat";
+import { litrePrice } from "../utils/money";
 import { isEuropeanCountry } from "../utils/regions";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 import RegionalFuelReport from "../components/content/RegionalFuelReport";
-
-// The standalone static article has its own heading. React renders the localized hero above it.
-const reportBody = MARKET_REPORT_HTML.replace(/<h1\b[^>]*>.*?<\/h1>/, "");
 
 /**
  * A market report is read for its numbers, so the headline figures sit above
@@ -20,6 +21,9 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
   const copy = editorialCopy[lang];
   const report = copy.report;
   const sq = lang === "sq";
+  // The standalone static article has its own heading; the hero here replaces it.
+  const reportBody = MARKET_REPORT_HTML[lang].replace(/<h1\b[^>]*>.*?<\/h1>/, "");
+  const week = formatDate(ANALYSIS_META.endDate, lang, { month: "long" });
 
   const jumps = [
     { id: "market-diesel", label: sq ? "Nafta" : "Diesel" },
@@ -35,7 +39,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
   const average = markets.length ? markets.reduce((sum, item) => sum + item.price, 0) / markets.length : null;
   const spread = cheapest && dearest ? dearest.price - cheapest.price : null;
 
-  if (!MARKET_REPORT_HTML) {
+  if (!reportBody) {
     return (
       <main className="reportPage">
         <header className="reportHero">
@@ -49,10 +53,10 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
   }
 
   const figures = [
-    { key: "cheap", label: sq ? "Më i liri" : "Cheapest", value: cheapest ? `€${cheapest.price.toFixed(3)}` : "—", note: cheapest?.country ?? "—", tone: "good" },
-    { key: "avg", label: sq ? "Mesatarja BE-27" : "EU-27 average", value: average == null ? "—" : `€${average.toFixed(3)}`, note: `${markets.length || ANALYSIS_META.countriesAnalysed} ${sq ? "tregje" : "markets"}`, tone: "" },
-    { key: "dear", label: sq ? "Më i shtrenjti" : "Most expensive", value: dearest ? `€${dearest.price.toFixed(3)}` : "—", note: dearest?.country ?? "—", tone: "bad" },
-    { key: "spread", label: sq ? "Diferenca" : "Spread", value: spread == null ? "—" : `€${spread.toFixed(3)}`, note: sq ? "për litër" : "per litre", tone: "" },
+    { key: "cheap", label: sq ? "Nafta më e lirë" : "Cheapest diesel", value: cheapest ? litrePrice(cheapest.price, lang) : "—", note: cheapest ? countryLabel(cheapest.country, lang) : "—", tone: "good" },
+    { key: "avg", label: sq ? "Mesatarja BE-27" : "EU-27 average", value: average == null ? "—" : litrePrice(average, lang), note: `${markets.length || ANALYSIS_META.countriesAnalysed} ${sq ? "tregje" : "markets"}`, tone: "" },
+    { key: "dear", label: sq ? "Nafta më e shtrenjtë" : "Dearest diesel", value: dearest ? litrePrice(dearest.price, lang) : "—", note: dearest ? countryLabel(dearest.country, lang) : "—", tone: "bad" },
+    { key: "spread", label: sq ? "Diferenca" : "Spread", value: spread == null ? "—" : litrePrice(spread, lang), note: sq ? "për litër" : "per litre", tone: "" },
   ];
 
   return (
@@ -64,7 +68,7 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
             <span className={ANALYSIS_META.stale ? "reportStatus reportStatusStale" : "reportStatus"}>
               <i aria-hidden="true" />{ANALYSIS_META.stale ? report.stale : report.fresh}
             </span>
-            <span>{copy.lastUpdated}: {ANALYSIS_META.endLabel}</span>
+            <span>{sq ? "Java e" : "Week of"} {week}</span>
           </p>
         </div>
         <h1>{report.title}</h1>
@@ -89,8 +93,8 @@ export default function MarketReportPage({ lang, data }: { lang: Lang; data: Lat
       {ANALYSIS_META.stale ? (
         <p className="reportStaleNotice" role="status">
           {sq
-            ? `Java më e re e pranuar e buletinit të BE-së është ajo e ${ANALYSIS_META.asOf}. Një javë më e re ende nuk është pranuar.`
-            : `The newest accepted EU weekly bulletin is the week of ${ANALYSIS_META.asOf}. A newer week has not been accepted yet.`}
+            ? `Buletini më i ri i BE-së që kemi është ai i javës së ${week}.`
+            : `The newest EU weekly bulletin we have is the week of ${week}.`} {holidayBulletinNote(lang)}
         </p>
       ) : null}
 

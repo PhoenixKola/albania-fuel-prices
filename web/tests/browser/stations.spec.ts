@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 
 const origin = "https://karburantisot.com";
+// A picture still loading when a test ends must not count as a failure.
+test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 const station = { type: "way", id: 390046236, center: { lat: 42.0711832, lon: 19.5069972 }, tags: { amenity: "fuel", name: "Kastrati" } };
 
 test("reviewed France snapshot serves station prices, True Savings and a labelled cache fallback", async ({ page }) => {

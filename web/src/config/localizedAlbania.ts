@@ -1,3 +1,4 @@
+import { formatDate } from "../utils/localeFormat";
 import { languagePairs } from "./growth";
 import { noticeAnswer, regionalUpdate, regionalAmount, regionalNotices, regionalDateRange } from "./regionalNotices";
 import type { LatestEurope } from "../models/fuel";
@@ -6,9 +7,9 @@ import { isValidSourceDate, compareCountries } from "../models/countryComparison
 export const SQ_ALBANIA_PATH = "/sq/cmimet-e-karburanteve-ne-shqiperi";
 export const EN_ALBANIA_PATH = "/fuel-prices/albania";
 export const SQ_ALBANIA_PUBLISHED = "2026-11-15";
-export const SQ_ALBANIA_UPDATED = "2026-12-11";
+export const SQ_ALBANIA_UPDATED = "2026-12-21";
 export const SQ_ALBANIA_TITLE = "Çmimet e karburanteve në Shqipëri | Naftë, benzinë, gaz";
-export const SQ_ALBANIA_DESCRIPTION = "Karburantet në Shqipëri: vendimi i fundit i çmimit tavan me datën dhe statusin e tij, referencat e BE-së për fqinjët dhe stacionet afër. Pa çmime të hamendësuara.";
+export const SQ_ALBANIA_DESCRIPTION = "Çmimi i fundit i njohur për naftën, benzinën dhe gazin në Shqipëri, me datë dhe burim, referencat e BE-së për fqinjët, llogaritësi i udhëtimit dhe pikat afër.";
 
 const pairs = [[EN_ALBANIA_PATH, SQ_ALBANIA_PATH], ...languagePairs];
 export function pairedAlbaniaPath(path: string) {
@@ -23,9 +24,7 @@ export function albaniaAlternates(path: string) {
 
 export function sqDate(date: string | null) {
   if (!date || !isValidSourceDate(date)) return "datë e paverifikuar";
-  const months = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
-  const [year, month, day] = date.split("-").map(Number);
-  return `${day} ${months[month - 1]} ${year}`;
+  return formatDate(date, "sq", { month: "long" });
 }
 
 export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; date: string } | null, now = new Date()) {
@@ -48,7 +47,7 @@ export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; d
   const number = (value: number, digits: number) => value.toFixed(digits).replace(".", ",");
   const price = (value: number | null, digits = 3) => value == null ? "Nuk disponohet" : `${number(value, digits)} €`;
   const diesel = fuels[0];
-  const dateLabel = unavailable ? "Nuk ka referencë kombëtare aktuale të licencuar" : date ? `${verified ? "Data e çmimit" : "Vëzhguar më"} ${sqDate(date)}` : "Data e leximit nuk është verifikuar";
+  const dateLabel = unavailable ? "Nuk ka mesatare kombëtare aktuale" : date ? `${verified ? "Data e çmimit" : "Vëzhguar më"} ${sqDate(date)}` : "Data e leximit nuk është verifikuar";
   const comparisons = ([['Greece', 'Greqi'], ['Kosovo', 'Kosovë']] as const).map(([country, label]) => {
     const other = data?.countries.find(row => row.country === country);
     const otherDate = other?.source_as_of ?? data?.as_of;
@@ -59,8 +58,8 @@ export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; d
     } catch { /* An untraceable reading is not a numerical comparison. */ }
     if (unavailable) return {
       country, label, text: other?.source_as_of && other.source && typeof other.diesel_eur === "number" && typeof other.gasoline95_eur === "number"
-        ? `Shqipëria nuk ka referencë kombëtare aktuale, ndaj nuk llogarisim diferencë. Referenca javore e BE-së për ${label} (java e ${sqDate(other.source_as_of)}): nafta ${price(other.diesel_eur)}/L, benzina 95 ${price(other.gasoline95_eur)}/L.`
-        : `Krahasimi numerik nuk shfaqet: as Shqipëria as ${label} nuk kanë referencë kombëtare aktuale të licencuar në këtë faqe.`,
+        ? `Referenca javore e BE-së për ${label} (java e ${sqDate(other.source_as_of)}): nafta ${price(other.diesel_eur)}/L, benzina 95 ${price(other.gasoline95_eur)}/L.`
+        : noticeAnswer(country, "sq", now.getTime()) ?? "Nuk ka njoftim çmimi të përdorshëm.",
     };
     if (!verified || !other || !otherSourced || other.provenance || !isValidSourceDate(otherDate, now) || (country === "Kosovo" && !other.source_as_of)) return {
       country, label, text: `Krahasimi numerik nuk shfaqet pa datë publikimi të verifikuar për të dy tregjet.${isValidSourceDate(other?.last_observed_at, now) ? ` Vlera e ruajtur për këtë treg është vëzhguar më ${sqDate(other.last_observed_at)}; publikimi mbetet i paverifikuar.` : ""}`,
@@ -81,7 +80,7 @@ export function albaniaSqModel(data: LatestEurope | null, fx?: { rate: number; d
     { question: "Çfarë do të thotë çmimi në lekë?", answer: notice ? "Shifrat e njoftimit janë në lekë për litër dhe nuk janë konvertuar nga euro." : usableFx ? `Është vetëm përllogaritje: EUR/L × ${number(usableFx.rate, 4)} ALL për EUR, me kurs të datës ${sqDate(usableFx.date)}. Nuk është matje e çmimit në pompë dhe nuk përfshin kursin ose tarifat e bankës suaj.` : "Konvertimi në lekë nuk disponohet pa një kurs të vlefshëm dhe të datuar. Vlerat në EUR mbeten të përdorshme si referencë; nuk përdorim kurs të hamendësuar." },
     { question: "A tregon harta çmimin e çdo stacioni?", answer: "Jo. Harta ndihmon të gjeni stacione të listuara, largësinë e përafërt dhe oraret kur disponohen. Për Shqipërinë nuk kemi çmime të verifikuara për pompat; çmime pikash shfaqen vetëm për Francën, nga burimi zyrtar francez." },
   ];
-  return { notice, fuels, comparisons, verified, unavailable, date, dateLabel, source: unavailable ? "asnjë burim i licencuar për ripërdorim" : source ?? "Burimi i këtij leximi nuk është verifikuar", sourceUrl, fx: usableFx, stale, answer, faqs, price, number };
+  return { notice, fuels, comparisons, verified, unavailable, date, dateLabel, source: unavailable ? "asnjë burim që lejon ripërdorimin" : source ?? "Burimi i këtij leximi nuk është verifikuar", sourceUrl, fx: usableFx, stale, answer, faqs, price, number };
 }
 
 export function sqAlbaniaSchema(data: LatestEurope | null) {

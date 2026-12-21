@@ -1,13 +1,13 @@
 /* Shared homepage primitives and the FuelPulse instrument. The Living Road hero lives in components/home/livingRoad/livingRoad.css. */
-.homeEyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--home-emerald); font-size: 11px; line-height: 1.2; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; }
+.homeEyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--home-emerald); font-size: 12px; line-height: 1.2; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .homeStatusDot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #6ceab9; box-shadow: 0 0 0 4px rgba(108, 234, 185, 0.11); }
 .homeStatusDot-stale { background: #ffb84d; box-shadow: 0 0 0 4px rgba(255, 184, 77, 0.12); }
 .homeStatusDot-unknown { background: #9ca9a3; box-shadow: none; }
-.homeButton { min-height: 50px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 7px; color: #eef8f3; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease; }
-.homeButtonPrimary { color: #07130f; border-color: #64efba; background: #64efba; box-shadow: 0 12px 26px rgba(34, 190, 137, 0.19); }
+.homeButton { min-height: 50px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; color: #eef8f3; font-size: 14px; font-weight: 700; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease; }
+.homeButtonPrimary { color: #07130f; border-color: #64efba; background: #64efba;  }
 .homeButtonGhost { background: rgba(4, 13, 10, 0.28); backdrop-filter: blur(8px); }
 .homeButton:hover { transform: translateY(-2px); }
-.homeButtonPrimary:hover { background: #83f5cd; box-shadow: 0 16px 32px rgba(34, 190, 137, 0.24); }
+.homeButtonPrimary:hover { background: #83f5cd;  }
 .homeButtonGhost:hover { border-color: rgba(101, 238, 187, 0.48); background: rgba(101, 238, 187, 0.08); }
 .homeButton:active { transform: translateY(0); }
 .homeButton:focus-visible { outline: 3px solid #ffbd59; outline-offset: 4px; }
@@ -23,55 +23,55 @@
 :root[data-theme="light"] .homePulseShell { background: #faf9f4; box-shadow: 0 28px 58px rgba(23, 54, 44, 0.1); }
 
 .homePulseToolbar { min-height: 102px; padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; gap: 22px; border-bottom: 1px solid var(--home-line); }
-.homePulseCountry span { display: block; color: var(--home-dim); font-size: 9px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.homePulseCountry span { display: block; color: var(--home-dim); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .homePulseCountry strong { margin-top: 8px; display: flex; align-items: center; gap: 10px; font-size: clamp(25px, 3vw, 38px); line-height: 1; letter-spacing: -0.045em; }
 .homePulseCountry img { width: 28px; height: 20px; border-radius: 3px; object-fit: cover; }
 .homePulseControls { min-width: 0; display: flex; align-items: end; gap: 8px; }
 .homePulseControls .tripSelectField { width: min(270px, 28vw); }
-.homePulseControls .tripSelectField label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+.homePulseControls .tripSelectField label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 .homePulseControls .tripSelectTrigger { min-height: 42px; border-radius: 5px; }
-.homePulseUtility { min-height: 42px; padding: 0 13px; border: 1px solid var(--home-line); border-radius: 5px; color: var(--home-cream); background: transparent; font-size: 11px; font-weight: 750; cursor: pointer; }
+.homePulseUtility { min-height: 42px; padding: 0 13px; border: 1px solid var(--home-line); border-radius: 5px; color: var(--home-cream); background: transparent; font-size: 12px; font-weight: 750; cursor: pointer; }
 .homePulseUtility:hover { border-color: color-mix(in srgb, var(--home-emerald) 42%, transparent); background: color-mix(in srgb, var(--home-emerald) 6%, transparent); }
 .homePulseUtility:focus-visible { outline: 3px solid #ffbd59; outline-offset: 3px; }
 
 .homePulseCountryRail { padding: 10px 24px; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--home-line); }
-.homePulseCountryRail button { flex: 0 0 auto; min-height: 32px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; color: var(--home-dim); background: transparent; font-size: 10px; font-weight: 700; cursor: pointer; }
+.homePulseCountryRail button { flex: 0 0 auto; min-height: 38px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; color: var(--home-dim); background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; }
 .homePulseCountryRail button:hover, .homePulseCountryRail button.is-active { color: var(--home-cream); border-bottom-color: var(--home-emerald); }
 .homePulseCountryRail button:focus-visible { outline: 3px solid #ffbd59; outline-offset: 1px; }
 .homePulseCountryRail img { width: 17px; height: 12px; border-radius: 2px; object-fit: cover; }
 
 .homePulseBody { min-height: 490px; display: grid; grid-template-columns: minmax(340px, 0.78fr) minmax(0, 1.22fr); }
 .homePulsePriceBoard { min-width: 0; border-right: 1px solid var(--home-line); }
-.homePulseColumnLabel { min-height: 55px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; color: var(--home-dim); font-size: 8px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase; border-bottom: 1px solid var(--home-line); }
+.homePulseColumnLabel { min-height: 55px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; color: var(--home-dim); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 1px solid var(--home-line); }
 .homePulsePriceRow { width: 100%; min-height: 142px; padding: 20px 22px; display: grid; grid-template-columns: 30px minmax(110px, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; column-gap: 13px; border: 0; border-bottom: 1px solid var(--home-line); color: var(--home-cream); background: transparent; text-align: left; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
 .homePulsePriceRow:last-child { border-bottom: 0; }
 .homePulsePriceRow:hover, .homePulsePriceRow.is-active { color: var(--home-emerald); background: color-mix(in srgb, var(--home-emerald) 6%, transparent); }
 .homePulsePriceRow:focus-visible { outline: 3px solid #ffbd59; outline-offset: -3px; }
-.homePulsePriceIndex { grid-row: 1 / 3; align-self: start; padding-top: 7px; color: var(--home-dim); font-size: 9px; font-weight: 800; letter-spacing: 0.1em; }
+.homePulsePriceIndex { grid-row: 1 / 3; align-self: start; padding-top: 7px; color: var(--home-dim); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
 .homePulsePriceName { min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
 .homePulsePriceName i { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
-.homePulsePriceName small { display: block; overflow: hidden; color: var(--home-dim); font-size: 7px; font-weight: 700; letter-spacing: 0.06em; text-overflow: ellipsis; white-space: nowrap; }
+.homePulsePriceName small { display: block; overflow: hidden; color: var(--home-dim); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-overflow: ellipsis; white-space: nowrap; }
 .homePulsePriceRow strong { justify-self: end; font-size: clamp(29px, 3.2vw, 43px); font-weight: 700; line-height: 1; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
-.homePulseDelta { grid-column: 2 / 4; justify-self: end; color: #74e8ba; font-size: 10px; font-weight: 800; }
+.homePulseDelta { grid-column: 2 / 4; justify-self: end; color: var(--home-emerald); font-size: 12px; font-weight: 800; }
 .homePulseDelta.is-up { color: var(--home-amber); }
 
 .homePulseChartPanel { position: relative; min-width: 0; padding: 28px 28px 22px; display: flex; flex-direction: column; overflow: hidden; }
 .homePulseChartPanel::before { content: ""; position: absolute; inset: 0; opacity: 0.28; pointer-events: none; background-image: linear-gradient(var(--home-line) 1px, transparent 1px), linear-gradient(90deg, var(--home-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: linear-gradient(to bottom, transparent, #000 34%, #000); }
 .homePulseChartHeader { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-.homePulseChartHeader span { display: block; color: var(--home-dim); font-size: 9px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.homePulseChartHeader span { display: block; color: var(--home-dim); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .homePulseChartHeader strong { display: block; margin-top: 7px; font-size: 21px; letter-spacing: -0.035em; }
-.homePulseChartHeader small { color: var(--home-dim); font-size: 10px; font-weight: 700; }
+.homePulseChartHeader small { color: var(--home-dim); font-size: 12px; font-weight: 700; }
 .homePulseStats { position: relative; z-index: 1; margin: 24px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--home-line); border-bottom: 1px solid var(--home-line); }
 .homePulseStats div { min-width: 0; padding: 14px 10px; border-left: 1px solid var(--home-line); }
 .homePulseStats div:first-child { padding-left: 0; border-left: 0; }
-.homePulseStats dt { color: var(--home-dim); font-size: 7px; font-weight: 800; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
+.homePulseStats dt { color: var(--home-dim); font-size: 11px; font-weight: 800; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }
 .homePulseStats dd { margin: 6px 0 0; overflow: hidden; color: var(--home-cream); font-size: 12px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
 .homePulseChart { position: relative; z-index: 1; width: 100%; min-height: 250px; margin-top: auto; color: var(--home-emerald); overflow: visible; }
 .homePulseUnavailable { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; align-content: center; text-align: center; color: var(--home-dim); }
 .homePulseUnavailable span { color: var(--home-emerald); font-size: 48px; }
 .homePulseUnavailable p { max-width: 340px; margin: 12px 0 0; font-size: 13px; line-height: 1.6; }
 
-.homePulseFooter { min-height: 68px; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--home-line); color: var(--home-dim); font-size: 10px; line-height: 1.5; }
+.homePulseFooter { min-height: 68px; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--home-line); color: var(--home-dim); font-size: 12px; line-height: 1.5; }
 .homePulseFooter p { max-width: 560px; margin: 0; }
 .homePulseFooter b { color: var(--home-cream); }
 .homePulseFooter a { color: var(--home-emerald); text-decoration: underline; text-underline-offset: 3px; }
@@ -117,8 +117,8 @@
 
 @media (max-width: 390px) {
   .homePulsePriceRow { grid-template-columns: 21px minmax(80px, 1fr) auto; }
-  .homePulsePriceIndex { font-size: 8px; }
-  .homePulsePriceName { font-size: 11px; }
+  .homePulsePriceIndex { font-size: 11px; }
+  .homePulsePriceName { font-size: 12px; }
   .homePulsePriceRow strong { font-size: 25px; }
 }
 
@@ -134,6 +134,6 @@
 /* Native-currency values and long regional fuel names must fit independently. */
 .homePulsePriceRow { grid-template-columns: 24px minmax(0, 1fr) max-content; column-gap: 10px; }
 .homePulsePriceName { display: grid; grid-template-columns: 7px minmax(0, 1fr); gap: 5px 8px; overflow-wrap: anywhere; line-height: 1.25; }
-.homePulsePriceName small { grid-column: 2; white-space: normal; overflow: visible; font-size: 8px; }
+.homePulsePriceName small { grid-column: 2; white-space: normal; overflow: visible; font-size: 11px; }
 .homePulsePriceRow strong { font-size: clamp(19px, 2.2vw, 32px); white-space: nowrap; }
 @media (max-width: 420px) { .homePulsePriceRow { grid-template-columns: 16px minmax(0, 1fr) max-content; column-gap: 6px; } .homePulsePriceRow strong { font-size: 20px; } }

@@ -6,9 +6,10 @@ import type { TDict } from "../../../locales";
 import type { Currency } from "../../../models/currency";
 import type { FxRates } from "../../../utils/currency";
 import { fuelLabel, getEurPrice } from "../../../utils/fuel";
-import { regionalAmount, regionalDate, regionalNames, resolveRegionalPrice } from "../../../config/regionalNotices";
-import { formatFuelPrice } from "../../../utils/priceDisplay";
-import { describeMarketDate, marketDate } from "../../../models/marketDate";
+import { regionalNames, resolveRegionalPrice } from "../../../config/regionalNotices";
+import { formatNumber } from "../../../utils/localeFormat";
+import PumpPriceField from "../../content/PumpPriceField";
+import { countryLabel } from "../../../utils/countryLabel";
 import { tripSearch } from "../../../utils/trip";
 import { RoadCar, RouteTrail, ScenePlate } from "./SceneLayers";
 import { ROAD_SCENE, pct } from "./scenes";
@@ -27,6 +28,9 @@ type Props = {
   currency: Currency;
   fxRates: FxRates | null;
   allPerEur: number;
+  /** Price typed by the visitor (EUR/L), shared with the quick tools. */
+  ownPrice: number | null;
+  onOwnPriceChange: (eur: number | null) => void;
   km: number;
   consumption: number;
   onKmChange: (km: number) => void;
@@ -37,38 +41,34 @@ const copy = {
   en: {
     kicker: "Journey estimate",
     title: "See the fuel cost of the drive ahead.",
-    text: "Set the distance and your car's consumption. The estimate uses the selected national reference price, not a promise of what one pump will charge.",
+    text: "Set the distance and your car's consumption. The estimate starts from the dated price shown below, and you can type the price you see at the pump.",
     distance: "Distance",
     consumption: "Consumption",
     fuel: "Fuel",
     litres: "Fuel needed",
     cost: "Estimated fuel cost",
-    basis: "Price used",
     noData: "Reference prices are not available right now, so no cost is shown.",
-    noPrice: (fuel: string, country: string) => `No ${fuel} reference price is reported for ${country}. Choose another market, or enter the pump price you see in the trip calculator.`,
+    noPrice: (fuel: string, country: string) => `No ${fuel} reference price is reported for ${country}. Enter the pump price you see, or choose another market.`,
     invalid: `Enter a distance up to ${JOURNEY_KM_LIMIT.toLocaleString("en-GB")} km and a consumption up to ${JOURNEY_CONSUMPTION_LIMIT} L/100 km, both above zero.`,
     full: "Open the full trip calculator",
     fullNote: "Multi-country legs and return trips. Fill-up and budget tools are further down this page.",
     schematic: "Road positions are schematic, not a map.",
-    perLitre: "/L",
   },
   sq: {
     kicker: "Vlerësimi i udhëtimit",
     title: "Shiko koston e karburantit për rrugën përpara.",
-    text: "Vendos distancën dhe konsumin e makinës. Vlerësimi përdor çmimin orientues kombëtar të zgjedhur, jo një premtim për çmimin e një pompe të caktuar.",
+    text: "Vendos distancën dhe konsumin e makinës. Vlerësimi nis nga çmimi i datuar më poshtë dhe mund të shkruash çmimin që sheh në pompë.",
     distance: "Distanca",
     consumption: "Konsumi",
     fuel: "Karburanti",
     litres: "Karburanti i nevojshëm",
     cost: "Kostoja e vlerësuar",
-    basis: "Çmimi i përdorur",
     noData: "Çmimet orientuese nuk janë të disponueshme tani, prandaj nuk shfaqet kosto.",
-    noPrice: (fuel: string, country: string) => `Nuk raportohet çmim orientues për ${fuel} në ${country}. Zgjidh një treg tjetër ose shëno çmimin që sheh në pompë te llogaritësi i udhëtimit.`,
-    invalid: `Vendos një distancë deri në ${JOURNEY_KM_LIMIT.toLocaleString("sq-AL")} km dhe një konsum deri në ${JOURNEY_CONSUMPTION_LIMIT} L/100 km, të dyja mbi zero.`,
+    noPrice: (fuel: string, country: string) => `Nuk raportohet çmim orientues për ${fuel} në ${country}. Shkruaj çmimin që sheh në pompë ose zgjidh një treg tjetër.`,
+    invalid: `Vendos një distancë deri në ${formatNumber(JOURNEY_KM_LIMIT, "sq")} km dhe një konsum deri në ${JOURNEY_CONSUMPTION_LIMIT} L/100 km, të dyja mbi zero.`,
     full: "Hap llogaritësin e plotë të udhëtimit",
     fullNote: "Disa vende dhe udhëtime vajtje-ardhje. Mjetet për mbushje dhe buxhet janë më poshtë në këtë faqe.",
     schematic: "Pozicionet në rrugë janë skematike, jo hartë.",
-    perLitre: "/L",
   },
 } as const;
 
@@ -142,16 +142,16 @@ function NumberField({ label, unit, value, min, max, step, sliderMax, onCommit }
 }
 
 export default function JourneyShowcase(props: Props) {
-  const { t, lang, data, country, selected, fuelType, setFuelType, currency, fxRates, allPerEur, km, consumption, onKmChange, onConsumptionChange } = props;
+  const { t, lang, data, country, selected, fuelType, setFuelType, currency, fxRates, allPerEur, ownPrice, onOwnPriceChange, km, consumption, onKmChange, onConsumptionChange } = props;
   const c = copy[lang];
   const theme = useSceneTheme();
   const sceneRef = useRef<HTMLDivElement>(null);
   const trailRef = useRef<SVGPathElement>(null);
   const seen = useSeenOnce(sceneRef);
   const regional = resolveRegionalPrice(country, fuelType, allPerEur);
-  const priceEur = regional?.eur ?? getEurPrice(selected, fuelType);
+  const referenceEur = getEurPrice(selected, fuelType);
+  const priceEur = ownPrice ?? regional?.eur ?? referenceEur;
   const estimate = estimateJourney(km, consumption, priceEur);
-  const dated = describeMarketDate(marketDate(selected, data?.as_of), lang);
   const fuelName = regional ? regionalNames[regional.fuel][lang === "sq" ? 1 : 0] : fuelLabel(t, fuelType);
   const progress = seen && estimate.status !== "invalid" ? journeyProgress(km) : 0;
   const markers = useMemo(() => ROAD_SCENE.markers.map((value) => {
@@ -162,10 +162,10 @@ export default function JourneyShowcase(props: Props) {
   const legCountry = /^[\p{L} .'-]{1,80}$/u.test(country) ? country : "Albania";
   const legKm = estimate.status === "invalid" ? "100" : String(Math.round(km * 10) / 10);
   const cons = estimate.status === "invalid" ? "7" : String(Math.round(consumption * 10) / 10);
-  const fullHref = `/trip-cost-calculator${tripSearch({ legs: [{ country: legCountry, km: legKm }], consumption: cons, fuel: fuelType, roundTrip: false })}`;
+  const fullHref = `/trip-cost-calculator${tripSearch({ legs: [{ country: legCountry, km: legKm, ...(ownPrice ? { price: String(Math.round(ownPrice * 1000) / 1000) } : {}) }], consumption: cons, fuel: fuelType, roundTrip: false })}`;
 
-  const litres = estimate.litres == null ? "—" : `${estimate.litres.toFixed(1)} L`;
-  const cost = formatJourneyCost(country, estimate.costEur, currency, fxRates, allPerEur);
+  const litres = estimate.litres == null ? "—" : `${formatNumber(estimate.litres, lang, { min: 1, max: 1 })} L`;
+  const cost = formatJourneyCost(country, estimate.costEur, currency, fxRates, allPerEur, lang);
 
   return (
     <section id="journey" className="lrJourney" data-theme-art={theme} aria-labelledby="home-journey-title" tabIndex={-1}>
@@ -198,22 +198,19 @@ export default function JourneyShowcase(props: Props) {
             ))}
           </div>
 
+          <PumpPriceField key={`${country}|${fuelType}`} className="lrPumpPrice" lang={lang} country={country} allPerEur={allPerEur} own={ownPrice} regional={regional}
+            referenceEur={referenceEur} referenceDate={data?.as_of} onChange={onOwnPriceChange} />
+
           <dl className="lrReadout" aria-live="polite" aria-atomic="true">
             <div><dt>{c.litres}</dt><dd>{litres}</dd></div>
             <div className="lrReadoutCost"><dt>{c.cost}</dt><dd>{cost}</dd></div>
           </dl>
 
-          <p className={`lrBasis${estimate.status === "ok" ? "" : " is-warning"}`} role={estimate.status === "ok" ? undefined : "status"}>
-            {estimate.status === "invalid"
-              ? c.invalid
-              : estimate.status === "noPrice"
-                ? ((data || regional) ? c.noPrice(fuelName, country) : c.noData)
-                : regional
-                  ? <><b>{c.basis}</b> {fuelName} · {country} · {regionalAmount(String(regional.amount), regional.notice.currency, lang)}{c.perLitre} · {regionalDate(regional.notice.date, lang)}</>
-                  : <><b>{c.basis}</b> {fuelName} · {country} · {formatFuelPrice(country, priceEur, currency, fxRates)}{c.perLitre} · {data ? dated.plain : t.notAvailable}</>}
-          </p>
+          {estimate.status === "ok" ? null : <p className="lrBasis is-warning" role="status">
+            {estimate.status === "invalid" ? c.invalid : data || regional ? c.noPrice(fuelName, countryLabel(country, lang)) : c.noData}
+          </p>}
 
-          <Link className="homeButton homeButtonPrimary lrFullCalc" to={fullHref}>{c.full}<span aria-hidden="true">↗</span></Link>
+          <Link className="homeButton homeButtonPrimary lrFullCalc" to={fullHref}>{c.full}<span aria-hidden="true">↗︎</span></Link>
           <p className="lrFullNote">{c.fullNote}</p>
         </div>
       </div>

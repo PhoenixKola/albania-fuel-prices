@@ -1,3 +1,4 @@
+import { formatDate } from "../../src/utils/localeFormat";
 import { diesel, euros, greece, roundTrip } from "./reference";
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
@@ -5,6 +6,8 @@ import { resolve } from "node:path";
 import { tripSearch, defaultTrip } from "../../src/utils/trip";
 
 const origin = "https://karburantisot.com";
+// A picture still loading when a test ends must not count as a failure.
+test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 async function isolate(page: Page, options: { blockedAds?: boolean; noFx?: boolean; noPrices?: boolean; advertising?: boolean | null } = {}) {
   // Keep historical calculator regression fixtures at a fixed date before the board closure.
   await page.clock.setFixedTime(new Date("2026-12-17T12:00:00Z"));
@@ -67,7 +70,7 @@ test("detour tool shows dated arithmetic, translates, and remains usable on narr
   expect(counters.adsenseScripts).toBe(0);
   expect(counters.errors).toEqual([]);
 });
-test("detour page explains missing pump prices without JavaScript", async ({ browser }) => {
+test("detour page shows a worked result without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.route("**/*", async (route) => {
@@ -78,7 +81,7 @@ test("detour page explains missing pump prices without JavaScript", async ({ bro
   });
   await page.goto(`${origin}/fuel-detour-calculator`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fuel detour calculator");
-  await expect(page.locator(".detourPage")).toContainText("Enter the missing pump prices above to calculate the difference.");
+  await expect(page.locator(".detourPage")).toContainText("€");
   await expect(page.locator(".detourPage")).toContainText("not a guaranteed saving");
   await context.close();
 });
@@ -125,11 +128,10 @@ test("polished travel UI follows the active theme and keeps compact CTAs", async
   await page.goto(`${origin}/trip-cost-calculator`);
   await expect(page.locator(".travelHeroArt")).toHaveCSS("color", "rgb(8, 123, 88)");
   await expect(page.locator(".tripResults")).toHaveCSS("color", "rgb(16, 35, 29)");
-  const lightResult = await page.locator(".tripResults").evaluate((element) => getComputedStyle(element).backgroundImage);
-  expect(lightResult).not.toContain("rgb(18, 54, 40)");
+  await expect(page.locator(".tripResults")).not.toHaveCSS("background-color", "rgb(18, 54, 40)");
 
   const cta = page.locator(".travelLinks .editorialAction").first();
-  await expect(cta).toHaveCSS("border-radius", "9px");
+  await expect(cta).toHaveCSS("border-radius", "10px");
   expect((await cta.boundingBox())?.height).toBeLessThanOrEqual(42);
   await cta.focus();
   await expect(cta).toHaveCSS("outline-style", "solid");
@@ -140,11 +142,10 @@ test("polished travel UI follows the active theme and keeps compact CTAs", async
   await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
   await expect(page.locator(".travelHeroArt")).toHaveCSS("color", "rgb(196, 246, 225)");
   await expect(page.locator(".tripResults")).toHaveCSS("color", "rgb(239, 255, 246)");
-  const darkResult = await page.locator(".tripResults").evaluate((element) => getComputedStyle(element).backgroundImage);
-  expect(darkResult).toContain("rgb(18, 54, 40)");
-  await expect(page.locator(".travelLinks .editorialActionPrimary")).toHaveCSS("color", "rgb(6, 32, 25)");
-  await expect(page.locator(".travelLinks .editorialActionPrimary")).toHaveCSS("background-color", "rgb(97, 239, 189)");
-  await expect(page.locator(".travelLinks .editorialAction:not(.editorialActionPrimary)")).toHaveCSS("color", "rgb(237, 248, 243)");
+  await expect(page.locator(".tripResults")).toHaveCSS("background-color", "rgb(18, 54, 40)");
+  await expect(page.locator(".tripResults .btn-primary")).toHaveCSS("color", "rgb(6, 32, 25)");
+  await expect(page.locator(".tripResults .btn-primary")).toHaveCSS("background-color", "rgb(97, 239, 189)");
+  await expect(page.locator(".travelLinks .editorialAction").first()).toHaveCSS("color", "rgb(237, 248, 243)");
   await expect(page.locator(".travelExample .editorialAction")).toHaveCSS("color", "rgb(237, 248, 243)");
 
   await page.goto(`${origin}/fuel-prices/albania`);
@@ -287,7 +288,7 @@ test("missing price and FX, stale dates and offline data stay explicit", async (
   await page.getByRole("combobox", { name: "Country", exact: true }).click();
   await page.getByRole("option", { name: "Greece", exact: true }).click();
   await expect(page.locator(".tripTotal")).toHaveText(euros(greece.diesel_eur! * 7));
-  await expect(page.getByText("ALL conversion unavailable", { exact: false })).toBeVisible();
+  await expect(page.getByText("use an approximate rate", { exact: false })).toBeVisible();
   await expect(page.getByText("These reference prices may be out of date", { exact: false }).first()).toBeVisible();
   expect(counters.errors).toEqual([]);
 });
@@ -295,16 +296,20 @@ test("missing price and FX, stale dates and offline data stay explicit", async (
 test("offline feed does not prevent route planning", async ({ page }) => {
   const counters = await isolate(page, { noPrices: true, noFx: true });
   await page.goto(`${origin}/trip-cost-calculator`);
-  await expect(page.getByLabel(/Your pump price/)).toBeVisible();
+  await expect(page.getByLabel(/Pump price/)).toBeVisible();
   await page.getByRole("button", { name: "Add country" }).click();
   await expect(page.locator(".tripLeg")).toHaveCount(2);
-  await expect(page.locator(".tripTotal")).toHaveText("—");
+  await expect(page.locator(".tripTotal")).toContainText("€");
   expect(counters.errors).toEqual([]);
 });
 
 test("first visit, decline, accept and footer preference changes gate Adsterra", async ({ page }) => {
   const counters = await isolate(page, { advertising: null });
   await page.goto(origin);
+  const bar = page.getByRole("region", { name: "Privacy choices" });
+  await expect(bar).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await bar.getByRole("button").first().click();
   await expect(page.getByRole("dialog", { name: "Privacy choices" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Close privacy choices" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
@@ -561,7 +566,7 @@ test("built pages work without JavaScript and expose canonical, schema, sitemap 
     await page.goto(`${origin}${path}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}${path}`);
-    await expect(page.locator("body")).toContainText(latest.as_of);
+    await expect(page.locator("body")).toContainText(formatDate(latest.as_of, "en"));
     const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() ?? "{}");
     expect(schema.url).toBe(`${origin}${path}`);
     expect(sitemap).toContain(`${origin}${path}`);
@@ -688,7 +693,7 @@ test("priority landing pages ship unique metadata, one H1 and slashless canonica
     { path: "/fuel-prices/croatia", file: "dist/fuel-prices/croatia.html", title: "Croatia Fuel Prices | Petrol, Diesel & LPG per Litre" },
     { path: "/fuel-prices/greece", file: "dist/fuel-prices/greece.html", title: "Greece Fuel Prices | Petrol & Diesel vs Albania" },
     { path: "/fuel-prices/portugal", file: "dist/fuel-prices/portugal.html", title: "Portugal Fuel Prices | Petrol, Diesel & LPG per Litre" },
-    { path: "/insights", file: "dist/insights.html", title: "Albania Fuel Price Analysis & Balkan Market Insights" },
+    { path: "/insights", file: "dist/insights.html", title: "Fuel Price Guides for Albania | Costs, Borders & LPG" },
     { path: "/stations", file: "dist/stations.html", title: "Fuel Stations Near Me | Map, Distance & Opening Hours" },
   ];
   const titles = new Set<string>();
@@ -707,11 +712,12 @@ test("priority landing pages ship unique metadata, one H1 and slashless canonica
   expect(sitemap).not.toMatch(/<loc>[^<]+\/<\/loc>/);
 });
 
-test("Albania trip budget requires an entered pump price after the board closure", async ({ page }) => {
+test("Albania trip budget starts from the last known price and accepts the pump price after the board closure", async ({ page }) => {
   await isolate(page);
   await page.clock.setFixedTime(new Date("2026-12-19T15:00:00Z"));
   await page.goto(origin + "/trip-cost-calculator");
-  await expect(page.locator(".tripTotal")).toHaveText("\u2014");
-  await page.getByLabel("Your pump price (EUR/L)").fill("1.80");
+  await expect(page.locator(".tripTotal")).toHaveText(euros(12.67));
+  await expect(page.locator(".pumpPrice")).toContainText("Last known price");
+  await page.getByLabel("Pump price (ALL/L)").fill("180");
   await expect(page.locator(".tripTotal")).toHaveText(euros(12.6));
 });

@@ -1,6 +1,7 @@
+import { formatDate, formatNumber } from "../utils/localeFormat";
 export const sq = {
   title: "Karburanti Sot",
-  subtitleAsOf: (d: string) => `Java e referencës BE: ${d}`,
+  subtitleAsOf: (d: string) => `Çmimet e BE-së ${d}`,
   subtitleLoading: "Po ngarkohen të dhënat…",
   region: (r: string) => `Rajoni: ${r}`,
   selectCountry: "Zgjidh një shtet",
@@ -113,7 +114,7 @@ export const sq = {
   stationsPlacePrompt: "Shkruani të paktën dy shkronja për të kërkuar.",
   stationsPlaceResults: (n: number) => `${n} vende të gjetura`,
   stationsNoPlaces: "S’u gjet asnjë vend. Provoni një shkrim tjetër.",
-  stationsPlacesSource: (date: string) => `Lista e vendeve u mor më ${new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))} nga`,
+  stationsPlacesSource: (date: string) => `Lista e vendeve u mor më ${formatDate(date, "sq", { month: "long" })} nga`,
   stationsNearPlace: (place: string) => `Pranë vendit ${place}`,
   stationsGpsMode: "Sipas vendndodhjes suaj",
   stationsManualMode: "Vend i zgjedhur",
@@ -121,7 +122,7 @@ export const sq = {
   stationsNext: "Para",
   stationsPage: (page: number, total: number) => `Faqja ${page} nga ${total}`,
   stationsUnnamed: "Pikë karburanti pa emër",
-  stationsDistance: (km: number) => km < 1 ? `${Math.round(km * 1000)} m` : `${new Intl.NumberFormat("sq-AL", { maximumFractionDigits: 1 }).format(km)} km`,
+  stationsDistance: (km: number) => km < 1 ? `${Math.round(km * 1000)} m` : `${formatNumber(km, "sq", { max: 1 })} km`,
   stationsMapLabel: "Harta e pikave të karburantit pranë",
   stationsMapZoomControls: "Kontrollet e zmadhimit të hartës",
   stationsZoomIn: "Zmadho hartën",
@@ -129,7 +130,7 @@ export const sq = {
   stationsLocationError: (code: "unsupported" | "insecure" | "denied" | "unavailable" | "timeout") => ({ unsupported: "Ky shfletues nuk e mbështet vendndodhjen. Zgjidhni një vend.", insecure: "Vendndodhja kërkon lidhje të sigurt. Zgjidhni një vend.", denied: "Leja e vendndodhjes u refuzua. Lejojeni te cilësimet e shfletuesit ose zgjidhni një vend.", unavailable: "Vendndodhja nuk gjendet. Kontrolloni cilësimet e pajisjes ose zgjidhni një vend.", timeout: "Marrja e vendndodhjes zgjati tepër. Provoni përsëri ose zgjidhni një vend." })[code],
   stationsProviderError: (code: "timeout" | "busy" | "provider" | "invalid" | "network") => ({ timeout: "Kërkimi i pikave zgjati tepër. Provoni përsëri ose ulni rrezen.", busy: "Shërbimi i pikave është i ngarkuar. Provoni pak më vonë.", provider: "Shërbimi i pikave nuk disponohet përkohësisht. Provoni përsëri.", invalid: "Shërbimi ktheu përgjigje të pavlefshme. Provoni përsëri.", network: "Lidhja me shërbimin dështoi. Kontrolloni internetin dhe provoni përsëri." })[code],
   stationsPreviouslyLoaded: "Po shfaqen rezultatet e mëparshme për të njëjtin vend dhe rreze. Rifreskimi dështoi; të dhënat mund të kenë ndryshuar.",
-  stationsSnapshotDate: (date: string) => `Regjistri i pikave në Shqipëri i verifikuar së fundi: ${new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))}`,
+  stationsSnapshotDate: (date: string) => `Regjistri i pikave në Shqipëri i verifikuar së fundi: ${formatDate(date, "sq", { month: "long" })}`,
   stationsRetrievedNow: "Kërkimi u bë tani; të dhënat e pikave mund të jenë më të vjetra.",
 
   heroTitle: "Çmimet e karburantit në Shqipëri dhe Europë, të shpjeguara qartë",
@@ -140,10 +141,10 @@ export const sq = {
   heroShowcaseBadge: "T\u00eb dh\u00ebna me dat\u00eb burimi \u00b7 Mbulim n\u00eb Evrop\u00eb",
   heroShowcaseTitle: "\u00c7mimet e karburantit n\u00eb Evrop\u00eb, t\u00eb thjeshtuara bukur.",
   heroShowcaseSubtitle:
-    "Krahaso shtetet, ndiq p\u00ebrdit\u00ebsimet ditore dhe gjej pikat m\u00eb t\u00eb af\u00ebrta me nj\u00eb aplikacion premium p\u00ebr vendime m\u00eb t\u00eb zgjuara n\u00eb rrug\u00eb.",
+    "Krahaso shtetet, ndiq çmimet javore të BE-së dhe gjej pikat më të afërta.",
   heroShowcasePrimaryCta: "Shiko \u00e7mimet",
   heroShowcaseSecondaryCta: "Gjej pikat",
-  heroShowcaseTrust1: "P\u00ebrdit\u00ebsime ditore",
+  heroShowcaseTrust1: "Çmime javore të BE-së",
   heroShowcaseTrust2: "Mbulim n\u00eb Evrop\u00eb",
   heroShowcaseTrust3: "Krahasim n\u00eb sekonda",
   heroShowcaseFloat1: (n: number) => `${n} shtete`,
@@ -201,23 +202,23 @@ export const sq = {
   homeCalculatorKicker: "KOMPJUTERI I RRUGËS",
   homeCalculatorTitle: "Ktheje çmimin e pompës në shifrën tënde.",
   homeCalculatorSubtitle: "Llogarit një furnizim, kthe një buxhet në litra ose vlerëso të gjithë udhëtimin me tregun e zgjedhur sipër.",
-  homeStoryKicker: "HISTORIA E FUNDIT E REGJISTRUAR E TREGUT",
-  homeStoryTitle: "Shifrat, të interpretuara.",
+  homeStoryKicker: "ÇMIMET E KËSAJ JAVE",
+  homeStoryTitle: "Çfarë tregojnë shifrat.",
   homeStorySubtitle: "Referenca më e fundit javore e BE-së, me çmimet minimale, maksimale dhe diferencat e tyre.",
-  homeTransparencyKicker: "PANEL I HAPUR INSTRUMENTESH",
-  homeTransparencyTitle: "Shiko saktësisht çfarë fshihet pas leximit.",
-  homeTransparencySubtitle: "Burimet, logjika e përditësimit, metodologjia dhe udhëzuesi i plotë janë vetëm një prekje larg.",
+  homeTransparencyKicker: "BURIMET",
+  homeTransparencyTitle: "Nga vijnë çmimet.",
+  homeTransparencySubtitle: "Burimi, data dhe metoda për çdo shifër në këtë faqe.",
   homeAdvertisement: "Reklamë",
   homeStaleNotice: (date: string, days: number) =>
     `Të dhënat e tregut u përditësuan për herë të fundit më ${date}, ${days} ditë më parë. Lexoji këto shifra si referencë deri në përditësimin tjetër.`,
   homeTrendUnavailableTitle: "Sinjali i trendit nuk është i disponueshëm",
   homeTrendUnavailableText: "Nuk ka mjaft lexime të fundit për të vizatuar një vijë të besueshme 30-ditore për këtë treg dhe karburant.",
 
-  editorialTitle: "Përmbledhja e çmimeve të sotme të karburantit",
+  editorialTitle: "Çmimet e kësaj jave në BE",
   editorialEmpty:
-    "Të dhënat e çmimeve për këtë krahasim janë përkohësisht të padisponueshme. Ky seksion normalisht ofron një përmbledhje editoriale që thekson cilat vende kanë karburantin më të lirë dhe më të shtrenjtë, së bashku me hendekun aktual të çmimeve në rajon.",
+    "Çmimet për këtë krahasim nuk disponohen tani. Zakonisht këtu shfaqen shtetet e BE-së me karburantin më të lirë dhe më të shtrenjtë të javës.",
   editorialLead:
-    "Kjo përmbledhje i kthen të dhënat aktuale sipas vendeve në një lexim të shpejtë të tregut. Qëllimi është të ndihmojë vizitorët të kuptojnë ku karburanti është relativisht më i lirë, ku është më i shtrenjtë dhe sa i madh është hendeku i çmimeve mes vendeve të shfaqura.",
+    "Çmimet kombëtare më të ulëta dhe më të larta në buletinin e kësaj jave të BE-së, dhe diferenca mes tyre.",
   editorialCheapestPetrol: "Benzina më e lirë",
   editorialMostExpensivePetrol: "Benzina më e shtrenjtë",
   editorialPetrolSpread: "Diferenca e benzinës në vendet e listuara",
@@ -433,7 +434,7 @@ export const sq = {
   stationsEditorialP1:
     "Mesataret kombëtare të çmimeve janë të dobishme si referencë tregu, por çmimi që paguani në pompë varet nga faktorë lokal. Pikat e pavarura mund të çmojnë më agresivisht se zinxhirët e markuar, vendet në qendër të qytetit shpesh kanë çmime më të larta dhe pikat e autostradave janë zakonisht më të shtrenjtat.",
   stationsEditorialP2:
-    "Regjimi tatimor mund të ndryshojë edhe në nivel nën-kombëtar në disa vende. Taksat rajonale, taksat mjedisore lokale ose edhe koha e dorëzimit të fundit me shumicë mund të krijojnë hendekë mes mesatares kombëtare dhe numrit në ekranin e pompës.",
+    "Taksat mund të ndryshojnë edhe brenda një shteti, dhe pikat furnizohen në ditë të ndryshme, ndaj dy pompa pranë njëra-tjetrës mund të kenë çmime të ndryshme.",
   stationsEditorialP3:
     "Përdor mjetin e pikave pranë bashkë me të dhënat kombëtare në faqen kryesore për dy sinjale të ndryshme planifikimi. Pamja e shtetit jep një referencë të përgjithshme çmimi; kjo faqe tregon vendndodhjet e pikave në hartë, largësinë e përafërt dhe oraret kur disponohen. Ajo nuk raporton çmimin aktual të pompës për secilën pikë.",
   stationsEditorialTipTitle: "Këshillë praktike",
@@ -453,56 +454,56 @@ export const sq = {
     "Për një rrugë ndërkufitare, krahasoni leximet e datuara dhe më pas kontrolloni pompat e arritshme, devijimet, pagesat rrugore dhe konsumin e automjetit. Një çmim orientues më i ulët nuk provon se devijimi kursen para.",
 
   // Rankings page editorial
-  rankingsEditorialTitle: "Kuptimi i renditjeve të çmimeve të karburantit në Europë",
+  rankingsEditorialTitle: "Si lexohet renditja",
   rankingsEditorialP1:
-    "Çmimet e karburantit në Europë mbulojnë një gamë të gjerë. Në krye gjeni vende me taksa të larta — zakonisht Skandinavia dhe Europa Perëndimore — ndërsa në fund gjeni vende me taksa më të ulëta ose subvencione.",
+    "Tabela i rendit shtetet e BE-së nga çmimi kombëtar më i lirë te më i shtrenjti për karburantin që zgjodhe. Radha për benzinën shpesh ndryshon nga ajo për naftën.",
   rankingsEditorialP2:
-    "Taksa është faktori më i madh. Në shumë vende të BE, më shumë se gjysma e çmimit final përbehet nga akciza dhe TVSH.",
+    "Taksat janë zakonisht arsyeja më e madhe e diferencës. Akciza dhe TVSH-ja së bashku janë shpesh rreth gjysma e çmimit në pompë, dhe çdo shtet vendos normat e veta.",
   rankingsEditorialP3:
-    "Subvencionet dhe kontrollet e çmimeve funksionojnë në drejtim të kundërt. Disa vende kufizojnë çmimet me pakicë. Këto ndërhyrje janë shpesh të përkohshme.",
+    "Disa qeveri kufizojnë çmimet ose ulin taksën e karburantit për një kohë. Kur një masë e tillë nis ose mbaron, shteti mund të lëvizë disa vende brenda një a dy javësh.",
   rankingsEditorialP4:
-    "Tabela e renditjes është më e dobishme kur e krahasoni me kohën. Një vend që leviz nga mesi në krye mund të jetë duke futur taksa të reja, ndërsa një vend që bie mund të jetë duke u përgjigjur me subvencione të përkohshme.",
+    "Vendi në renditje është relativ: një shtet mund të bjerë vetëm sepse të tjerët u bënë më të lirë. Shiko çmimin dhe ndryshimin, jo vetëm vendin.",
 
   // Methodology page
   methodologyPageTitle: "Metodologjia: Si Mbledh dhe Paraqet Karburanti Sot të Dhënat e Çmimeve",
   methodologyPageIntro:
-    "Transparenca rreth mbledhjes, përpunimit dhe shfaqjes së të dhënave është thelbësore. Kjo faqe shpjegon çdo hap të tubacionit të të dhënave.",
+    "Kur një shifër të ndihmon të vendosësh, duhet të dish nga vjen. Kjo faqe shpjegon si i mbledhim, i përpunojmë dhe i tregojmë të dhënat.",
   methodologySourcesTitle: "Burimet e të dhënave",
   methodologySourcesP1:
-    "Karburanti Sot merr të dhëna çmimesh nga burime publike të palëve të treta dhe mund të plotësojë mbulimin me referenca zyrtare ose statistikore kur janë të disponueshme.",
+    "Çmimet kombëtare për shtetet e BE-së vijnë nga një burim i vetëm: Buletini Javor i Naftës i Komisionit Evropian. Shqipëria dhe Kosova nuk janë në të, ndaj për to tregojmë njoftime zyrtare ose të raportuara, secilin me datën dhe burimin e vet. Çmime pikash shfaqim vetëm për Francën, nga të dhënat e hapura të qeverisë franceze.",
   methodologySourcesP2:
-    "Burimet specifike mund të ndryshojnë me kohën ndërsa ofruesit përditësojnë formatet. Qëllimi është të ruhet një feed transparent, i përditësuar dhe i krahasueshëm.",
-  methodologyNamedSourceTitle: "Burimi i emërtuar evropian",
+    "Përdorim vetëm burime që e lejojnë ripërdorimin. Nëse një burim ndryshon formatin ose ndalon së publikuari, shifra e fundit e ruan datën dhe shënohet si e vjetër, në vend që të zëvendësohet me një vlerësim.",
+  methodologyNamedSourceTitle: "Buletini javor i BE-së",
   methodologyNamedSourceP1: (source: string) =>
-    `Çmimet orientuese kombëtare për 27 shtetet e BE-së vijnë nga ${source}: çmime konsumatori me taksa që çdo shtet anëtar raporton për të hënën e javës, të publikuara nga Komisioni në EUR për 1.000 litra dhe të shfaqura këtu në EUR për litër. Renditjet dhe mesataret janë shifra të BE-27 për të njëjtën javë, dhe grafikët përdorin serinë javore të vetë Komisionit; leximet e mëparshme të agregatorit nuk bashkohen me të. Faqja e burimit:`,
+    `Çmimet orientuese kombëtare për 27 shtetet e BE-së vijnë nga ${source}: çmime konsumatori me taksa që çdo shtet anëtar raporton për të hënën e javës, të publikuara nga Komisioni në EUR për 1.000 litra dhe të shfaqura këtu në EUR për litër. Renditjet dhe mesataret janë shifra të BE-27 për të njëjtën javë, dhe grafikët përdorin serinë javore të vetë Komisionit. Faqja e burimit:`,
   methodologyNamedSourceP2:
-    "Këto janë vlera orientuese kombëtare. Nuk janë kufij maksimalë zyrtarë, si tavanet e Bordit të Transparencës në Shqipëri, të cilat i shfaqim veçmas me datën e vendimit dhe burimin, pa i përzier me këto vlera, dhe nuk janë çmime në një pompë të caktuar. Koha kur sistemi ynë mori skedarin nuk është data e publikimit të shifrës, ndaj çdo faqe tregon datën e burimit që mund të verifikohet.",
+    "Këto janë vlera orientuese kombëtare, jo çmime të një pompe. Tavanet e fundit të Shqipërisë dhe njoftimet e Kosovës shfaqen veçmas dhe nuk përzihen me to. Koha kur e morëm skedarin nuk është data e publikimit të çmimit, ndaj çdo faqe tregon datën që jep burimi.",
   methodologyNamedSourceP3:
-    "Buletini mbulon vetëm shtetet e BE-së. Shqipëria, Kosova, Zvicra, Mbretëria e Bashkuar dhe tregje të tjera jashtë BE-së nuk kanë në këtë faqe referencë kombëtare aktuale të licencuar, ndaj nuk shfaqin shifër në vend të një vlerësimi ose të një vlere të vjetër agregatori. Vendimet zyrtare të Shqipërisë dhe Kosovës shfaqen veçmas me datën dhe statusin e tyre.",
+    "Për Zvicrën, Mbretërinë e Bashkuar, Malin e Zi dhe Maqedoninë e Veriut nuk kemi burim që lejon ripërdorimin, ndaj faqet e tyre nuk tregojnë shifër në vend të një vlerësimi.",
 
   methodologyProcessTitle: "Përpunimi i të dhënave",
   methodologyProcessP1:
-    "Të dhënat normalizohen: çmimet shprehen për litër dhe EUR përdoret si referencë. Vlerat në monedhë lokale ruhen gjithashtu.",
+    "Buletini i jep çmimet në euro për 1.000 litra dhe ne i tregojmë për litër. Njoftimet e Shqipërisë janë në lekë dhe ato të Kosovës në euro; ruajmë shumën origjinale dhe e kthejmë vetëm kur kërkon një monedhë tjetër.",
   methodologyProcessP2:
-    "Nuk aplikohen rregullime manuale. Numrat e shfaqur janë vlerat e raportuara nga burimi, të konvertuara nëse nevojitet.",
+    "Nuk i rregullojmë dhe nuk i vlerësojmë çmimet. Numrat janë vlerat që raporton burimi, të kthyera dhe të rrumbullakosura me tri shifra pas presjes.",
   methodologyFxTitle: "Konvertimet valutore",
   methodologyFxP1:
-    "Kurset e këmbimit merren nga një API publik FX. Këto janë kurse indikative të mesit të tregut, jo kurse blerje/shitjeje bankare.",
+    "Shumat në lekë dhe në monedha të tjera kthehen me një kurs publik këmbimi. Është kursi mesatar i tregut, jo ai që të jep banka ose karta, ndaj merri shumat e kthyera si të përafërta.",
   methodologyFxP2:
-    "Kurset rifreskohen rregullisht, por një vonesë e vogël mes kursit të shfaqur dhe atij real është normale.",
+    "Kursi rifreskohet çdo ditë. Nëse nuk ngarkohet, faqja përdor kursin e fundit të ruajtur ose tregon vetëm monedhën origjinale. Mos e përdor për transaksione financiare.",
   methodologyAccuracyTitle: "Saktësia dhe kufizimet",
   methodologyAccuracyP1:
-    "Çmimet në nivel vendi përfaqësojnë vlera orientuese nga dataset-et e disponueshme. Nuk pasqyrojnë çmimin e saktë të çdo pike.",
+    "Çmimet kombëtare janë vlera orientuese dhe nuk tregojnë çmimin e saktë të një pike. Konkurrenca, marka, ofertat dhe koha e furnizimit mund ta bëjnë çmimin pranë teje të ndryshëm.",
   methodologyAccuracyP2:
-    "Veçoria e pikave afër përdor vendndodhje të hartuara dhe oraret e listuara kur ka. Çmime pikash shfaqen vetëm për Francën, nga feed-i i hapur i qeverisë franceze, secili me kohën e vet të raportimit; gjetkë shfaqen vetëm vendndodhjet. Vlerat kombëtare janë referenca të datuara për planifikim.",
+    "Mjeti i pikave pranë përdor vendndodhje në hartë dhe oraret kur ka. Çmime pikash shfaqen vetëm për Francën, nga të dhënat e hapura të qeverisë franceze, secili me kohën e vet të raportimit; gjetkë shfaqen vetëm vendndodhjet.",
   methodologyUpdateTitle: "Frekuenca e përditësimit",
   methodologyUpdateP1:
     "Referenca e BE-së është javore: çdo shifër mban të hënën që përshkruan, dhe një javë më e vjetër se dhjetë ditë shënohet e vonuar. Kontrollet tona bëhen çdo ditë (çmimet e pikave në Francë afërsisht çdo gjashtë orë), por një kontroll i ri nuk e bën aktual një lexim të vjetër.",
-  methodologyEditorialTitle: "Shtresa editoriale",
+  methodologyEditorialTitle: "Udhëzuesit dhe komentet",
   methodologyEditorialP1:
-    "Përtej të dhënave, faqja shton kontekst editorial. Përmbledhja ditore thekson vendet dhe diferencat. Guidat shpjegojnë tematika më të gjera.",
+    "Përmbledhja javore në faqen kryesore krijohet nga shifrat më sipër. Udhëzuesit shpjegojnë tema më të gjera: si formohen çmimet, si krahasohen shtetet drejt dhe si llogaritet karburanti për një udhëtim.",
   methodologyEditorialP2:
-    "Përmbajtja editoriale shkruhet nga njerëz dhe përditësohet kur ndryshojnë kushtet e tregut.",
+    "Udhëzuesit rishikohen nga ekipi ynë dhe përditësohen kur ndryshojnë të dhënat ose rregullat. Nuk janë këshilla financiare.",
   methodologyOpenTitle: "Qasja e hapur",
   methodologyOpenP1:
     "Të dhënat vijnë nga burime publike dhe nuk kufizohen pas një muri pagesash. Metodologjia synon transparencë.",
@@ -515,7 +516,7 @@ export const sq = {
   howPricesCrudeP1:
     "Çmimet globale të naftës bruto vendosin bazën. Nafta tregtohet si Brent (referenca europiane) dhe WTI (referenca amerikane).",
   howPricesCrudeP2:
-    "Çmimet ndikhohen nga ngjarje gjeopolitike, vendime OPEC+, modelet e kërkesës, levizjet e monedhave dhe nivelet e inventarit.",
+    "Çmimin e lëvizin ngjarjet gjeopolitike, vendimet e OPEC+, kërkesa, kursi i dollarit dhe sasia e rezervave.",
   howPricesRefiningTitle: "Rafinimi: kthimi i naftës bruto në benzinë dhe naftë",
   howPricesRefiningP1:
     "Nafta bruto përpunohet në rafineri në produkte: benzinë, naftë, kerozinë, LPG etj. Marzhi i rafinimit luhatet sipas kapacitetit dhe kërkesës sezonale.",
@@ -528,16 +529,16 @@ export const sq = {
     "Çmimet me shumicë pasqyrojnë çmimin e produktit të rafinuar plus kostot e shpërndarjes plus një marzh të vogël.",
   howPricesTaxTitle: "Taksat: variabli më i madh mes vendeve",
   howPricesTaxP1:
-    "Në shumicën e vendeve europiane, taksat përbëjnë 40–60% të çmimit final. Dy komponentët kryesor janë akciza dhe TVSH.",
+    "Në shumicën e vendeve evropiane taksat janë pjesë e madhe e çmimit në pompë, shpesh rreth gjysma. Dy pjesët kryesore janë akciza (një shumë fikse për litër) dhe TVSH-ja (një përqindje e çmimit përfundimtar). BE-ja vendos akcizën minimale, ndërsa shtetet mund të shkojnë më lart.",
   howPricesTaxP2:
-    "Kjo është arsyeja kryesore pse i njëjti karburant mund të kushtojë €1.30/L në një vend dhe €1.90/L në një tjetër.",
+    "Kjo është arsyeja pse i njëjti karburant mund të kushtojë shumë ndryshe në dy shtete fqinje. Pjesa më e madhe e diferencës zakonisht janë taksat, jo nafta bruto ose rafinimi. Renditja javore në këtë faqe tregon radhën aktuale.",
   howPricesTaxP3:
     "Disa vende aplikojnë edhe taksa të veçanta: taksa karboni, kontribute për rezerva strategjike, ose mbingarkesa mirëmbajtjeje rrugore.",
   howPricesRetailTitle: "Marzhet e shitjes me pakicë",
   howPricesRetailP1:
     "Marzhi i shitjes me pakicë zakonisht është i vogël — disa centë për litër — por ndryshon sipas konkurrencës, vendndodhjes dhe markës.",
   howPricesRetailP2:
-    "Kjo shpjegon pse mjeti i pikave afër mund të tregojë çmime të ndryshme nga mesatarja e vendit.",
+    "Prandaj çmimi në pikën tënde mund të jetë ndryshe nga mesatarja kombëtare. Mesatarja i zbut dallimet lokale, ndërsa pika ka kostot dhe konkurrencën e vet.",
   howPricesSeasonalTitle: "Modelet sezonale dhe të kërkesës",
   howPricesSeasonalP1:
     "Kërkesa për benzinë rritet në verë (sezoni i udhëtimit). Kërkesa për naftë tenton të rritet në dimër në vendet ku nafta përdoret edhe për ngrohje.",
@@ -545,45 +546,45 @@ export const sq = {
     "Fundjavet e pushimeve dhe ngjarjet e mëdha të udhëtimit mund të krijojnë rritje afatshkurtra të kërkesës.",
   howPricesSummaryTitle: "Duke i bashkuar të gjitha",
   howPricesSummaryP1:
-    "Çmimi i pompës është afërsisht: kosto naftë bruto + marzh rafinimi + kosto shpërndarja + akcizë + TVSH + marzh i shitjes me pakicë.",
+    "Çmimi në pompë është afërsisht: nafta bruto + rafinimi + shpërndarja + akciza + TVSH-ja + marzhi i pikës. Mes shteteve, diferenca vjen zakonisht nga taksat. Mes pikave të një shteti, nga marzhet dhe konkurrenca.",
 
   // Europe Fuel Comparison page
-  europeCompTitle: "Çmimet e Karburantit në Europë: Guidë Krahasimi Vend për Vend",
+  europeCompTitle: "Pse ndryshojnë çmimet e karburantit në Evropë",
   europeCompIntro:
-    "Europa ka një nga variacionet më të gjera të çmimeve të karburantit. Kjo guidë shpjegon pse ekzistojnë dallimet dhe si t'i përdorni praktikisht.",
+    "I njëjti litër naftë kushton dukshëm më shumë në disa shtete evropiane se në të tjera. Ky udhëzues shpjegon nga vjen diferenca dhe si ta përdorësh kur planifikon një udhëtim.",
   europeCompWhyTitle: "Pse çmimet ndryshojnë kaq shumë",
   europeCompWhyP1:
-    "Kosto bazë e karburantit është në përgjithësi e ngjashme sepse të gjithë mbështeten të tregjet globale. Dallimet vijnë nga taksat, kostot lokale të shpërndarjes dhe ndërhyrjet qeveritare.",
+    "Kostoja bazë e karburantit është e ngjashme, sepse të gjithë mbështeten te të njëjtat tregje botërore. Dallimet vijnë nga taksat, kostot e shpërndarjes dhe ndërhyrjet e qeverive.",
   europeCompWhyP2:
-    "BE vendos norma minimale akcize, por çdo shtet anëtar zgjedh normën e vet sipër asaj baze. Vendet jashtë BE në Ballkan kanë edhe më shumë feksibilitet.",
-  europeCompRegionsTitle: "Modelet rajonale",
+    "BE-ja vendos akcizën minimale për benzinën dhe naftën, dhe çdo shtet anëtar zgjedh normën e vet mbi të. Shtetet jashtë BE-së vendosin rregullat e tyre.",
+  europeCompRegionsTitle: "Çfarë tregojnë shifrat javore",
   europeCompRegionsP1:
-    "Vendet skandinave dhe të Europës Veriperëndimore (Hollandë, Finlandë, Danimarkë, Suedi, Norvegji) kanë çmimet më të larta.",
+    "Shtetet fqinje shpesh janë larg njëri-tjetrit në renditje, ndaj gjeografia nuk e tregon mirë çmimin. Radha ndryshon nga java në javë dhe është e ndryshme për benzinën, naftën dhe LPG-në.",
   europeCompRegionsP2:
-    "Vendet e Europës Jugore (Spanjë, Portugali, Greqi) bien në mesin e rangut.",
+    "Për pamjen aktuale hap renditjen: ajo liston çdo shtet të BE-së me çmim për të njëjtën javë, nga më i liri.",
   europeCompRegionsP3:
-    "Vendet e Europës Qendrore dhe Lindore (Poloni, Hungari, Çeki, Rumani, Bullgari) kanë çmime më të ulëta.",
+    "Raporti i tregut tregon tri shtetet më të lira dhe tri më të shtrenjtat për benzinën dhe naftën, dhe si lëvizi mesatarja e BE-së.",
   europeCompRegionsP4:
-    "Vendet e Ballkanit (Shqipëri, Kosovë, Maqedoni e Veriut, Serbi, Bosnjë, Mal i Zi) kanë shpesh çmimet më të ulëta, por me variacion mes tyre.",
+    "Shqipëria, Kosova dhe shtetet e tjera të Ballkanit Perëndimor nuk janë në buletinin e BE-së. Për Shqipërinë dhe Kosovën tregojmë njoftime në faqet e tyre dhe nuk pretendojmë se rajoni është më i lirë ose më i shtrenjtë se BE-ja.",
   europeCompDieselVsPetrolTitle: "Nafta kundrejt benzinës",
   europeCompDieselVsPetrolP1:
     "Historikisht, shumë vende europiane e taksonin naftën më lehtë. Kjo prirje ka filluar të përmbyset për arsye mjedisore.",
   europeCompDieselVsPetrolP2:
-    "Si rezultat, në disa vende nafta tani është më e shtrenjtë se benzina. Faqja e renditjeve ju lejon të shihni saktësisht ku qëndron çdo lloj karburanti.",
+    "Në disa shtete nafta kushton tani më shumë se benzina, gjë që habit shumë drejtues. Ndrysho karburantin te faqja e renditjes për të parë ku qëndron secili.",
   europeCompLpgTitle: "LPG: alternativa e harruar",
   europeCompLpgP1:
-    "Autogazi (LPG) është dukshëm më i lirë në vendet që e promovojnë, si Polonia, Turqia dhe Italia. Por disponueshmëria ndryshon shumë mes vendeve.",
-  europeCompBorderTitle: "Efektet kufitare dhe strategjitë e mbushjeve",
+    "Autogazi (LPG) zakonisht kushton shumë më pak për litër, edhe pse makina djeg më shumë litra. Disa shtete kanë shumë pika me gaz e të tjera pothuajse asnjë. Buletini nuk jep çmim LPG për çdo shtet.",
+  europeCompBorderTitle: "Çmimet pranë kufirit",
   europeCompBorderP1:
-    "Dallimet e çmimeve në kufij krijojnë mundësi praktike. Drejtuesit shpesh kalojnë kufirin për karburant më të lirë.",
+    "Kur dy shtete e taksojnë karburantin ndryshe, drejtuesit pranë kufirit shpesh mbushin në anën më të lirë. A ia vlen, varet nga devijimi, sasia dhe karburanti.",
   europeCompBorderP2:
-    "Mjeti i krahasimit në këtë faqe është dizajnuar për t'i bërë strategjitë kufitare të dukshme.",
+    "Vendose shtetin tënd dhe fqinjët në listën e ndjekjes për të krahasuar çmimet me datë. Për një vendim të vërtetë duhen çmimet e pompave, karburanti që ke në serbator dhe kostoja e rrugës.",
   europeCompExchangeTitle: "Efektet e kursit të këmbimit për udhëtarët",
   europeCompExchangeP1:
-    "Nëse udhëtoni nga zona euro në një vend jo-euro, kursi i këmbimit shton një shtresë tjetër. Faqja tregon çmime në EUR dhe monedhë lokale.",
+    "Nëse shteti që viziton përdor monedhë tjetër, shuma varet edhe nga kursi i bankës ose i kartës. Faqja tregon çmimet në euro dhe, kur mundet, një shumë të përafërt në monedhën vendase.",
   europeCompSummaryTitle: "Si ta përdorni këtë informacion",
   europeCompSummaryP1:
-    "Për udhëtarët ditore, krahasimi i vendeve dhe renditjet ju tregojnë ku të mbushni me çmim të ulët. Për të interesuarit në politikë energjie, të dhënat zbulojnë si zgjedhjet qeveritare ndikojnë drejtpërdrejt çfarë paguajnë drejtuesit.",
+    "Përdor çmimet e shteteve për një buxhet të përafërt, hartën e pikave për ndalesat dhe llogaritësin për distancën dhe konsumin tënd. Pastaj kontrollo çmimin në pompë.",
 
   // Road Trip Fuel Guide page
   roadTripTitle: "Guida e Kostos së Karburantit për Udhëtime: Si të Vlerësoni dhe Ulni Shpenzimet",
@@ -593,14 +594,14 @@ export const sq = {
   roadTripCalcP1:
     "Kosto e vlerësuar: (distanca ÷ 100) × konsumi × çmimi për litër = kosto e vlerësuar.",
   roadTripCalcP2:
-    "Mjeti i udhëtimit aplikon këtë formulë me çmimin e shfaqur. Për rrugë mes disa vendeve, vlerësoni çdo segment veç e veç.",
+    "Llogaritësi e zbaton këtë formulë për çdo shtet ku kalon, duke nisur nga çmimi i fundit me datë. Për Shqipërinë mund të shkruash çmimin që sheh në pompë. Kthimi e dyfishon distancën.",
   roadTripConsumptionTitle: "Kuptimi i konsumit të karburantit",
   roadTripConsumptionP1:
     "Konsumi i makinës — në L/100km — është variabli më i rëndësishëm personal. Shifrat e prodhuesit janë optimiste. Konsumi real është 10–30% më i lartë.",
   roadTripConsumptionP2:
-    "Faktorët që rrisin konsumin: shpejtësi e lartë, ndalesa të shpeshta, kondicioner, terreno kodrore, ngarkesë e rëndë, goma me presion të ulët.",
+    "Konsumin e rrisin: shpejtësia e lartë, ndalesat e shpeshta, kondicioneri, rrugët malore, ngarkesa e rëndë dhe gomat me presion të ulët.",
   roadTripConsumptionP3:
-    "Për vlerësim realist, shtoni 15–20% figure së prodhuesit. Një makinë me 6.0 L/100km do të mesatarizojë 7.0–7.5 L/100km.",
+    "Për një vlerësim realist, shto 15–20% mbi shifrën e prodhuesit. Një makinë me 6,0 L/100 km zakonisht harxhon 7,0–7,5 L/100 km.",
   roadTripCrossBorderTitle: "Strategjia e mbushjeve ndërkufitare",
   roadTripCrossBorderP1:
     "Krahasoni të njëjtin karburant në vendet e rrugës dhe kontrolloni pompat që mund të arrini. Referencat kombëtare nuk përcaktojnë vetë ndalesën më të lirë praktike.",
@@ -610,20 +611,20 @@ export const sq = {
     "Kini parasysh se disa vende kanë kufizime ligjore për sa karburant mund të transportoni në enë portative.",
   roadTripPaymentTitle: "Këshilla pagese dhe valute",
   roadTripPaymentP1:
-    "Shumica e pikave në Europë pranojnë karta kryesore. Disa pika rurale në Ballkan mund të jenë vetëm me para të gatshme.",
+    "Shumica e pikave në Evropë pranojnë karta. Në shtetet pa euro, si Shqipëria, Serbia ose Maqedonia e Veriut, duhet monedha vendase ose një kartë që funksionon mirë jashtë. Disa pika të vogla pranojnë vetëm para në dorë.",
   roadTripPaymentP2:
     "Kur paguani me kartë në vend jo-euro, zgjidhni të paguani në monedhën lokale. Kursi i bankës suaj është pothuajse gjithmonë më i mirë.",
   roadTripSavingsTitle: "Këshilla praktike për ulje kostosh",
   roadTripSavingsP1:
-    "Ngisni me shpejtësi të moderuar. Ulja nga 130 km/h në 110 km/h mund të ulë konsumin 15–20%.",
+    "Nga me shpejtësi të moderuar. Rezistenca e ajrit rritet shpejt, ndaj ulja nga 130 në 110 km/h mund ta zvogëlojë dukshëm konsumin.",
   roadTripSavingsP2:
     "Mbani shpejtësi të qëndrueshme. Përdorni kruiz kontrollin kur mundeni.",
   roadTripSavingsP3:
     "Kontrolloni presionin e gomave para udhëtimit.",
   roadTripSavingsP4:
-    "Hiqni peshën dhe rezistencën e panevojshme: kutivbagazhi në çati, mbajtëse biçikletash.",
+    "Hiq peshën dhe rezistencën e panevojshme: kutinë mbi çati, mbajtëset e biçikletave, sendet e rënda.",
   roadTripSavingsP5:
-    "Planifikoni ndalesat e mbushjeve duke përdorur të dhënat e renditjeve dhe krahasimit.",
+    "Planifiko ku do të mbushësh. Krahaso shtetet në rrugën tënde para nisjes dhe mbushe serbatorin para se të hysh në një shtet më të shtrenjtë.",
   roadTripExampleTitle: "Shembull: vlerësimi i udhëtimit në Ballkan",
   roadTripExampleP1:
     "Për një shembull të thjeshtë prej 300 km me konsum të supozuar 7.5 L/100 km, makina do të përdorte 22.5 litra. Vendosni distancën reale për çdo pjesë të rrugës suaj.",
@@ -639,6 +640,9 @@ export const sq = {
   notFoundTitle: "Faqja nuk u gjet",
   notFoundSubtitle: "404 — Kjo faqe nuk ekziston",
   notFoundMessage:
-    "Faqja që kërkoni nuk është here. Mund të ketë qenë e lëvizur, ose mund të keni ndjekur një lidhje të pasaktë. Kthehu në faqen kryesore për të vazhduar krahasimin e çmimeve të karburantit.",
-  notFoundButtonHome: "Kthehu në shtëpi",
+    "Faqja që kërkon nuk është këtu. Mund të jetë zhvendosur, ose lidhja mund të jetë e gabuar. Kthehu te faqja kryesore për të vazhduar.",
+  notFoundTrip: "Llogaritësi i udhëtimit",
+  notFoundRankings: "Renditja e çmimeve në BE",
+  notFoundContact: "Kontakt",
+  notFoundButtonHome: "Kthehu te faqja kryesore",
 } as const;

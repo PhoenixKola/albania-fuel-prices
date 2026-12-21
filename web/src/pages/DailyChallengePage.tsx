@@ -1,6 +1,11 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import type { LatestEurope, CountryPrices } from "../models/fuel";
 import { Link } from "react-router-dom";
+import type { Lang } from "../models/i18n";
+import { DAILY_SECTIONS } from "../config/gameContent";
+import { countryLabel } from "../utils/countryLabel";
+import { formatDate } from "../utils/localeFormat";
+import { litrePrice } from "../utils/money";
 import { isEuropeanCountry } from "../utils/regions";
 import { GameChoice, GameCountryFlag, GameHeader } from "../components/games/GameChrome";
 import "../styles/games.css";
@@ -8,13 +13,39 @@ import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 
 type FuelKey = "gasoline95_eur" | "diesel_eur";
 
-const FUELS: { key: FuelKey; label: string }[] = [
-  { key: "gasoline95_eur", label: "Petrol 95" },
-  { key: "diesel_eur", label: "Diesel" },
-];
+const FUELS: FuelKey[] = ["gasoline95_eur", "diesel_eur"];
 
 const STORAGE_KEY = "fuel-daily-v1";
 const QUESTIONS_PER_DAY = 5;
+
+const COPY = {
+  en: {
+    title: "Daily Challenge", eyebrow: "Daily run / five rounds", eyebrowDone: "Daily run / complete", loading: "Loading dated fuel data…", preparing: "Preparing today’s matchups",
+    failed: "Could not load fuel data. Please refresh the page.", unavailable: "Prices unavailable", dated: (date: string) => `Prices for the week of ${date}`,
+    done: "Today’s run is finished. Come back tomorrow for five new matchups.", intro: "Five price matchups. The same questions for everyone each day.",
+    complete: "Run complete", perfect: "Perfect score", strong: "Strong score", weak: "Tomorrow is another run", dayStreak: (n: number) => `🔥 ${n}-day streak!`,
+    copied: "✓ Copied to clipboard!", share: "Share result", nextIn: "Next challenge in", answers: "Today's answers", cheaper: "cheaper", progress: "Daily challenge progress",
+    run: "Today’s run", round: (n: number) => `Round ${n} / ${QUESTIONS_PER_DAY}`, matchup: "Today’s matchup", lower: "Lower €/L wins", pick: "pick one",
+    question: (n: number, fuel: string) => <>Question {n} of {QUESTIONS_PER_DAY}: which country has cheaper <strong>{fuel}</strong>?</>,
+    correct: "✓ Correct!", wrong: (country: string, price: string) => `✗ Not this time. ${country} is cheaper at ${price}/L`, results: "See results →", next: "Next question →",
+    shareTitle: "Fuel Daily Challenge",
+    fuels: { gasoline95_eur: "Petrol 95", diesel_eur: "Diesel" },
+    links: [["/rankings", "See the full ranking"], ["/market-report", "Weekly market report"], ["/insights/cross-border-fill-up-math", "Is it worth crossing the border to fill up?"], ["/methodology", "How we collect prices"]],
+  },
+  sq: {
+    title: "Sfida ditore", eyebrow: "Loja e ditës / pesë pyetje", eyebrowDone: "Loja e ditës / përfundoi", loading: "Po ngarkohen çmimet…", preparing: "Po përgatiten pyetjet e sotme",
+    failed: "Çmimet nuk u ngarkuan. Rifresko faqen.", unavailable: "Çmimet nuk disponohen", dated: (date: string) => `Çmimet e javës së ${date}`,
+    done: "Loja e sotme përfundoi. Kthehu nesër për pesë pyetje të reja.", intro: "Pesë përballje çmimesh. Të njëjtat pyetje për të gjithë çdo ditë.",
+    complete: "Loja përfundoi", perfect: "Rezultat i përsosur", strong: "Rezultat i mirë", weak: "Nesër ka një tjetër mundësi", dayStreak: (n: number) => `🔥 ${n} ditë radhazi!`,
+    copied: "✓ U kopjua!", share: "Ndaj rezultatin", nextIn: "Sfida tjetër pas", answers: "Përgjigjet e sotme", cheaper: "më lirë", progress: "Ecuria e sfidës ditore",
+    run: "Loja e sotme", round: (n: number) => `Pyetja ${n} / ${QUESTIONS_PER_DAY}`, matchup: "Përballja e sotme", lower: "Fiton çmimi më i ulët", pick: "zgjidh një",
+    question: (n: number, fuel: string) => <>Pyetja {n} nga {QUESTIONS_PER_DAY}: cili shtet e ka më të lirë <strong>{fuel}</strong>?</>,
+    correct: "✓ Saktë!", wrong: (country: string, price: string) => `✗ Jo këtë herë. Më lirë është në ${country}: ${price}/L`, results: "Shiko rezultatin →", next: "Pyetja tjetër →",
+    shareTitle: "Sfida ditore e karburantit",
+    fuels: { gasoline95_eur: "benzinën 95", diesel_eur: "naftën" },
+    links: [["/rankings", "Shiko renditjen e plotë"], ["/market-report", "Raporti javor i tregut"], ["/insights/cross-border-fill-up-math", "A ia vlen të kalosh kufirin për karburant?"], ["/methodology", "Si i mbledhim çmimet"]],
+  },
+};
 
 type DailyResult = {
   dayKey: number;
@@ -56,11 +87,8 @@ function generateQuestions(dayKey: number, countryCount: number): Question[] {
   return questions;
 }
 
-function getSecondsUntilMidnight(): number {
-  const now = new Date();
-  const midnight = new Date(now);
-  midnight.setHours(24, 0, 0, 0);
-  return Math.floor((midnight.getTime() - now.getTime()) / 1000);
+function getSecondsUntilNextDay(): number {
+  return Math.ceil((86400000 - (Date.now() % 86400000)) / 1000);
 }
 
 function formatCountdown(seconds: number): string {
@@ -89,11 +117,13 @@ function saveResult(result: DailyResult) {
 }
 
 type Props = {
+  lang: Lang;
   data: LatestEurope | null;
   loading: boolean;
 };
 
-function DailyChallengeGame({ data, loading }: Props) {
+function DailyChallengeGame({ lang, data, loading }: Props) {
+  const c = COPY[lang];
   const dayKey = useMemo(() => getDayKey(), []);
 
   const [savedResult, setSavedResult] = useState<DailyResult | null>(() => loadResult());
@@ -102,11 +132,11 @@ function DailyChallengeGame({ data, loading }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const [countdown, setCountdown] = useState(() => getSecondsUntilMidnight());
+  const [countdown, setCountdown] = useState(() => getSecondsUntilNextDay());
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const id = setInterval(() => setCountdown(getSecondsUntilMidnight()), 1000);
+    const id = setInterval(() => setCountdown(getSecondsUntilNextDay()), 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -154,7 +184,7 @@ function DailyChallengeGame({ data, loading }: Props) {
     ? (savedResult?.streak ?? 1)
     : 0;
 
-  const shareText = `⛽ Fuel Daily Challenge — Day ${dayKey}\n${emojiGrid} — ${correctCount}/${QUESTIONS_PER_DAY}\nkarburantisot.com/daily-challenge`;
+  const shareText = `⛽ ${c.shareTitle} · ${formatDate(new Date(dayKey * 86400000).toISOString().slice(0, 10), lang)}\n${emojiGrid} ${correctCount}/${QUESTIONS_PER_DAY}\nkarburantisot.com/daily-challenge`;
 
   const handleShare = useCallback(() => {
     navigator.clipboard.writeText(shareText).then(() => {
@@ -170,10 +200,10 @@ function DailyChallengeGame({ data, loading }: Props) {
     const cA = countryMap.get(eligible[q.aIdx]);
     const cB = countryMap.get(eligible[q.bIdx]);
     if (!cA || !cB) return;
-    const priceA = cA[fuel.key] as number;
-    const priceB = cB[fuel.key] as number;
+    const priceA = cA[fuel] as number;
+    const priceB = cB[fuel] as number;
     const cheaperCountry = priceA <= priceB ? cA.country : cB.country;
-    const correct = country === cheaperCountry;
+    const correct = priceA === priceB || country === cheaperCountry;
 
     setPicked(country);
     setRevealed(true);
@@ -199,7 +229,7 @@ function DailyChallengeGame({ data, loading }: Props) {
   if (loading) {
     return (
       <div className="quizPage gameExperience gameExperienceDaily">
-        <GameHeader variant="daily" eyebrow="Daily run / five rounds" title="Daily Challenge" subtitle="Loading dated fuel data…" status="Preparing today’s matchups" />
+        <GameHeader lang={lang} variant="daily" eyebrow={c.eyebrow} title={c.title} subtitle={c.loading} status={c.preparing} />
       </div>
     );
   }
@@ -207,7 +237,7 @@ function DailyChallengeGame({ data, loading }: Props) {
   if (!data || eligible.length < 2) {
     return (
       <div className="quizPage gameExperience gameExperienceDaily">
-        <GameHeader variant="daily" eyebrow="Daily run / five rounds" title="Daily Challenge" subtitle="Could not load fuel data. Please refresh the page." status="Market feed unavailable" />
+        <GameHeader lang={lang} variant="daily" eyebrow={c.eyebrow} title={c.title} subtitle={c.failed} status={c.unavailable} />
       </div>
     );
   }
@@ -216,28 +246,28 @@ function DailyChallengeGame({ data, loading }: Props) {
   if (isAlreadyCompleted || showResults) {
     return (
       <div className="quizPage gameExperience gameExperienceDaily gameExperienceComplete">
-        <GameHeader variant="daily" eyebrow="Daily run / complete" title="Daily Challenge" subtitle="Today’s run is in the books. Come back tomorrow for five fresh matchups." status={`Prices dated ${data.as_of}`} />
+        <GameHeader lang={lang} variant="daily" eyebrow={c.eyebrowDone} title={c.title} subtitle={c.done} status={c.dated(formatDate(data.as_of, lang))} />
 
         <div className="dailyResults">
-          <span className="dailyResultsEyebrow">Run complete</span>
+          <span className="dailyResultsEyebrow">{c.complete}</span>
           <div className="dailyResultOrb"><strong>{correctCount}</strong><span>/ {QUESTIONS_PER_DAY}</span></div>
           <div className="dailyResultEmoji">{emojiGrid}</div>
-          <div className="dailyScore">{correctCount === QUESTIONS_PER_DAY ? "Perfect market read" : correctCount >= 3 ? "Strong market read" : "Tomorrow is another run"}</div>
+          <div className="dailyScore">{correctCount === QUESTIONS_PER_DAY ? c.perfect : correctCount >= 3 ? c.strong : c.weak}</div>
           {displayStreak > 1 && (
-            <div className="dailyStreak">🔥 {displayStreak}-day streak!</div>
+            <div className="dailyStreak">{c.dayStreak(displayStreak)}</div>
           )}
           <button className="btn btn-primary dailyShareBtn" onClick={handleShare}>
-            {copied ? "✓ Copied to clipboard!" : "Share result"}
+            {copied ? c.copied : c.share}
           </button>
           <div className="dailyCountdownWrap">
-            <span className="dailyCountdownLabel">Next challenge in</span>
+            <span className="dailyCountdownLabel">{c.nextIn}</span>
             <span className="dailyCountdown">{formatCountdown(countdown)}</span>
           </div>
         </div>
 
         {questions.length > 0 && displayAnswers && (
           <div className="dailyReview">
-            <h2 className="dailyReviewTitle">Today's answers</h2>
+            <h2 className="dailyReviewTitle">{c.answers}</h2>
             {displayAnswers.map((correct, i) => {
               const q = questions[i];
               if (!q) return null;
@@ -245,42 +275,23 @@ function DailyChallengeGame({ data, loading }: Props) {
               const cA = countryMap.get(eligible[q.aIdx]);
               const cB = countryMap.get(eligible[q.bIdx]);
               if (!cA || !cB) return null;
-              const priceA = cA[fuel.key] as number;
-              const priceB = cB[fuel.key] as number;
+              const priceA = cA[fuel] as number;
+              const priceB = cB[fuel] as number;
               const cheaperCountry = priceA <= priceB ? cA.country : cB.country;
               return (
                 <div key={i} className={`dailyReviewRow ${correct ? "dailyReviewCorrect" : "dailyReviewWrong"}`}>
                   <span className="dailyReviewMark">{correct ? "✅" : "❌"}</span>
                   <span className="dailyReviewText">
-                    <strong>{fuel.label}:</strong>{" "}
-                    <GameCountryFlag name={cA.country} /> {cA.country} (€{priceA.toFixed(3)}) vs{" "}
-                    <GameCountryFlag name={cB.country} /> {cB.country} (€{priceB.toFixed(3)}) — cheaper:{" "}
-                    <strong>{cheaperCountry}</strong>
+                    <strong>{c.fuels[fuel]}:</strong>{" "}
+                    <GameCountryFlag name={cA.country} /> {countryLabel(cA.country, lang)} ({litrePrice(priceA, lang)}) vs{" "}
+                    <GameCountryFlag name={cB.country} /> {countryLabel(cB.country, lang)} ({litrePrice(priceB, lang)}), {c.cheaper}:{" "}
+                    <strong>{countryLabel(cheaperCountry, lang)}</strong>
                   </span>
                 </div>
               );
             })}
           </div>
         )}
-
-
-
-        <article className="contentPage">
-          <section className="contentSection">
-            <h2 className="contentHeading">How the daily challenge works</h2>
-            <p className="contentBody">
-              Every day at midnight UTC a fresh set of 5 questions is generated using a
-              seeded algorithm tied to the day's date — so everyone who plays on the same
-              day gets the exact same questions in the same order. Prices shown are the
-              same source-dated country-level references used across the rest of the site.
-            </p>
-            <p className="contentBody">
-              Your result is stored locally in your browser. A streak is awarded for
-              completing the challenge on consecutive days. Results can be shared as an
-              emoji grid — no scores are sent to a server.
-            </p>
-          </section>
-        </article>
       </div>
     );
   }
@@ -293,17 +304,17 @@ function DailyChallengeGame({ data, loading }: Props) {
 
   if (!cA || !cB) return null;
 
-  const priceA = cA[fuel.key] as number;
-  const priceB = cB[fuel.key] as number;
+  const priceA = cA[fuel] as number;
+  const priceB = cB[fuel] as number;
   const cheaperCountry = priceA <= priceB ? cA.country : cB.country;
   const isLastQ = currentQ + 1 === QUESTIONS_PER_DAY;
 
   return (
     <div className="quizPage gameExperience gameExperienceDaily">
-      <GameHeader variant="daily" eyebrow="Daily run / five rounds" title="Daily Challenge" subtitle="Five dated-price matchups. The same questions for everyone each day." status={`Prices dated ${data.as_of}`} />
+      <GameHeader lang={lang} variant="daily" eyebrow={c.eyebrow} title={c.title} subtitle={c.intro} status={c.dated(formatDate(data.as_of, lang))} />
 
-      <div className="dailyProgress" role="progressbar" aria-label="Daily challenge progress" aria-valuemin={0} aria-valuemax={QUESTIONS_PER_DAY} aria-valuenow={answers.length}>
-        <div className="dailyProgressLabel"><span>Today’s run</span><strong>Round {currentQ + 1} / {QUESTIONS_PER_DAY}</strong></div>
+      <div className="dailyProgress" role="progressbar" aria-label={c.progress} aria-valuemin={0} aria-valuemax={QUESTIONS_PER_DAY} aria-valuenow={answers.length}>
+        <div className="dailyProgressLabel"><span>{c.run}</span><strong>{c.round(currentQ + 1)}</strong></div>
         <div className="dailyProgressTrack">
           {Array.from({ length: QUESTIONS_PER_DAY }).map((_, i) => {
             let cls = "dailyDot";
@@ -318,27 +329,26 @@ function DailyChallengeGame({ data, loading }: Props) {
       </div>
 
       <div className="quizGame">
-        <div className="quizArenaTopline"><span><i aria-hidden="true" />Today’s matchup</span><span>Lower €/L wins</span></div>
+        <div className="quizArenaTopline"><span><i aria-hidden="true" />{c.matchup}</span><span>{c.lower}</span></div>
         <p className="quizQuestion">
-          Question {currentQ + 1} of {QUESTIONS_PER_DAY} — Which country has cheaper{" "}
-          <strong>{fuel.label}</strong>?
+          {c.question(currentQ + 1, c.fuels[fuel])}
         </p>
 
         <div className="quizBattle">
-          <GameChoice country={cA.country} price={priceA} option="Market A" revealed={revealed} cheaper={cA.country === cheaperCountry} selected={picked === cA.country} onPick={() => handlePick(cA.country)} />
+          <GameChoice country={cA.country} price={priceA} lang={lang} side="a" revealed={revealed} cheaper={cA.country === cheaperCountry} selected={picked === cA.country} onPick={() => handlePick(cA.country)} />
 
-          <div className="quizVs"><strong>VS</strong><span>pick one</span></div>
+          <div className="quizVs"><strong>VS</strong><span>{c.pick}</span></div>
 
-          <GameChoice country={cB.country} price={priceB} option="Market B" revealed={revealed} cheaper={cB.country === cheaperCountry} selected={picked === cB.country} onPick={() => handlePick(cB.country)} />
+          <GameChoice country={cB.country} price={priceB} lang={lang} side="b" revealed={revealed} cheaper={cB.country === cheaperCountry} selected={picked === cB.country} onPick={() => handlePick(cB.country)} />
         </div>
 
         {revealed && (
           <div
-            className={`quizFeedback ${picked === cheaperCountry ? "quizFeedbackCorrect" : "quizFeedbackWrong"}`}
+            className={`quizFeedback ${answers.at(-1) ? "quizFeedbackCorrect" : "quizFeedbackWrong"}`}
           >
-            {picked === cheaperCountry
-              ? "✓ Correct!"
-              : `✗ Wrong — ${cheaperCountry} is cheaper at €${Math.min(priceA, priceB).toFixed(3)}/L`}
+            {answers.at(-1)
+              ? c.correct
+              : c.wrong(countryLabel(cheaperCountry, lang), litrePrice(Math.min(priceA, priceB), lang))}
           </div>
         )}
 
@@ -347,7 +357,7 @@ function DailyChallengeGame({ data, loading }: Props) {
             className="btn btn-primary quizNextBtn"
             onClick={isLastQ ? () => setShowResults(true) : handleNext}
           >
-            {isLastQ ? "See results →" : "Next question →"}
+            {isLastQ ? c.results : c.next}
           </button>
         )}
       </div>
@@ -355,58 +365,19 @@ function DailyChallengeGame({ data, loading }: Props) {
   );
 }
 
-/**
- * Supporting content for the challenge. Rendered in every game state so the
- * page is never just a widget: previously a visitor (and Googlebot, which
- * executes JavaScript) saw about 30 words here, while the prerendered HTML
- * carried the full introduction.
- */
-function DailyChallengeAbout() {
+function DailyChallengeAbout({ lang }: { lang: Lang }) {
+  const c = COPY[lang];
   return (
     <article className="contentPage">
-      <section className="contentSection">
-        <h2 className="contentHeading">How the Daily Challenge works</h2>
-        <p className="contentBody">
-          Every day at midnight, five new questions are generated from the latest European fuel
-          available price snapshot. Everyone who plays on a given day gets the same five
-          questions, but a new daily set does not imply a new upstream price publication.
-        </p>
-        <p className="contentBody">
-          Each question compares petrol or diesel reference prices in two European countries.
-          Answers use the dated values on our <Link to="/rankings" className="inlineLink">rankings page</Link>.
-          After each answer you see both national reference values, not individual pump prices.
-        </p>
-      </section>
-
-      <section className="contentSection">
-        <h2 className="contentHeading">Why a fuel price quiz is actually useful</h2>
-        <p className="contentBody">
-          Petrol and diesel comparisons can point in different directions. A national reference
-          gap is an example, not a promise that crossing a border saves money: route, detours,
-          fuel already in the tank and actual pump prices all matter.
-        </p>
-        <p className="contentBody">
-          For the underlying numbers and what has been moving, see the{" "}
-          <Link to="/market-report" className="inlineLink">daily market report</Link> or our{" "}
-          <Link to="/insights/cross-border-fill-up-math" className="inlineLink">
-            cross-border fill-up guide
-          </Link>
-          .
-        </p>
-      </section>
-
-      <section className="contentSection">
-        <h2 className="contentHeading">Where the questions come from</h2>
-        <p className="contentBody">
-          Questions are generated each day from the latest available country-level reference
-          snapshot, collected from public European fuel price aggregators and restricted to the
-          European markets this site tracks. The same figures appear on the{" "}
-          <Link to="/" className="inlineLink">homepage</Link> and on each country page, and the
-          collection process is documented on our{" "}
-          <Link to="/methodology" className="inlineLink">methodology page</Link>. Your score and
-          streak are stored only in your browser — no account is needed and nothing is sent to us.
-        </p>
-      </section>
+      {DAILY_SECTIONS[lang].map((section) => (
+        <section className="contentSection" key={section.title}>
+          <h2 className="contentHeading">{section.title}</h2>
+          {section.paragraphs.map((text) => <p className="contentBody" key={text}>{text}</p>)}
+        </section>
+      ))}
+      <ul className="contentList">
+        {c.links.map(([to, label]) => <li key={to}><Link to={to} className="inlineLink">{label}</Link></li>)}
+      </ul>
     </article>
   );
 }
@@ -416,7 +387,7 @@ export default function DailyChallengePage(props: Props) {
     <>
       <DailyChallengeGame {...props} />
       {!props.loading && props.data ? <AdsterraNativeAd location="daily-challenge-after-game" /> : null}
-      <DailyChallengeAbout />
+      <DailyChallengeAbout lang={props.lang} />
     </>
   );
 }

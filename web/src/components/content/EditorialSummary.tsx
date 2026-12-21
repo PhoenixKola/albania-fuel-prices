@@ -1,4 +1,7 @@
 import type { TDict } from "../../locales";
+import type { Lang } from "../../models/i18n";
+import { countryLabel } from "../../utils/countryLabel";
+import { formatNumber } from "../../utils/localeFormat";
 
 type CountryPriceLike = {
   country: string
@@ -9,6 +12,7 @@ type CountryPriceLike = {
 
 type EditorialSummaryProps = {
   t: TDict;
+  lang: Lang;
   items?: CountryPriceLike[] | null;
   title?: string;
   compact?: boolean;
@@ -18,13 +22,14 @@ function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function formatPrice(value: number | null | undefined, currency: string | null | undefined, t: TDict) {
+function formatPrice(value: number | null | undefined, currency: string | null | undefined, t: TDict, lang: Lang) {
   if (!isNumber(value)) return t.notAvailable;
-  return `${value.toFixed(2)} ${currency || "EUR"}/L`;
+  return `${formatNumber(value, lang, { min: 3, max: 3 })} ${currency || "EUR"}/L`;
 }
 
 export default function EditorialSummary({
   t,
+  lang,
   items,
   title,
   compact = false,
@@ -78,34 +83,34 @@ export default function EditorialSummary({
             <li>
               {t.editorialCheapestPetrol}:{" "}
               <strong>
-                {cheapestPetrol?.country || t.notAvailable} <span>{formatPrice(cheapestPetrol?.petrol, cheapestPetrol?.currency, t)}</span>
+                {cheapestPetrol ? countryLabel(cheapestPetrol.country, lang) : t.notAvailable} <span>{formatPrice(cheapestPetrol?.petrol, cheapestPetrol?.currency, t, lang)}</span>
               </strong>
             </li>
             <li>
               {t.editorialMostExpensivePetrol}:{" "}
               <strong>
-                {mostExpensivePetrol?.country || t.notAvailable} <span>{formatPrice(mostExpensivePetrol?.petrol, mostExpensivePetrol?.currency, t)}</span>
+                {mostExpensivePetrol ? countryLabel(mostExpensivePetrol.country, lang) : t.notAvailable} <span>{formatPrice(mostExpensivePetrol?.petrol, mostExpensivePetrol?.currency, t, lang)}</span>
               </strong>
             </li>
             <li>
               {t.editorialPetrolSpread}:{" "}
-              <strong>{petrolSpread !== null ? `${petrolSpread.toFixed(2)} EUR/L` : t.notAvailable}</strong>
+              <strong>{petrolSpread !== null ? `${formatNumber(petrolSpread, lang, { min: 3, max: 3 })} EUR/L` : t.notAvailable}</strong>
             </li>
             <li>
               {t.editorialCheapestDiesel}:{" "}
               <strong>
-                {cheapestDiesel?.country || t.notAvailable} <span>{formatPrice(cheapestDiesel?.diesel, cheapestDiesel?.currency, t)}</span>
+                {cheapestDiesel ? countryLabel(cheapestDiesel.country, lang) : t.notAvailable} <span>{formatPrice(cheapestDiesel?.diesel, cheapestDiesel?.currency, t, lang)}</span>
               </strong>
             </li>
             <li>
               {t.editorialMostExpensiveDiesel}:{" "}
               <strong>
-                {mostExpensiveDiesel?.country || t.notAvailable} <span>{formatPrice(mostExpensiveDiesel?.diesel, mostExpensiveDiesel?.currency, t)}</span>
+                {mostExpensiveDiesel ? countryLabel(mostExpensiveDiesel.country, lang) : t.notAvailable} <span>{formatPrice(mostExpensiveDiesel?.diesel, mostExpensiveDiesel?.currency, t, lang)}</span>
               </strong>
             </li>
             <li>
               {t.editorialDieselSpread}:{" "}
-              <strong>{dieselSpread !== null ? `${dieselSpread.toFixed(2)} EUR/L` : t.notAvailable}</strong>
+              <strong>{dieselSpread !== null ? `${formatNumber(dieselSpread, lang, { min: 3, max: 3 })} EUR/L` : t.notAvailable}</strong>
             </li>
           </ul>
         </>

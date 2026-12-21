@@ -14,7 +14,7 @@ export default function NotFoundPage({ t }: Props) {
         <p className="notFoundSub">{t.notFoundSubtitle}</p>
         <p className="contentBody notFoundBody">{t.notFoundMessage}</p>
         <p className="contentBody notFoundBody">
-          Try <Link to="/methodology" className="inlineLink">Methodology</Link>, <Link to="/europe-fuel-comparison" className="inlineLink">Europe comparison</Link>, or <Link to="/contact" className="inlineLink">Contact</Link>.
+          <Link to="/trip-cost-calculator" className="inlineLink">{t.notFoundTrip}</Link> · <Link to="/rankings" className="inlineLink">{t.notFoundRankings}</Link> · <Link to="/contact" className="inlineLink">{t.notFoundContact}</Link>
         </p>
         <Link to="/" className="btn btn-primary notFoundBtn">
           {t.notFoundButtonHome}

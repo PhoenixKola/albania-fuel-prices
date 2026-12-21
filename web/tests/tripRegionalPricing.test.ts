@@ -51,10 +51,12 @@ test("injected regional data never leaks into isolated trip calculations", () =>
   assert.equal(calculateTrip(input, [], null, resolver).complete, false);
 });
 
-test("regional budgets respect local start times and stop using expired daily ceilings", () => {
+test("regional budgets respect local start times and label expired daily ceilings as last known", () => {
   const at = (time: string) => resolveRegionalPrice("Kosovo", "diesel", null, Date.parse(time));
-  assert.equal(at("2026-12-15T08:59:59Z"), null);
+  assert.equal(at("2026-12-15T08:59:59Z")?.lastKnown, true);
   assert.equal(at("2026-12-15T09:00:00Z")?.amount, 1.55);
+  assert.equal(at("2026-12-15T09:00:00Z")?.lastKnown, false);
   assert.equal(at("2026-12-15T22:59:59Z")?.amount, 1.55);
-  assert.equal(at("2026-12-15T23:00:00Z"), null);
+  assert.equal(at("2026-12-15T23:00:00Z")?.lastKnown, true);
+  assert.equal(at("2027-01-15T12:00:00Z"), null);
 });

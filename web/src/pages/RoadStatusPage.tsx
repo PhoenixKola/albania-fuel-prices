@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Lang } from "../models/i18n";
 import type { RoadStatus, VehicleAssessment } from "../models/road";
 import { ROAD_ROUTES, getRoadRoute } from "../data/roadRoutes";
-import { countRouteStatuses, formatRoadMetricTimestamp, formatRoadTimestamp, roadFreshness, roadFreshnessLabel, roadSourceAgeLabel, routeShareText, statusTone } from "../utils/roadReality";
+import { ROAD_STATUS_SQ, countRouteStatuses, formatRoadMetricTimestamp, formatRoadTimestamp, roadFreshness, roadFreshnessLabel, roadSourceAgeLabel, routeShareText, statusTone } from "../utils/roadReality";
+import { formatDate } from "../utils/localeFormat";
 import TripSelect from "../components/content/TripSelect";
 import RoadRouteMap from "../components/road/RoadRouteMap";
 import RentalReferral from "../components/ads/RentalReferral";
@@ -11,31 +12,31 @@ import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
 
 const roadCopy = {
   en: {
-    from: "From", to: "To", check: "Check route", eyebrow: "Road Reality · sourced route intelligence", title: "Albania Road Conditions & Route Status",
+    from: "From", to: "To", check: "Check route", eyebrow: "Road status · from official sources", title: "Albania Road Conditions & Route Status",
     lede: "Check road closures, restrictions, surface conditions, and recent official updates before driving in Albania.", curated: "curated routes", timestamped: "Every claim timestamped", unknownTrust: "Unknown beats a guess", verify: "VERIFY BEFORE DEPARTURE",
     invalid: "That route is not in the curated list yet. Showing Tirana → Theth instead.", routeStatus: "Route status", warning: "Conditions can change after the latest verification. Check current authority guidance before departure.",
     lastChecked: "Source reviewed", storedReview: "Check route displays the latest stored source review. It does not query road authorities in real time.", officialUpdates: "Check official sources", confidence: "Confidence", cautions: "Cautions", restricted: "Restricted / closed", unknown: "Unknown", share: "Share this route", calculate: "Calculate fuel cost", shared: "Route status copied or shared.", shareFailed: "Sharing is unavailable in this browser.",
     vehicleEyebrow: "Vehicle check", vehicleTitle: "What this record can tell you", vehicleIntro: "These indicators are conservative. They do not replace vehicle-specific restrictions, signs, or supplier terms.", normal: "Normal 2WD", low: "Low-clearance vehicle", high: "Higher-clearance vehicle", rental: "Rental vehicle", rentalText: "Check your rental supplier's road restrictions.",
-    breakdown: "Route breakdown", sections: "Known sections", surface: "Surface", verification: "Verification", vehicleGuidance: "Vehicle guidance", noNotice: "No recent section-specific authority notice found.", notVerified: "Not verified.",
+    breakdown: "Route breakdown", sections: "Known sections", surface: "Surface", verification: "Last checked", vehicleGuidance: "Vehicle guidance", noNotice: "No recent section-specific authority notice found.", notVerified: "Not verified.",
     provenance: "Provenance", sources: "Sources reviewed", sourcesIntro: "Each source retains its authority, scope, publication date where available, and the time Karburanti Sot last reviewed it.", scope: "Scope", published: "Published", sourceFreshness: "Source age", rolling: "Rolling archive / not stated", viewSource: "View source",
     before: "Before you drive", disclaimer: "Road conditions can change quickly. Karburanti Sot summarizes available sources and does not replace instructions from road authorities, police, emergency services, road signs, or your rental supplier.",
   },
   sq: {
-    from: "Nga", to: "Për në", check: "Kontrollo itinerarin", eyebrow: "Road Reality · informacion rrugor me burime", title: "Kushtet dhe statusi i rrugëve në Shqipëri",
+    from: "Nga", to: "Për në", check: "Kontrollo itinerarin", eyebrow: "Gjendja e rrugëve · nga burime zyrtare", title: "Kushtet dhe statusi i rrugëve në Shqipëri",
     lede: "Kontrollo mbylljet, kufizimet, sipërfaqen dhe njoftimet e fundit zyrtare para se të udhëtosh në Shqipëri.", curated: "itinerare të kuruara", timestamped: "Çdo pretendim ka datë", unknownTrust: "E panjohura është më mirë se hamendësimi", verify: "VERIFIKO PARA NISJES",
     invalid: "Ky itinerar nuk është ende në listën e kuruar. Po shfaqet Tirana → Theth.", routeStatus: "Statusi i itinerarit", warning: "Kushtet mund të ndryshojnë pas verifikimit të fundit. Kontrollo udhëzimet aktuale të autoriteteve para nisjes.",
     lastChecked: "Burimet u rishikuan", storedReview: "Kontrollo itinerarin shfaq rishikimin e fundit të ruajtur. Nuk pyet autoritetet rrugore në kohë reale.", officialUpdates: "Kontrollo burimet zyrtare", confidence: "Besueshmëria", cautions: "Kujdes", restricted: "Kufizuar / mbyllur", unknown: "E panjohur", share: "Ndaje itinerarin", calculate: "Llogarit karburantin", shared: "Statusi u kopjua ose u nda.", shareFailed: "Ndarja nuk ofrohet në këtë shfletues.",
     vehicleEyebrow: "Kontrolli i mjetit", vehicleTitle: "Çfarë tregon ky regjistrim", vehicleIntro: "Këta tregues janë konservatorë. Nuk zëvendësojnë kufizimet për mjetin, sinjalistikën apo kushtet e ofruesit.", normal: "Mjet normal 2WD", low: "Mjet me lartësi të ulët", high: "Mjet me lartësi më të madhe", rental: "Mjet me qira", rentalText: "Kontrollo kufizimet rrugore të ofruesit të qirasë.",
-    breakdown: "Ndarja e itinerarit", sections: "Seksionet e njohura", surface: "Sipërfaqja", verification: "Verifikimi", vehicleGuidance: "Udhëzim për mjetin", noNotice: "Nuk u gjet njoftim i fundit zyrtar për këtë seksion.", notVerified: "E paverifikuar.",
+    breakdown: "Ndarja e itinerarit", sections: "Seksionet e njohura", surface: "Sipërfaqja", verification: "Kontrolluar më", vehicleGuidance: "Udhëzim për mjetin", noNotice: "Nuk u gjet njoftim i fundit zyrtar për këtë seksion.", notVerified: "E paverifikuar.",
     provenance: "Prejardhja", sources: "Burimet e rishikuara", sourcesIntro: "Çdo burim ruan autoritetin, shtrirjen, datën e publikimit kur ka dhe kohën kur Karburanti Sot e rishikoi së fundi.", scope: "Shtrirja", published: "Publikuar", sourceFreshness: "Mosha e burimit", rolling: "Arkiv i vazhdueshëm / pa datë", viewSource: "Shiko burimin",
     before: "Para se të udhëtosh", disclaimer: "Kushtet rrugore mund të ndryshojnë shpejt. Karburanti Sot përmbledh burimet e disponueshme dhe nuk zëvendëson udhëzimet e autoriteteve, policisë, emergjencës, sinjalistikës apo ofruesit të qirasë.",
   },
 } as const;
 
-const statusSq: Record<RoadStatus, string> = { OPEN: "E HAPUR", CAUTION: "KUJDES", RESTRICTED: "E KUFIZUAR", CLOSED: "E MBYLLUR", UNKNOWN: "E PANJOHUR" };
+const confidenceSq = { LOW: "E ULËT", MEDIUM: "MESATARE", HIGH: "E LARTË" } as const;
 
 function StatusBadge({ status, lang, large = false }: { status: RoadStatus; lang: Lang; large?: boolean }) {
-  return <span className={`roadStatusBadge roadStatus-${statusTone(status)}${large ? " roadStatusBadgeLarge" : ""}`}><i aria-hidden="true" />{lang === "sq" ? statusSq[status] : status}</span>;
+  return <span className={`roadStatusBadge roadStatus-${statusTone(status)}${large ? " roadStatusBadgeLarge" : ""}`}><i aria-hidden="true" />{lang === "sq" ? ROAD_STATUS_SQ[status] : status}</span>;
 }
 
 function VehicleMark({ value, lang }: { value: VehicleAssessment; lang: Lang }) {
@@ -61,7 +62,7 @@ function RoadSelector({ currentSlug, lang }: { currentSlug: string; lang: Lang }
         <span className="roadSelectorArrow" aria-hidden="true">→</span>
         <TripSelect label={roadCopy[lang].to} value={activeTo} options={toOptions} onChange={setTo} />
       </div>
-      <button className="roadCheckButton" type="submit" disabled={!selected}>{roadCopy[lang].check}<span aria-hidden="true">↗</span></button>
+      <button className="roadCheckButton" type="submit" disabled={!selected}>{roadCopy[lang].check}<span aria-hidden="true">↗︎</span></button>
     </form>
   );
 }
@@ -78,7 +79,7 @@ export default function RoadStatusPage({ lang, initialSlug }: { lang: Lang; init
 
   async function shareRoute() {
     const url = `${window.location.origin}/road-status/${route.slug}`;
-    const text = lang === "sq" ? `${route.title}: ${statusSq[route.overallStatus]}. Burimet u rishikuan më ${formatRoadTimestamp(route.lastCheckedAt, lang)}. ${url}` : routeShareText(route, url);
+    const text = lang === "sq" ? `${route.title}: ${ROAD_STATUS_SQ[route.overallStatus]}. Burimet u rishikuan më ${formatRoadTimestamp(route.lastCheckedAt, lang)}. ${url}` : routeShareText(route, url);
     try {
       if (navigator.share) await navigator.share({ title: `${route.title} road status`, text, url });
       else await navigator.clipboard.writeText(text);
@@ -116,7 +117,7 @@ export default function RoadStatusPage({ lang, initialSlug }: { lang: Lang; init
           {freshness.state === "stale" ? <p className="roadNotice" role="status">{lang === "sq" ? `Ky rishikim është ${freshness.ageDays} ditë i vjetër. Statusi aktual i rrugës nuk është verifikuar; kontrolloni burimet zyrtare para nisjes.` : `This stored source review is ${freshness.ageDays} days old. Current road conditions have not been verified; check official updates before departure.`}</p> : null}
           <dl className="roadResultFacts">
             <div className="roadMetricTimestamp"><dt>{c.lastChecked}</dt><dd><strong>{checkedAt.date}</strong><span>{checkedAt.time}</span></dd></div>
-            <div><dt>{c.confidence}</dt><dd><strong>{lang === "sq" && route.confidence === "LOW" ? "E ULËT" : route.confidence}</strong></dd></div>
+            <div><dt>{c.confidence}</dt><dd><strong>{lang === "sq" ? confidenceSq[route.confidence] : route.confidence}</strong></dd></div>
             <div><dt>{c.cautions}</dt><dd><strong>{counts.CAUTION}</strong></dd></div>
             <div><dt>{c.restricted}</dt><dd><strong>{counts.RESTRICTED + counts.CLOSED}</strong></dd></div>
             <div><dt>{c.unknown}</dt><dd><strong>{counts.UNKNOWN}</strong></dd></div>
@@ -124,7 +125,7 @@ export default function RoadStatusPage({ lang, initialSlug }: { lang: Lang; init
           <div className="roadResultActions">
             <button type="button" className="roadAction roadActionPrimary" onClick={shareRoute}>{c.share}</button>
             <Link className="roadAction" to="/trip-cost-calculator">{c.calculate}</Link>
-            {route.sources.find((source) => source.sourceType !== "OPEN_MAP") ? <a className="roadAction" href={route.sources.find((source) => source.sourceType !== "OPEN_MAP")!.url} target="_blank" rel="noopener noreferrer">{c.officialUpdates} ↗</a> : null}
+            {route.sources.find((source) => source.sourceType !== "OPEN_MAP") ? <a className="roadAction" href={route.sources.find((source) => source.sourceType !== "OPEN_MAP")!.url} target="_blank" rel="noopener noreferrer">{c.officialUpdates} ↗︎</a> : null}
           </div>
           {shareState !== "idle" ? <p className={`roadShareState roadShareState-${shareState}`} role="status">{shareState === "copied" ? c.shared : c.shareFailed}</p> : null}
         </article>
@@ -147,11 +148,10 @@ export default function RoadStatusPage({ lang, initialSlug }: { lang: Lang; init
         <div className="roadSectionHeading"><div><span className="roadSectionEyebrow">{c.breakdown}</span><h2 id="road-sections-title">{c.sections}</h2></div><p>{lang === "sq" ? `Itinerari nga ${route.from} drejt ${route.to}, i ndarë në seksione për verifikimin e kushteve.` : route.description}</p></div>
         <div className="roadSectionList">
           {route.routeSections.map((item, index) => {
-            const itemFreshness = roadFreshness(item.lastCheckedAt);
             return (
               <article className="roadSectionCard" key={item.id}>
                 <header className="roadSectionMain"><span className="roadSectionIndex">{String(index + 1).padStart(2, "0")}</span><h3>{item.name}</h3><StatusBadge status={item.status} lang={lang} /></header>
-                <dl><div><dt>{c.surface}</dt><dd>{lang === "sq" ? (item.status === "RESTRICTED" ? "Devijim i përkohshëm; sipërfaqja aktuale nuk është riverifikuar" : "E paverifikuar në terren në mënyrë të pavarur") : item.surface}</dd></div><div><dt>{c.verification}</dt><dd className={`roadFreshness-${itemFreshness.state}`}>{roadFreshnessLabel(itemFreshness, lang)}</dd></div><div><dt>{c.confidence}</dt><dd>{lang === "sq" && item.confidence === "LOW" ? "E ULËT" : item.confidence}</dd></div></dl>
+                <dl><div><dt>{c.surface}</dt><dd>{lang === "sq" ? (item.status === "RESTRICTED" ? "Devijim i përkohshëm; sipërfaqja aktuale nuk është riverifikuar" : "E paverifikuar në terren në mënyrë të pavarur") : item.surface}</dd></div><div><dt>{c.verification}</dt><dd><time dateTime={item.lastCheckedAt}>{formatDate(item.lastCheckedAt.slice(0, 10), lang)}</time></dd></div><div><dt>{c.confidence}</dt><dd>{lang === "sq" ? confidenceSq[item.confidence] : item.confidence}</dd></div></dl>
                 <p>{lang === "sq" ? (item.status === "UNKNOWN" ? c.noNotice : "Një njoftim zyrtar kufizon mjetet e rënda dhe autobusët në këtë korridor deri në një njoftim tjetër. Kontrollo sinjalistikën dhe udhëzimet aktuale.") : (item.status === "UNKNOWN" ? c.noNotice : item.notes)}</p>
                 <small><strong>{c.vehicleGuidance}</strong>{lang === "sq" ? (item.status === "UNKNOWN" ? c.notVerified : "Kufizimi i publikuar përmend mjetet e rënda dhe autobusët; kontrollo lejen për mjetin tënd ose mjetin me qira.") : (item.status === "UNKNOWN" ? c.notVerified : item.vehicleConsideration)}</small>
               </article>
@@ -172,7 +172,7 @@ export default function RoadStatusPage({ lang, initialSlug }: { lang: Lang; init
                 <strong>{lang === "sq" ? (source.id === "openstreetmap" ? "Harta bazë OpenStreetMap" : source.id.includes("restriction") ? "Kufizimi Librazhd–Pogradec në Arrat e Gurrës" : source.id.includes("deviation") ? "Devijimi i përkohshëm në Arrat e Gurrës" : source.id === "state-police-updates" ? "Njoftime policie dhe përditësime rrugore" : "Njoftime për kushtet rrugore") : source.title}</strong>
                 <p>{lang === "sq" ? (source.id === "openstreetmap" ? "Përdoret vetëm për kontekst gjeografik. OpenStreetMap nuk verifikon mbylljen aktuale ose përshtatshmërinë për udhëtim." : source.id.includes("restriction") ? "Njoftimi kufizon mjetet e rënda dhe autobusët deri në një njoftim tjetër dhe u kërkon drejtuesve të ndjekin sinjalistikën dhe policinë." : source.id.includes("deviation") ? "ARRSH përshkroi një devijim të përkohshëm me sinjalistikë punimesh; njoftimi i vjetër jep kontekst dhe jo garanci aktuale." : "Arkivi publik u kontrollua, por nuk u verifikua njoftim aktual posaçërisht për këtë itinerar. Mungesa e njoftimit nuk konfirmon rrugë të hapur.") : source.note}</p>
                 <dl><div><dt>{c.scope}</dt><dd>{lang === "sq" ? `${route.from} – ${route.to}${source.id === "openstreetmap" ? " · kontekst harte" : ""}` : source.geographicScope}</dd></div><div><dt>{c.published}</dt><dd>{source.publishedAt ? formatRoadTimestamp(source.publishedAt, lang) : c.rolling}</dd></div><div><dt>{c.sourceFreshness}</dt><dd className={`roadFreshness-${sourceFreshness.state}`}>{roadSourceAgeLabel(source.publishedAt, source.checkedAt, lang)}</dd></div></dl>
-                <a href={source.url} target="_blank" rel="noopener noreferrer">{c.viewSource} <span aria-hidden="true">↗</span></a>
+                <a href={source.url} target="_blank" rel="noopener noreferrer">{c.viewSource} <span aria-hidden="true">↗︎</span></a>
               </article>
             );
           })}

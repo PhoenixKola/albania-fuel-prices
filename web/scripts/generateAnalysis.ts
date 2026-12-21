@@ -41,15 +41,15 @@ function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   const slugByCountry = new Map(COUNTRY_EDITORIAL.map((c) => [c.dataCountryName, c.slug]));
 
-  const countryEntries = COUNTRY_EDITORIAL.map((c) => `  ${JSON.stringify(c.slug)}: ${JSON.stringify(renderCountryWeekly(ctx, c))},`).join("\n");
+  const countryEntries = COUNTRY_EDITORIAL.map((c) => `  ${JSON.stringify(c.slug)}: { en: ${JSON.stringify(renderCountryWeekly(ctx, c))}, sq: ${JSON.stringify(renderCountryWeekly(ctx, c, "sq"))} },`).join("\n");
   writeFileSync(resolve(OUT_DIR, "countryAnalysis.ts"),
-    `${HEADER}export const COUNTRY_ANALYSIS_HTML: Record<string, string> = {\n${countryEntries}\n};\n\nexport function getCountryAnalysis(slug: string): string {\n  return COUNTRY_ANALYSIS_HTML[slug] ?? "";\n}\n`, "utf-8");
+    `${HEADER}export const COUNTRY_ANALYSIS_HTML: Record<string, { en: string; sq: string }> = {\n${countryEntries}\n};\n\nexport function getCountryAnalysis(slug: string, lang: "en" | "sq" = "en"): string {\n  return COUNTRY_ANALYSIS_HTML[slug]?.[lang] ?? "";\n}\n`, "utf-8");
 
   writeFileSync(resolve(OUT_DIR, "homeSummary.ts"),
     `${HEADER}export const HOME_SUMMARY_HTML = { en: ${JSON.stringify(renderHomeWeekly(ctx, "en"))}, sq: ${JSON.stringify(renderHomeWeekly(ctx, "sq"))} } as const;\n`, "utf-8");
 
   writeFileSync(resolve(OUT_DIR, "marketReport.ts"),
-    `${HEADER}export const MARKET_REPORT_HTML = ${JSON.stringify(renderWeeklyReport(ctx, slugByCountry))};\n`, "utf-8");
+    `${HEADER}export const MARKET_REPORT_HTML = { en: ${JSON.stringify(renderWeeklyReport(ctx, slugByCountry))}, sq: ${JSON.stringify(renderWeeklyReport(ctx, slugByCountry, "sq"))} } as const;\n`, "utf-8");
 
   // Index a country page only if it shows a licensed reference or an official decision module.
   const indexable = COUNTRY_EDITORIAL.filter((c) =>

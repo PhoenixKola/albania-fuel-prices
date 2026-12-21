@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RoadRoute, RoadStatus } from "../../models/road";
 import type { Lang } from "../../models/i18n";
-import { statusTone } from "../../utils/roadReality";
+import { ROAD_STATUS_SQ, statusTone } from "../../utils/roadReality";
 import { useNearViewport } from "../../hooks/useNearViewport";
 
 const TILE_SIZE = 256;
@@ -123,11 +123,11 @@ export default function RoadRouteMap({ route, lang }: { route: RoadRoute; lang: 
         </span>
       ))}
       <div className="roadMapLegend" aria-label={lang === "sq" ? "Legjenda e statusit të hartës" : "Map status legend"}>
-        <span className={`roadStatus-${statusTone(route.overallStatus)}`}><i />{route.overallStatus}</span>
+        <span className={`roadStatus-${statusTone(route.overallStatus)}`}><i />{lang === "sq" ? ROAD_STATUS_SQ[route.overallStatus] : route.overallStatus}</span>
         <small>{lang === "sq" ? "Korridor skematik" : "Schematic corridor"}</small>
       </div>
       <figcaption>
-        <a href={osmUrl} target="_blank" rel="noopener noreferrer">{lang === "sq" ? "Hap hartën" : "Open map"} ↗</a>
+        <a href={osmUrl} target="_blank" rel="noopener noreferrer">{lang === "sq" ? "Hap hartën" : "Open map"} ↗︎</a>
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
       </figcaption>
     </figure>

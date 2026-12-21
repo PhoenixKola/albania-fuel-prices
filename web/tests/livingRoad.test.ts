@@ -53,7 +53,7 @@ test("journey estimate uses litres = km × L/100km ÷ 100 and never invents a pr
 
 test("journey cost follows the homepage money rules", () => {
   assert.equal(formatJourneyCost("Albania", 30, "eur", null, 100), "€30.00");
-  assert.equal(formatJourneyCost("Albania", 30, "local", null, 98.5), "2955 ALL");
+  assert.equal(formatJourneyCost("Albania", 30, "local", null, 98.5), "2,955 ALL");
   assert.equal(formatJourneyCost("Greece", 30, "local", { ALL: 98 }, 98), "€30.00");
   assert.match(formatJourneyCost("Hungary", 30, "local", { HUF: 400 }, 98), /12,?000/);
   assert.equal(formatJourneyCost("Hungary", 30, "local", null, 98), "€30.00");

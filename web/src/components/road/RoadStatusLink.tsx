@@ -1,7 +1,7 @@
 import type { Lang } from "../../models/i18n";
 
 const copy = {
-  en: { eyebrow: "Road Reality", title: "Check the road before you drive", cta: "Road conditions" },
+  en: { eyebrow: "Road conditions", title: "Check the road before you drive", cta: "Open road status" },
   sq: { eyebrow: "Realiteti i rrugës", title: "Kontrollo rrugën para nisjes", cta: "Gjendja e rrugëve" },
 };
 

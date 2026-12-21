@@ -45,7 +45,7 @@ export default function NoticeShare({ row, lang }: { row: RegionalNotice; lang: 
     } catch { setFailed(true); }
   }
   return <div className="ksShare">
-    <a className="editorialAction" target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text=" + encodeURIComponent(text)}>WhatsApp ↗</a>
+    <a className="editorialAction" target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text=" + encodeURIComponent(text)}>WhatsApp ↗︎</a>
     <button type="button" className="editorialAction" onClick={download}>{sq ? "Shkarko kartën PNG" : "Download price card"}</button>
     <SharePriceButton lang={lang} text={text} />
     {failed && <p role="status">{sq ? "Kopjo tekstin për ta ndarë." : "Copy the text to share instead."}</p>}

@@ -51,6 +51,9 @@ test("Albanian ceilings are historical after the government closed its board", (
   const before = Date.parse("2026-12-17T12:00:00Z");
   const after = Date.parse("2026-12-19T12:00:00Z");
   assert.ok(resolveRegionalPrice("Albania", "diesel", 100, before));
-  assert.equal(resolveRegionalPrice("Albania", "diesel", 100, after), null);
+  const lastKnown = resolveRegionalPrice("Albania", "diesel", 100, after);
+  assert.equal(lastKnown?.amount, 181);
+  assert.equal(lastKnown?.lastKnown, true);
+  assert.equal(resolveRegionalPrice("Albania", "diesel", 100, Date.parse("2027-04-01T12:00:00Z")), null);
   assert.equal(regionalNoticeExpired(regionalNotices("AL", after)[0], after), true);
 });

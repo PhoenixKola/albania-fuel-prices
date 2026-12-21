@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Lang } from "../../models/i18n";
 import { regionalNames } from "../../config/regionalNotices";
+import { formatCurrency, formatDate } from "../../utils/localeFormat";
 import { matchWatch, readWatch, watchKey } from "../../utils/growth";
 
 export default function PriceWatch({ lang }: { lang: Lang }) {
@@ -21,7 +22,7 @@ export default function PriceWatch({ lang }: { lang: Lang }) {
         if (!hit) { setMessage(""); return; }
         if (localStorage.getItem(watchKey + ".seen") === hit.key) return;
         const text = [rule.market, regionalNames[rule.fuel][lang === "sq" ? 1 : 0],
-          hit.amount + " " + hit.currency + "/L", hit.date, lang === "sq" ? "Çmim tavan i datuar" : "Dated ceiling"].join(" · ");
+          formatCurrency(Number(hit.amount), hit.currency, lang) + "/L", formatDate(hit.date, lang), lang === "sq" ? "Njoftim çmimi me datë" : "Dated price notice"].join(" · ");
         setMessage(text);
         localStorage.setItem(watchKey + ".seen", hit.key);
         if ("Notification" in window && Notification.permission === "granted") {

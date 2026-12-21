@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import type { Lang } from "../../models/i18n";
+import { formatNumber } from "../../utils/localeFormat";
 import type { Currency } from "../../models/currency";
 import type { FuelType } from "../../models/fuel";
 import type { TDict } from "../../locales";
@@ -7,6 +9,7 @@ import { fuelLabel } from "../../utils/fuel";
 
 type Props = {
   t: TDict;
+  lang: Lang;
   fuelType: FuelType;
   setFuelType: (v: FuelType) => void;
   currency: Currency;
@@ -14,6 +17,8 @@ type Props = {
   allPerEur: number;
   setAllPerEur: (v: number) => void;
   priceEur: number | null;
+  /** Editable litre price, rendered above the three tools. */
+  priceField: ReactNode;
   /** Optional shared trip inputs; without them the trip tab keeps its own state. */
   tripKm?: number;
   tripConsumption?: number;
@@ -23,6 +28,7 @@ type Props = {
 
 export default function QuickCalcCard({
   t,
+  lang,
   fuelType,
   setFuelType,
   currency,
@@ -30,6 +36,7 @@ export default function QuickCalcCard({
   allPerEur,
   setAllPerEur,
   priceEur,
+  priceField,
   tripKm,
   tripConsumption,
   onTripKmChange,
@@ -124,7 +131,7 @@ export default function QuickCalcCard({
           />
         </div>
 
-        {priceEur == null ? <div className="mutedBox">—</div> : null}
+        {priceField}
 
         {tab === "fill" ? (
           <>
@@ -152,7 +159,7 @@ export default function QuickCalcCard({
             <div className="resultRow">
               <div className="resultLabel">{t.cost}</div>
               <div className="resultValue">
-                {currency === "eur" ? formatMoneyEUR(costEur) : formatMoneyALL(costAll)}
+                {currency === "eur" ? formatMoneyEUR(costEur, lang) : formatMoneyALL(costAll, lang)}
               </div>
             </div>
           </>
@@ -175,7 +182,7 @@ export default function QuickCalcCard({
 
             <div className="resultRow">
               <div className="resultLabel">{t.youGet}</div>
-              <div className="resultValue">{litersFromBudget == null ? "—" : `${litersFromBudget.toFixed(2)} L`}</div>
+              <div className="resultValue">{litersFromBudget == null ? "—" : `${formatNumber(litersFromBudget, lang, { min: 2 })} L`}</div>
             </div>
           </>
         ) : null}
@@ -207,13 +214,13 @@ export default function QuickCalcCard({
 
             <div className="resultRow" style={{ marginTop: '12px' }}>
               <div className="resultLabel">{t.litersNeeded}</div>
-              <div className="resultValue">{`${litersNeeded.toFixed(2)} L`}</div>
+              <div className="resultValue">{`${formatNumber(litersNeeded, lang, { min: 2 })} L`}</div>
             </div>
 
             <div className="resultRow" style={{ marginTop: '12px' }}>
               <div className="resultLabel">{t.cost}</div>
               <div className="resultValue">
-                {currency === "eur" ? formatMoneyEUR(tripCostEur) : formatMoneyALL(tripCostAll)}
+                {currency === "eur" ? formatMoneyEUR(tripCostEur, lang) : formatMoneyALL(tripCostAll, lang)}
               </div>
             </div>
           </>

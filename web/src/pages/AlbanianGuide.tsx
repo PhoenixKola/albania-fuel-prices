@@ -4,6 +4,7 @@ import { regionalAmount, regionalDateRange, regionalFuelForSlot, regionalLabel, 
 import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
 import RegionalBrief from "../components/fuel/RegionalBrief";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
+import { formatNumber } from "../utils/localeFormat";
 import NoticeShare from "../components/content/NoticeShare";
 
 function FuelReading({ page }: { page: typeof fuelPages[number] }) {
@@ -25,7 +26,7 @@ function FuelReading({ page }: { page: typeof fuelPages[number] }) {
         <strong>{regionalAmount(amount,row.currency,"sq")}/L</strong>
         <p>{regionalLabel(row,"sq")} · <time dateTime={row.date}>{regionalDateRange(row,"sq")}</time> {row.time && " · " + row.time}</p>
         <small>{regionalScope(row,"sq")}</small>
-        <p>{row.sources.map(source => <a key={source.url} href={source.url}>{source.publisher} ↗ </a>)}</p>
+        <p>{row.sources.map(source => <a key={source.url} href={source.url}>{source.publisher} ↗︎ </a>)}</p>
       </section>
       <section className="tripForm"><h2>Sa kushton furnizimi?</h2>
         <label>Litrat<input type="number" value={litres} min="1" max="500" step="1" onChange={e=>setLitres(e.target.value)} /></label>
@@ -34,8 +35,8 @@ function FuelReading({ page }: { page: typeof fuelPages[number] }) {
       </section>
     </div>
     <section><h2>Ndryshimet e fundit</h2>
-      <p>{previous ? (delta === 0 ? "Pa ndryshim" : (delta > 0 ? "Rritje me " : "Ulje me ") + Math.abs(delta).toFixed(2) + " lekë/L") + " krahasuar me njoftimin e " + regionalDateRange(history[1],"sq") + "." : "Nuk ka ende një njoftim tjetër të krahasueshëm."} Krahasohen vetëm njoftimet për të njëjtin lloj karburanti dhe të njëjtin nivel verifikimi.</p>
-      {history.map(item => <div className="ksReading" key={item.date+item.time}><a href={item.sources[0].url}>{regionalDateRange(item,"sq")} ↗</a><b>{regionalAmount(item.prices[fuel]!,item.currency,"sq")}/L</b></div>)}
+      <p>{previous ? (delta === 0 ? "Pa ndryshim" : (delta > 0 ? "Rritje me " : "Ulje me ") + formatNumber(Math.abs(delta), "sq") + " lekë/L") + " krahasuar me njoftimin e " + regionalDateRange(history[1],"sq") + "." : "Nuk ka ende një njoftim tjetër të krahasueshëm."} Krahasohen vetëm njoftimet për të njëjtin lloj karburanti dhe të njëjtin nivel verifikimi.</p>
+      {history.map(item => <div className="ksReading" key={item.date+item.time}><a href={item.sources[0].url}>{regionalDateRange(item,"sq")} ↗︎</a><b>{regionalAmount(item.prices[fuel]!,item.currency,"sq")}/L</b></div>)}
     </section>
     <NoticeShare row={row} lang="sq" />
   </>;
@@ -47,7 +48,7 @@ export default function AlbanianGuide({ path }: {path:string}) {
   const market = path === SQ_KOSOVO ? "XK" : "AL";
   const row = regionalNotices(market)[0];
   return <main className="ksGuide" lang="sq">
-    <header><span className="travelEyebrow">Karburanti Sot / {market}</span><h1>{page.title}</h1>
+    <header><span className="travelEyebrow">{market === "XK" ? "Kosovë" : "Shqipëri"}</span><h1>{page.title}</h1>
       <p>{fuel ? "Publikimi më i fundit që kemi verifikuar mund të jetë i një date të mëparshme. Kontrollo datën para furnizimit." : page.description}</p>
     </header>
     {fuel && <FuelReading page={fuel} />}
@@ -64,7 +65,7 @@ export default function AlbanianGuide({ path }: {path:string}) {
         <ol><li>Gjej datën dhe orën e hyrjes në fuqi. Data e shkrimit të një lajmi mund të jetë tjetër.</li>
         <li>Zgjidh kolonën e shitjes me pakicë për furnizim në stacion. Shitja me shumicë i referohet një transaksioni tjetër.</li>
         <li>Kontrollo njësinë dhe specifikimin e karburantit. Çmimi tavan është kufiri i përcaktuar në vendim, jo mesatarja që paguajnë drejtuesit.</li></ol>
-        <p><a href="https://www.dogana.gov.al/c/172/njoftime">Njoftimet e Doganës Shqiptare ↗</a> · <a href="https://financa.gov.al/">Ministria e Financave ↗</a></p>
+        <p><a href="https://www.dogana.gov.al/c/172/njoftime">Njoftimet e Doganës Shqiptare ↗︎</a> · <a href="https://financa.gov.al/">Ministria e Financave ↗︎</a></p>
       </section>
       <RegionalBrief market="AL" lang="sq" compact />
       <section><h2>Dokumenti zyrtar në arkiv</h2><p>Kur një raportim është më i ri se dokumenti i verifikuar, të dy paraqiten veçmas. Nuk supozojmë se dokumenti i arkivit është ende në fuqi.</p>

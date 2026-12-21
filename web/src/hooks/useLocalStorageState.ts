@@ -6,7 +6,9 @@ type Options<T> = {
   serialize?: (value: T) => string;
 };
 
-export function useLocalStorageState<T>(key: string, initialValue: T, options: Options<T> = {}) {
+export function useLocalStorageState<T>(key: string, initialValue: T, initialOptions: Options<T> = {}) {
+  // Callers pass inline objects; keeping the first one keeps the setter identity stable.
+  const [options] = useState(initialOptions);
   const [state, setState] = useState<T>(() => {
     const raw = readStorage(key);
     if (raw == null) return initialValue;

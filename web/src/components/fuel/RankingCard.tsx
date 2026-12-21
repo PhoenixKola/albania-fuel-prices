@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import type { LatestEurope, FuelType } from "../../models/fuel";
 import type { TDict } from "../../locales";
+import type { Lang } from "../../models/i18n";
+import { countryLabel } from "../../utils/countryLabel";
+import { formatNumber } from "../../utils/localeFormat";
+import CountryFlag from "../ui/CountryFlag";
 import type { Trends } from "../../models/trends";
 import { getTrendSeries, getWeeklyDeltaEur } from "../../models/trends";
 import { FUEL_TYPES } from "../../models/fuel";
@@ -8,12 +12,12 @@ import { fuelLabel } from "../../utils/fuel";
 import type { Currency } from "../../models/currency";
 import { formatFuelPrice } from "../../utils/priceDisplay";
 import type { FxRates } from "../../utils/currency";
-import { getIso2ForCountry, getFlagImgUrl } from "../../utils/countryFlag";
 import { excludedMarkets, marketAverage, rankableMarkets, type RankedMarket } from "../../models/marketRanking";
 import Sparkline from "./Sparkline";
 
 type Props = {
   t: TDict;
+  lang: Lang;
   data: LatestEurope | null;
   fuelType: FuelType;
   setFuelType: (v: FuelType) => void;
@@ -24,19 +28,9 @@ type Props = {
   currentCountry?: string;
 };
 
-function Flag({ country }: { country: string }) {
-  const iso2 = getIso2ForCountry(country);
-  if (!iso2) return null;
-  return (
-    <>
-      <img src={getFlagImgUrl(iso2)} alt={country} className="countryFlagImg" />{" "}
-    </>
-  );
-}
-
 const COLLAPSED_ROWS = 12;
 
-export default function RankingCard({ t, data, fuelType, setFuelType, currency, fxRates, trends, onOpen, currentCountry }: Props) {
+export default function RankingCard({ t, lang, data, fuelType, setFuelType, currency, fxRates, trends, onOpen, currentCountry }: Props) {
   const [expanded, setExpanded] = useState(false);
 
   const { europe, global, excluded, average } = useMemo(() => {
@@ -53,7 +47,8 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
   const cheapest = europe[0] ?? null;
   const expensive = europe[europe.length - 1] ?? null;
 
-  const fmt = (countryName: string, v: number | null) => formatFuelPrice(countryName, v, currency, fxRates);
+  const fmt = (countryName: string, v: number | null) => formatFuelPrice(countryName, v, currency, fxRates, lang);
+  const digits = (value: number) => formatNumber(value, lang, { min: 3, max: 3 });
 
   const visible = expanded ? europe : europe.slice(0, COLLAPSED_ROWS);
   const maxEur = expensive?.eur ?? 1;
@@ -74,8 +69,8 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
       >
         <span className="rankingTableRank">{rank}</span>
         <span className="rankingTableName">
-          <Flag country={r.country} />
-          {r.country}
+          <CountryFlag country={r.country} />
+          <span>{countryLabel(r.country, lang)}</span>
           {isCurrent ? <span className="youChip">{t.rankingsYou}</span> : null}
         </span>
         <span className="rankingTableBarTrack" aria-hidden="true">
@@ -83,7 +78,7 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
         </span>
         <span className="rankingTableSpark">{series ? <Sparkline values={series} tone={tone} width={72} height={22} /> : null}</span>
         <span className={`rankingTableDelta delta ${tone === "flat" ? "deltaFlat" : tone === "up" ? "deltaUp" : "deltaDown"}`}>
-          {weeklyDelta == null ? "—" : Math.abs(weeklyDelta) < 0.0005 ? "0.000" : `${weeklyDelta > 0 ? "+" : "−"}${Math.abs(weeklyDelta).toFixed(3)}`}
+          {weeklyDelta == null ? "—" : Math.abs(weeklyDelta) < 0.0005 ? digits(0) : `${weeklyDelta > 0 ? "+" : "−"}${digits(Math.abs(weeklyDelta))}`}
         </span>
         <span className="rankingTablePrice">{fmt(r.country, r.eur)}</span>
       </button>
@@ -113,19 +108,19 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
           <div className="rankingSummaryItem">
             <span className="rankingSummaryLabel">{t.cheapest}</span>
             <span className="rankingSummaryValue">
-              {cheapest ? <><Flag country={cheapest.country} />{cheapest.country}</> : "—"}
+              {cheapest ? <><CountryFlag country={cheapest.country} />{" "}{countryLabel(cheapest.country, lang)}</> : "—"}
             </span>
           </div>
 
           <div className="rankingSummaryItem">
             <span className="rankingSummaryLabel">{t.rankingsEuropeAverage}</span>
-            <span className="rankingSummaryValue">{average != null ? `${average.toFixed(3)} EUR/L` : "—"}</span>
+            <span className="rankingSummaryValue">{average != null ? `${digits(average)} EUR/L` : "—"}</span>
           </div>
 
           <div className="rankingSummaryItem">
             <span className="rankingSummaryLabel">{t.mostExpensive}</span>
             <span className="rankingSummaryValue">
-              {expensive ? <><Flag country={expensive.country} />{expensive.country}</> : "—"}
+              {expensive ? <><CountryFlag country={expensive.country} />{" "}{countryLabel(expensive.country, lang)}</> : "—"}
             </span>
           </div>
         </div>
@@ -151,7 +146,7 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
           </button>
         ) : null}
 
-        {excluded.length ? <p className="rankingGlobalNote rankingExcludedNote">{t.rankingsExcludedNote(excluded.join(", "))}</p> : null}
+        {excluded.length ? <p className="rankingGlobalNote rankingExcludedNote">{t.rankingsExcludedNote(excluded.map((name) => countryLabel(name, lang)).join(", "))}</p> : null}
 
         {global.length ? (
           <>
@@ -162,8 +157,8 @@ export default function RankingCard({ t, data, fuelType, setFuelType, currency, 
             <div className="rankingGlobalWrap">
               {global.map((r) => (
                 <button key={r.country} type="button" className="countryChip rankingGlobalChip" onClick={() => onOpen(r.country)}>
-                  <Flag country={r.country} />
-                  {r.country}
+                  <CountryFlag country={r.country} />
+                  {countryLabel(r.country, lang)}
                   <span className="rankingGlobalPrice">{fmt(r.country, r.eur)}</span>
                 </button>
               ))}

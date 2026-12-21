@@ -3,6 +3,7 @@ import file from "../../../data/v2/regional.json";
 import type { RegionalNotice, RegionalMarket, RegionalFuel, RegionalLead } from "../../../ingest/v2/regional";
 import type { FuelType } from "../models/fuel";
 import type { Lang } from "../models/i18n";
+import { formatDate, formatNumber } from "../utils/localeFormat";
 import { OFFICIAL, statedLocalTime } from "../models/official";
 
 const notices = file.notices as RegionalNotice[];
@@ -50,7 +51,21 @@ export type ResolvedRegionalPrice = {
   fuel: RegionalFuel;
   amount: number;
   eur: number;
+  /** The notice has lapsed: show it as an editable, dated starting value, never as a current price. */
+  lastKnown: boolean;
 };
+
+/** How long a lapsed notice may still pre-fill a calculator, in days after its last stated date. */
+const LAST_KNOWN_DAYS: Record<RegionalMarket, number> = { AL: 90, XK: 3 };
+
+/** The one rule every calculator shares for which regional notice it may start from. */
+export function calculatorNotice(market: RegionalMarket, now = Date.now()): { notice: RegionalNotice; lastKnown: boolean } | null {
+  const notice = regionalNotices(market, now)[0];
+  if (!notice) return null;
+  const lastKnown = regionalNoticeExpired(notice, now);
+  const age = (Date.parse(localDay(now)) - Date.parse(notice.through ?? notice.date)) / 86_400_000;
+  return lastKnown && age > LAST_KNOWN_DAYS[market] ? null : { notice, lastKnown };
+}
 
 /**
  * Home and travel calculators can use dated regional notices for Albania/Kosovo
@@ -60,17 +75,17 @@ export type ResolvedRegionalPrice = {
 export function resolveRegionalPrice(country: string, fuel: FuelType, allPerEur: number | null, now = Date.now()): ResolvedRegionalPrice | null {
   const market = regionalMarket(country);
   if (!market) return null;
-  const notice = regionalNotices(market, now)[0];
-  // Keep historical notices readable, but require manual prices after expiry.
-  if (!notice || regionalNoticeExpired(notice, now)) return null;
+  const usable = calculatorNotice(market, now);
+  if (!usable) return null;
+  const { notice, lastKnown } = usable;
   const regionalFuel = regionalFuelForSlot(notice, fuel);
-  const raw = regionalFuel ? notice?.prices[regionalFuel] : undefined;
+  const raw = regionalFuel ? notice.prices[regionalFuel] : undefined;
   if (!regionalFuel || raw === undefined) return null;
   const amount = Number(raw);
   if (!Number.isFinite(amount) || amount <= 0) return null;
-  if (notice.currency === "EUR") return { market, notice, fuel: regionalFuel, amount, eur: amount };
+  if (notice.currency === "EUR") return { market, notice, fuel: regionalFuel, amount, eur: amount, lastKnown };
   if (notice.currency === "ALL" && allPerEur != null && Number.isFinite(allPerEur) && allPerEur > 0) {
-    return { market, notice, fuel: regionalFuel, amount, eur: amount / allPerEur };
+    return { market, notice, fuel: regionalFuel, amount, eur: amount / allPerEur, lastKnown };
   }
   return null;
 }
@@ -85,11 +100,7 @@ export function noticeAnswer(name: string, lang: "en" | "sq", now = Date.now()) 
 }
 
 export function regionalDate(date: string, lang: Lang) {
-  if (lang === "sq") {
-    const [year, month, day] = date.split("-").map(Number);
-    return `${day} ${["jan", "shk", "mar", "pri", "maj", "qer", "kor", "gsh", "sht", "tet", "nën", "dhj"][month - 1]} ${year}`;
-  }
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z"));
+  return formatDate(date, lang);
 }
 
 export function regionalDateRange(row: Pick<RegionalNotice, "date" | "through">, lang: Lang) {
@@ -101,8 +112,7 @@ export const regionalNoticeExpired = (row: RegionalNotice, now = Date.now()) => 
 export function regionalAmount(amount: string, currency: RegionalNotice["currency"], lang: Lang, volume = 1) {
   const [integer, fraction = ""] = amount.split(".");
   const mills = Number(integer) * 1000 + Number(fraction.padEnd(3, "0"));
-  const format = new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { minimumFractionDigits: currency === "EUR" ? 2 : 0, maximumFractionDigits: 3 });
-  return `${format.format(mills * volume / 1000)} ${currency === "ALL" && lang === "sq" ? "lekë" : currency}`;
+  return `${formatNumber(mills * volume / 1000, lang, { min: currency === "EUR" ? 2 : 0, max: 3 })} ${currency === "ALL" && lang === "sq" ? "lekë" : currency}`;
 }
 
 export function regionalLabel(row: RegionalNotice, lang: Lang) {

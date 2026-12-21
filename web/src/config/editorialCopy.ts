@@ -1,9 +1,10 @@
+import { formatDate } from "../utils/localeFormat";
 import { commercialCopy } from "./commercialCopy";
 import type { Lang } from "../models/i18n";
 import { ALBANIA_STATION_SNAPSHOT_DATE } from "./stationSnapshot";
 
 const stationSnapshotDateEn = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ALBANIA_STATION_SNAPSHOT_DATE}T00:00:00Z`));
-const stationSnapshotDateSq = new Intl.DateTimeFormat("sq-AL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ALBANIA_STATION_SNAPSHOT_DATE}T00:00:00Z`));
+const stationSnapshotDateSq = formatDate(ALBANIA_STATION_SNAPSHOT_DATE, "sq", { month: "long" });
 
 export type EditorialTextSection = {
   id: string;
@@ -88,6 +89,12 @@ type EditorialCopy = {
     fresh: string;
     stale: string;
     dataUpdated: (date: string) => string;
+    lastKnown: string;
+    noReference: string;
+    noReferenceText: string;
+    ledeNoPrice: (country: string) => string;
+    perLitre: string;
+    albaniaOutside: string;
   };
   report: {
     eyebrow: string;
@@ -121,7 +128,7 @@ const en: EditorialCopy = {
     contactCta: "Send a correction",
     sections: [
       { id: "mission", title: "Why this exists", paragraphs: ["Fuel prices cross borders before drivers do. A difference that looks small per litre can materially change a household budget, a delivery route, or a long road trip. We built one place where those differences are visible and honestly explained.", "The product is for everyday drivers, commuters, logistics operators, and travellers. It favours useful comparisons and clear limitations over noise or false precision."] },
-      { id: "process", title: "From public data to a useful signal", paragraphs: ["We collect country-level values from established public sources, normalise them to EUR per litre, preserve a daily historical record, and calculate rankings, spreads, movement, and volatility from that record.", "Country-level figures are references—not promises about the price at a particular pump. When a value is missing, stale, or too thin for a reliable calculation, we say so instead of filling the gap with an estimate."] },
+      { id: "process", title: "From public data to a useful signal", paragraphs: ["We take country-level values from the European Commission's Weekly Oil Bulletin, convert them to EUR per litre, keep the weekly series, and calculate rankings, spreads, movement, and volatility from that record.", "Country-level figures are references—not promises about the price at a particular pump. When a value is missing, stale, or too thin for a reliable calculation, we say so instead of filling the gap with an estimate."] },
       { id: "principles", title: "The standards behind every number", paragraphs: ["Our editorial and data work follows four practical rules."], bullets: ["Accuracy before speed: never manufacture a missing value.", "Transparent sourcing: show where the data came from and when it was refreshed.", "Independent interpretation: commentary comes from the displayed evidence, never a commercial brief.", "Useful uncertainty: distinguish national references from station-level reality."] },
       { id: "corrections", title: "Corrections are part of the product", paragraphs: ["Reports are checked against the upstream source first. If our processing or presentation is wrong, we correct it. If the source itself appears wrong, we document the discrepancy and may suppress the affected value until it becomes trustworthy again.", "We do not change a number simply because it feels unexpected. Evidence—not expectation—drives corrections."] },
       { id: "independence", title: "A small, independent project", paragraphs: [commercialCopy.en.about] },
@@ -196,7 +203,7 @@ const en: EditorialCopy = {
       sections: [
         { id: "mission", title: "Editorial mission", paragraphs: ["We turn public fuel data into accurate, transparent, and practical information for drivers. Commentary must help a real decision and remain understandable to a general audience."] },
         { id: "sources", title: "Source standards", paragraphs: ["Fuel values come from identified public third-party sources and are normalised consistently. We do not invent prices, accept sponsored values, or conceal a missing reading.", "Exchange-rate conversions use public indicative rates and are labelled as estimates. The Methodology page documents the processing and calculations."] },
-        { id: "analysis", title: "Analysis and automation", paragraphs: ["Rankings, ranges, movement, spread, and volatility are calculated from the stored daily record. Generated narrative must be traceable to those figures and is reviewed through build-time checks.", "We distinguish measured observations from interpretation and do not present a trend as a forecast."] },
+        { id: "analysis", title: "Analysis and automation", paragraphs: ["Rankings, ranges, movement, spread, and volatility are calculated from the Commission's weekly series. Generated narrative must be traceable to those figures and is reviewed through build-time checks.", "We distinguish measured observations from interpretation and do not present a trend as a forecast."] },
         { id: "independence", title: "Commercial independence", paragraphs: [commercialCopy.en.independence] },
         { id: "accuracy", title: "Accuracy and proportion", paragraphs: ["Country values are described as reference figures, never guaranteed pump prices. Claims must be supported by the displayed data or a reliable public source, and uncertainty must be made clear."] },
         { id: "updates", title: "Updates and corrections", paragraphs: ["Data refreshes when upstream information becomes available. Time-sensitive guides are reviewed when market conditions, law, or source coverage materially changes.", "Correction reports are verified against evidence. Confirmed errors are fixed; material editorial corrections are not silently erased."] },
@@ -237,7 +244,7 @@ const en: EditorialCopy = {
     priceNow: "Selected price",
     localEstimate: "Local estimate",
     trend: (country) => `${country} price movement`,
-    trendIntro: (country) => `Switch fuel type to read the latest available trend for ${country}. The chart is backed by the same daily history as the market report.`,
+    trendIntro: (country) => `Switch fuel type to read the latest available trend for ${country}. The chart uses the same weekly Commission series as the market report.`,
     market: (country) => `How the ${country} market works`,
     comparison: (country) => `How ${country} compares with Albania`,
     albaniaReference: "Albania as the reference market",
@@ -246,8 +253,8 @@ const en: EditorialCopy = {
     borders: "Border and refuelling strategy",
     limitations: "Coverage, source, and limitations",
     faq: (country) => `${country} fuel-price questions`,
-    explore: "Continue with live tools",
-    openDashboard: (country) => `Open ${country} in the live cockpit`,
+    explore: "Continue with the tools",
+    openDashboard: (country) => `Open the ${country} dashboard`,
     dashboardCta: "Open dashboard",
     rankingsCta: "View rankings",
     compareCta: "Compare countries",
@@ -257,9 +264,15 @@ const en: EditorialCopy = {
     lower: (fuel, value) => `${fuel} is ${value} EUR/L lower than Albania.`,
     close: (fuel) => `${fuel} matches Albania at the published EUR/L precision.`,
     comparisonMissing: (fuel) => `${fuel}: comparison unavailable because one reading is missing.`,
-    fresh: "Current dataset",
-    stale: "Stale dataset",
+    fresh: "Weekly EU reference",
+    stale: "Older source date",
     dataUpdated: (date) => `Source date ${date}`,
+    lastKnown: "Last known price",
+    noReference: "No national reference",
+    noReferenceText: "No source we are allowed to reuse publishes a current national price for this market, so there is nothing to compare here.",
+    ledeNoPrice: (country) => `We do not show a price for ${country}: no source we are allowed to reuse publishes a current national reference. The driving and market guide below still applies.`,
+    perLitre: "per litre",
+    albaniaOutside: "The weekly EU bulletin does not cover Albania, so this site draws no automatic comparison.",
   },
   report: {
     eyebrow: "Weekly EU fuel briefing",
@@ -268,7 +281,7 @@ const en: EditorialCopy = {
     fresh: "Weekly bulletin current",
     stale: "Weekly bulletin delayed",
     unavailableTitle: "Market report unavailable",
-    unavailableText: "There is not enough reliable history to compute today’s report. Please check again after the next data update.",
+    unavailableText: "There is not enough reliable history to compute this week’s report. Please check again after the next bulletin.",
     snapshot: "Report snapshot",
     daysObserved: "Weeks observed",
     marketsTracked: "Markets analysed",
@@ -294,7 +307,7 @@ const sq: EditorialCopy = {
     contactCta: "Dërgo një korrigjim",
     sections: [
       { id: "mission", title: "Pse ekziston", paragraphs: ["Çmimet e karburantit kalojnë kufijtë para shoferëve. Një diferencë e vogël për litër mund të ndryshojë buxhetin familjar, një rrugë shpërndarjeje ose një udhëtim të gjatë. Krijuam një vend ku këto diferenca shihen dhe shpjegohen ndershmërisht.", "Produkti është për shoferë të përditshëm, udhëtarë, operatorë transporti dhe njerëz që kalojnë kufijtë. Ai vendos krahasimin e dobishëm dhe kufizimet e qarta mbi zhurmën dhe saktësinë e rreme."] },
-      { id: "process", title: "Nga të dhënat publike te sinjali i dobishëm", paragraphs: ["Mbledhim vlera në nivel shteti nga burime publike, i normalizojmë në EUR për litër, ruajmë historikun ditor dhe llogarisim renditjet, diferencat, lëvizjen dhe paqëndrueshmërinë.", "Shifrat kombëtare janë referenca—jo premtime për një pompë të caktuar. Kur një vlerë mungon, është e vjetruar ose e pamjaftueshme, e themi qartë në vend që ta sajojmë."] },
+      { id: "process", title: "Nga të dhënat publike te sinjali i dobishëm", paragraphs: ["Marrim vlera në nivel shteti nga Buletini Javor i Naftës i Komisionit Evropian, i kthejmë në EUR për litër, ruajmë serinë javore dhe llogarisim renditjet, diferencat, lëvizjen dhe paqëndrueshmërinë.", "Shifrat kombëtare janë referenca—jo premtime për një pompë të caktuar. Kur një vlerë mungon, është e vjetruar ose e pamjaftueshme, e themi qartë në vend që ta sajojmë."] },
       { id: "principles", title: "Standardet pas çdo shifre", paragraphs: ["Puna jonë ndjek katër rregulla praktike."], bullets: ["Saktësia para shpejtësisë: asnjë vlerë e munguar nuk sajohet.", "Burime transparente: tregojmë origjinën dhe kohën e përditësimit.", "Interpretim i pavarur: komentet bazohen në provat e paraqitura, jo në porosi tregtare.", "Pasiguri e dobishme: dallojmë referencën kombëtare nga realiteti i pikës së karburantit."] },
       { id: "corrections", title: "Korrigjimet janë pjesë e produktit", paragraphs: ["Raportimet verifikohen fillimisht me burimin. Nëse gabimi është në përpunimin ose paraqitjen tonë, e korrigjojmë. Nëse burimi duket i pasaktë, dokumentojmë mospërputhjen dhe mund ta fshehim vlerën derisa të bëhet e besueshme.", "Nuk ndryshojmë një numër vetëm sepse duket i pazakontë. Korrigjimin e drejton prova, jo pritshmëria."] },
       { id: "independence", title: "Një projekt i vogël dhe i pavarur", paragraphs: [commercialCopy.sq.about] },
@@ -348,7 +361,7 @@ const sq: EditorialCopy = {
       sections: [
         { id: "mission", title: "Misioni editorial", paragraphs: ["I kthejmë të dhënat publike në informacion të saktë, transparent dhe praktik për shoferët. Komenti duhet të ndihmojë një vendim real dhe të kuptohet nga publiku i gjerë."] },
         { id: "sources", title: "Standardet e burimeve", paragraphs: ["Vlerat vijnë nga burime publike të identifikuara dhe normalizohen njësoj. Nuk sajojmë çmime, nuk pranojmë vlera të sponsorizuara dhe nuk fshehim mungesat.", "Konvertimet përdorin kurse publike orientuese dhe etiketohen si vlerësime. Metodologjia dokumenton përpunimin."] },
-        { id: "analysis", title: "Analiza dhe automatizimi", paragraphs: ["Renditjet, intervalet, lëvizja dhe paqëndrueshmëria llogariten nga historiku ditor. Teksti i gjeneruar duhet të jetë i gjurmueshëm te këto shifra dhe kontrollohet gjatë ndërtimit.", "Dallojmë matjen nga interpretimi dhe nuk e paraqesim trendin si parashikim."] },
+        { id: "analysis", title: "Analiza dhe automatizimi", paragraphs: ["Renditjet, intervalet, lëvizja dhe paqëndrueshmëria llogariten nga seria javore e Komisionit. Teksti i gjeneruar duhet të jetë i gjurmueshëm te këto shifra dhe kontrollohet gjatë ndërtimit.", "Dallojmë matjen nga interpretimi dhe nuk e paraqesim trendin si parashikim."] },
         { id: "independence", title: "Pavarësia tregtare", paragraphs: [commercialCopy.sq.independence] },
         { id: "accuracy", title: "Saktësia dhe proporcioni", paragraphs: ["Vlerat kombëtare quhen referenca, jo çmime të garantuara. Pretendimet duhet të mbështeten nga të dhënat ose një burim publik i besueshëm dhe pasiguria duhet të jetë e qartë."] },
         { id: "updates", title: "Përditësimet dhe korrigjimet", paragraphs: ["Të dhënat rifreskohen kur burimi publikon. Udhëzuesit rishikohen kur tregu, ligji apo mbulimi ndryshon ndjeshëm.", "Raportet e gabimeve verifikohen. Gabimet e konfirmuara ndreqen dhe korrigjimet materiale nuk fshihen në heshtje."] },
@@ -385,7 +398,7 @@ const sq: EditorialCopy = {
     priceNow: "Çmimi i zgjedhur",
     localEstimate: "Vlerësim lokal",
     trend: (country) => `Lëvizja e çmimeve në ${country}`,
-    trendIntro: (country) => `Ndrysho llojin e karburantit për të parë trendin e fundit në ${country}. Grafiku përdor të njëjtin historik ditor si raporti i tregut.`,
+    trendIntro: (country) => `Ndrysho llojin e karburantit për të parë trendin e fundit në ${country}. Grafiku përdor të njëjtën seri javore të Komisionit si raporti i tregut.`,
     market: (country) => `Si funksionon tregu në ${country}`,
     comparison: (country) => `Si krahasohet ${country} me Shqipërinë`,
     albaniaReference: "Shqipëria si treg reference",
@@ -405,9 +418,15 @@ const sq: EditorialCopy = {
     lower: (fuel, value) => `${fuel} është ${value} EUR/L më lirë se në Shqipëri.`,
     close: (fuel) => `${fuel} ka të njëjtën vlerë me Shqipërinë sipas saktësisë së publikuar EUR/L.`,
     comparisonMissing: (fuel) => `${fuel}: krahasimi nuk disponohet sepse mungon një vlerë.`,
-    fresh: "Të dhëna aktuale",
-    stale: "Të dhëna të vjetruara",
+    fresh: "Referencë javore e BE-së",
+    stale: "Datë burimi më e vjetër",
     dataUpdated: (date) => `Data e burimit ${date}`,
+    lastKnown: "Çmimi i fundit i njohur",
+    noReference: "Pa referencë kombëtare",
+    noReferenceText: "Asnjë burim që lejohet të ripërdoret nuk publikon çmim kombëtar aktual për këtë treg, ndaj këtu nuk ka çfarë të krahasohet.",
+    ledeNoPrice: (country) => `Nuk shfaqim çmim për këtë treg (${country}): asnjë burim që lejohet të ripërdoret nuk publikon referencë kombëtare aktuale. Udhëzuesi për rrugën dhe tregun më poshtë vlen gjithsesi.`,
+    perLitre: "për litër",
+    albaniaOutside: "Buletini javor i BE-së nuk mbulon Shqipërinë, ndaj faqja nuk bën krahasim automatik.",
   },
   report: {
     eyebrow: "Raport javor i BE-së për karburantin",
@@ -416,7 +435,7 @@ const sq: EditorialCopy = {
     fresh: "Buletini javor aktual",
     stale: "Buletini javor është vonuar",
     unavailableTitle: "Raporti i tregut nuk disponohet",
-    unavailableText: "Nuk ka histori të mjaftueshme të besueshme për raportin e sotëm. Kontrollo sërish pas përditësimit tjetër.",
+    unavailableText: "Nuk ka histori të mjaftueshme të besueshme për raportin e kësaj jave. Kontrollo sërish pas buletinit tjetër.",
     snapshot: "Pamja e raportit",
     daysObserved: "Javë të vrojtuara",
     marketsTracked: "Tregje të analizuara",

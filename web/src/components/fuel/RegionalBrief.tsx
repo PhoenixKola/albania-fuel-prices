@@ -11,16 +11,15 @@ function Notice({ row, lang, compact }: { row: RegionalNotice; lang: Lang; compa
     <dl className="regionalNoticePrices">{prices.map(([fuel, amount]) => <div key={fuel}>
       <dt>{regionalNames[fuel][sq ? 1 : 0]}</dt>
       <dd><strong>{regionalAmount(amount, row.currency, lang)}/L</strong>
-        {!compact && <small>{sq ? "50 L me këtë tavan" : "50 L at this ceiling"} · {regionalAmount(amount, row.currency, lang, 50)}</small>}
+        {!compact && <small>{sq ? "50 L me këtë çmim" : "50 L at this price"} · {regionalAmount(amount, row.currency, lang, 50)}</small>}
       </dd>
     </div>)}</dl>
     <p>{row.tier === "reported-ceiling"
       ? (sq ? "Shifrat janë nga raportimet. Teksti zyrtar nuk u verifikua në mënyrë të pavarur." : "Figures are from corroborated reporting. The official text was not independently verified.")
       : (sq ? "Shifrat janë nga njoftimi i autoritetit për këtë datë." : "Figures are from the authority’s notice for this date.")}
-      {" "}{row.daily
+      {" "}{!regionalNoticeExpired(row) && <>{row.daily
         ? (row.through ? (sq ? "Vetëm për periudhën e shënuar." : "For the stated date range only.") : (sq ? "Vetëm për datën e shënuar." : "For the stated date only."))
-        : (sq ? "Vlefshmëria aktuale nuk është konfirmuar." : "Current legal validity is unconfirmed.")}
-      {" "}{sq ? "Çmimet në pompë mund të ndryshojnë." : "Pump prices may differ."}</p>
+        : (sq ? "Vlefshmëria aktuale nuk është konfirmuar." : "Current legal validity is unconfirmed.")}{" "}</>}{sq ? "Çmimet në pompë mund të ndryshojnë." : "Pump prices may differ."}</p>
     <p>{row.time && <>{sq ? "Ora e njoftuar e zbatimit" : "Stated start time"} {row.time} ({sq ? "ora lokale" : "local time"}). </>}
       {sq ? "Burimet" : "Sources"} · {row.sources.map((source, i) => <span key={source.url}>{i > 0 && " · "}<a href={source.url}>{source.publisher}</a></span>)}</p>
     {row.document && <p><a href={row.document.url}>{sq ? "Shihni njoftimin origjinal" : "View the original notice"}</a></p>}
@@ -44,8 +43,8 @@ export default function RegionalBrief({ market, lang, compact = false }: { marke
   const [latest, ...history] = regionalNotices(market);
   const authority = regionalAuthority[market];
   const newer = regionalDiscoveryLead(market, latest);
-  return <section className="officialModule regionalNotice" data-regional-market={market} data-regional-date={latest?.date ?? ""} data-regional-prices={latest ? Object.keys(latest.prices).length : 0} data-regional-pending={newer?.date ?? ""} aria-label={sq ? "Njoftime për çmimet tavan" : "Fuel ceiling notices"}>
-    {latest ? <Notice row={latest} lang={lang} compact={compact} /> : <h2>{sq ? "Nuk ka çmim tavan të verifikuar" : "No verified regional ceiling available"}</h2>}
+  return <section className="officialModule regionalNotice" data-regional-market={market} data-regional-date={latest?.date ?? ""} data-regional-prices={latest ? Object.keys(latest.prices).length : 0} data-regional-pending={newer?.date ?? ""} aria-label={sq ? "Njoftime për çmimet" : "Fuel price notices"}>
+    {latest ? <Notice row={latest} lang={lang} compact={compact} /> : <h2>{sq ? "Nuk ka njoftim çmimi të verifikuar" : "No verified price notice available"}</h2>}
     {market === "AL" && latest && closedAlbaniaNotice(latest.date, new Date().toISOString().slice(0,10)) && <p><a href={AL_BOARD_CLOSURE.source}>{sq ? "Vendimi për mbylljen e Bordit (18 dhjetor 2026)" : "Official price board closure decision (18 December 2026)"}</a></p>}
     {newer && <p><a href={newer.url}>{sq ? "Njoftim në verifikim" : "Notice awaiting review"} · {regionalDateRange(newer, lang)}</a></p>}
     {latest && regionalNoticeExpired(latest) && <p>{sq ? "Njoftimi ka skaduar. Shifrat paraqiten vetëm për referencë historike." : "This notice has expired. The figures are shown for historical reference."}</p>}
@@ -53,6 +52,6 @@ export default function RegionalBrief({ market, lang, compact = false }: { marke
       <RegionalHistoryTable rows={history.slice(0, 6)} lang={lang} />
     </details>}
     <p><a href={authority.url}>{sq ? "Kontrolloni autoritetin" : "Check the authority"} · {authority.name}</a>
-      {" · "}<a href="/trip-cost-calculator">{sq ? "Vendosni çmimin për udhëtimin" : "Enter your own price for a trip"}</a></p>
+      {" · "}<a href="/trip-cost-calculator">{sq ? "Llogaritni udhëtimin me çmimin tuaj" : "Plan a trip with your own price"}</a></p>
   </section>;
 }

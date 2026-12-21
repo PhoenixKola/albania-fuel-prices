@@ -1,11 +1,12 @@
 .roadPage {
+  grid-template-columns: minmax(0, 1fr);
   --road-panel: #0b1c18;
   --road-panel-raised: #102720;
   --road-panel-soft: #132c25;
   --road-line: rgba(111, 230, 188, 0.18);
   --road-line-strong: rgba(111, 230, 188, 0.38);
   --road-ink: #effbf6;
-  --road-muted: rgba(222, 241, 233, 0.68);
+  --road-muted: rgba(222, 241, 233, 0.76);
   --road-green: #62edba;
   --road-open: #62cfa5;
   --road-amber: #ffbd59;
@@ -26,7 +27,7 @@
   --road-line: rgba(12, 92, 67, 0.16);
   --road-line-strong: rgba(9, 117, 82, 0.32);
   --road-ink: #10231d;
-  --road-muted: rgba(16, 45, 36, 0.68);
+  --road-muted: rgba(16, 45, 36, 0.76);
   --road-green: #087b58;
   --road-open: #18775a;
   --road-amber: #9b5a00;
@@ -40,9 +41,7 @@
   position: absolute;
   z-index: -2;
   inset: -35px calc(50% - 50vw) -40px;
-  background:
-    radial-gradient(760px 430px at 4% 3%, rgba(67, 224, 165, 0.08), transparent 64%),
-    radial-gradient(700px 430px at 98% 24%, rgba(255, 174, 69, 0.055), transparent 68%);
+  background: none;
   pointer-events: none;
 }
 
@@ -58,16 +57,12 @@
   color: var(--road-ink);
   border: 1px solid var(--road-line);
   border-radius: 30px;
-  background:
-    radial-gradient(circle at 83% 19%, rgba(85, 238, 183, 0.16), transparent 29%),
-    linear-gradient(134deg, #081612 4%, #10271f 100%);
+  background: linear-gradient(134deg, #081612 4%, #10271f 100%);
   box-shadow: 0 28px 86px rgba(0, 0, 0, 0.26);
 }
 
 :root[data-theme="light"] .roadHero {
-  background:
-    radial-gradient(circle at 83% 19%, rgba(8, 123, 88, 0.12), transparent 31%),
-    linear-gradient(134deg, #fffef9 4%, #eaf4ed 100%);
+  background: linear-gradient(134deg, #fffef9 4%, #eaf4ed 100%);
   box-shadow: 0 26px 66px rgba(18, 56, 44, 0.11);
 }
 
@@ -91,17 +86,17 @@
   align-items: center;
   gap: 10px;
   color: var(--road-green);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.3;
   font-weight: 850;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .roadEyebrow i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 12%, transparent); }
 .roadHero h1 { max-width: 780px; margin: 18px 0 0; color: var(--road-ink); font-size: clamp(43px, 6.2vw, 78px); line-height: 0.94; font-weight: 780; letter-spacing: -0.066em; text-wrap: balance; }
 .roadHeroCopy > p { max-width: 660px; margin: 23px 0 0; color: var(--road-muted); font-size: clamp(15px, 1.65vw, 19px); line-height: 1.68; }
 .roadHeroTrust { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 28px; }
-.roadHeroTrust span { padding: 7px 10px; color: var(--road-muted); border: 1px solid var(--road-line); border-radius: 7px; background: color-mix(in srgb, var(--road-panel) 72%, transparent); font-size: 9px; font-weight: 760; letter-spacing: 0.07em; text-transform: uppercase; }
+.roadHeroTrust span { overflow-wrap: anywhere; padding: 7px 10px; color: var(--road-muted); border: 1px solid var(--road-line); border-radius: 7px; background: color-mix(in srgb, var(--road-panel) 72%, transparent); font-size: 11px; font-weight: 760; letter-spacing: 0.07em; text-transform: uppercase; }
 
 .roadHeroSignal { position: relative; z-index: 1; width: min(100%, 280px); aspect-ratio: 1; justify-self: end; display: grid; place-items: center; border: 1px solid var(--road-line-strong); border-radius: 50%; box-shadow: 0 0 0 31px rgba(96, 238, 186, 0.04), 0 0 0 65px rgba(96, 238, 186, 0.025); }
 .roadHeroSignal::before { content: ""; position: absolute; width: 76%; height: 76%; border: 1px dashed var(--road-line-strong); border-radius: 50%; }
@@ -110,7 +105,7 @@
 .roadHeroSignal > i:nth-of-type(1) { top: 11%; left: 46%; }
 .roadHeroSignal > i:nth-of-type(2) { right: 8%; bottom: 30%; }
 .roadHeroSignal > i:nth-of-type(3) { left: 8%; bottom: 26%; }
-.roadHeroSignal small { position: absolute; bottom: 19%; color: var(--road-muted); font-size: 8px; font-weight: 800; letter-spacing: 0.14em; }
+.roadHeroSignal small { position: absolute; bottom: 19%; color: var(--road-muted); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
 
 .roadSelector {
   position: relative;
@@ -132,12 +127,12 @@
 
 :root[data-theme="light"] .roadSelector { box-shadow: 0 18px 42px rgba(24, 63, 50, 0.12); }
 .roadSelectorFields { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 13px; }
-.roadSelector .tripSelectField label { color: var(--road-muted); font-size: 9px; font-weight: 830; letter-spacing: 0.14em; text-transform: uppercase; }
+.roadSelector .tripSelectField label { color: var(--road-muted); font-size: 11px; font-weight: 830; letter-spacing: 0.06em; text-transform: uppercase; }
 .roadSelector .tripSelectTrigger { min-height: 57px; color: var(--road-ink); border-color: var(--road-line); background: var(--road-panel-raised); }
 .roadSelector .tripSelectMenu { color: var(--road-ink); border-color: var(--road-line-strong); background: var(--road-panel); }
 .roadSelectorArrow { height: 57px; display: grid; place-items: center; color: var(--road-green); font-size: 20px; }
 .roadCheckButton,
-.roadAction { min-height: 49px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 18px; color: var(--road-ink); border: 1px solid var(--road-line-strong); border-radius: 10px; background: transparent; font: inherit; font-size: 11px; font-weight: 820; letter-spacing: 0.07em; text-decoration: none; text-transform: uppercase; cursor: pointer; transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease; }
+.roadAction { min-height: 49px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 18px; color: var(--road-ink); border: 1px solid var(--road-line-strong); border-radius: 10px; background: transparent; font: inherit; font-size: 12px; font-weight: 820; letter-spacing: 0.07em; text-decoration: none; text-transform: uppercase; cursor: pointer; transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease; }
 .roadCheckButton { min-width: 170px; min-height: 57px; color: #052019; border-color: var(--road-green); background: #62edba; box-shadow: 0 12px 26px rgba(47, 218, 157, 0.16); }
 .roadCheckButton span { font-size: 16px; }
 .roadCheckButton:hover,
@@ -171,17 +166,17 @@
 :root[data-theme="light"] .roadSources,
 :root[data-theme="light"] .roadDisclaimer { box-shadow: 0 18px 48px rgba(23, 55, 44, 0.09); }
 
-.roadResultCard { padding: clamp(25px, 4vw, 44px); overflow: hidden; background: radial-gradient(circle at 100% 0, color-mix(in srgb, var(--road-unknown) 11%, transparent), transparent 34%), var(--road-panel); }
-.roadResultTopline { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 17px; border-bottom: 1px solid var(--road-line); color: var(--road-muted); font-size: 9px; font-weight: 820; letter-spacing: 0.14em; text-transform: uppercase; }
-.roadFreshness { font-size: 10px; letter-spacing: 0.05em; }
+.roadResultCard { padding: clamp(25px, 4vw, 44px); overflow: hidden; background: var(--road-panel); }
+.roadResultTopline { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 17px; border-bottom: 1px solid var(--road-line); color: var(--road-muted); font-size: 11px; font-weight: 820; letter-spacing: 0.06em; text-transform: uppercase; }
+.roadFreshness { font-size: 12px; letter-spacing: 0.05em; }
 .roadFreshness-fresh { color: var(--road-green) !important; }
 .roadFreshness-recent { color: var(--road-amber) !important; }
 .roadFreshness-stale { color: var(--road-orange) !important; }
 .roadFreshness-unknown { color: var(--road-unknown) !important; }
-.roadRouteCode { margin: 22px 0 0; color: var(--road-muted); font-size: 9px; font-weight: 760; letter-spacing: 0.13em; text-transform: uppercase; }
+.roadRouteCode { margin: 22px 0 0; color: var(--road-muted); font-size: 11px; font-weight: 760; letter-spacing: 0.06em; text-transform: uppercase; }
 .roadResultCard h2 { margin: 9px 0 19px; color: var(--road-ink); font-size: clamp(31px, 4.2vw, 52px); line-height: 1; font-weight: 760; letter-spacing: -0.052em; text-wrap: balance; overflow-wrap: anywhere; }
 
-.roadStatusBadge { --status-color: var(--road-unknown); display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 10px; color: var(--status-color); border: 1px solid color-mix(in srgb, var(--status-color) 38%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--status-color) 9%, transparent); font-size: 10px; line-height: 1; font-weight: 860; letter-spacing: 0.11em; }
+.roadStatusBadge { --status-color: var(--road-unknown); display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 10px; color: var(--status-color); border: 1px solid color-mix(in srgb, var(--status-color) 38%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--status-color) 9%, transparent); font-size: 12px; line-height: 1; font-weight: 860; letter-spacing: 0.06em; }
 .roadStatusBadge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px color-mix(in srgb, currentColor 60%, transparent); }
 .roadStatusBadgeLarge { padding: 11px 14px; font-size: 14px; }
 .roadStatus-open { --status-color: var(--road-open); color: var(--road-open); }
@@ -191,20 +186,20 @@
 .roadStatus-unknown { --status-color: var(--road-unknown); color: var(--road-unknown); }
 .roadStatusExplanation { max-width: 680px; margin: 20px 0 0; color: var(--road-ink); font-size: 17px; line-height: 1.65; }
 .roadConditionWarning { margin: 13px 0 0; padding-left: 14px; color: var(--road-amber); border-left: 2px solid var(--road-amber); font-size: 12px; line-height: 1.55; }
-.roadStoredReviewNote { margin: 12px 0 0; color: var(--road-muted); font-size: 11px; line-height: 1.55; }
+.roadStoredReviewNote { margin: 12px 0 0; color: var(--road-muted); font-size: 12px; line-height: 1.55; }
 .roadResultFacts { display: grid; grid-template-columns: minmax(0, 1.24fr) repeat(4, minmax(0, 1fr)); margin: 24px 0 0; padding: 0; overflow: hidden; border: 1px solid var(--road-line); border-radius: 12px; }
 .roadResultFacts div { min-width: 0; min-height: 86px; padding: 15px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; border-left: 1px solid var(--road-line); }
 .roadResultFacts div:first-child { border-left: 0; }
 .roadResultFacts dt,
 .roadVehicleGrid dt,
 .roadSectionCard dt,
-.roadSourceCard dt { color: var(--road-muted); font-size: 8px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase; }
-.roadResultFacts dt { font-size: 9px; line-height: 1.35; letter-spacing: 0.09em; }
+.roadSourceCard dt { color: var(--road-muted); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.roadResultFacts dt { font-size: 11px; line-height: 1.35; letter-spacing: 0.06em; }
 .roadResultFacts dd { margin: 0; color: var(--road-ink); line-height: 1.2; overflow-wrap: normal; }
 .roadResultFacts dd strong { display: block; font-size: 20px; font-weight: 780; letter-spacing: -0.025em; }
 .roadMetricTimestamp dd { display: grid; gap: 3px; }
 .roadMetricTimestamp dd strong { font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; }
-.roadMetricTimestamp dd span { color: var(--road-muted); font-size: 11px; white-space: nowrap; }
+.roadMetricTimestamp dd span { color: var(--road-muted); font-size: 12px; white-space: nowrap; }
 .roadResultActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .roadActionPrimary { color: #052019; border-color: var(--road-green); background: #62edba; }
 .roadShareState { margin: 12px 0 0; color: var(--road-green); font-size: 12px; }
@@ -221,14 +216,14 @@
 .roadMapPoint { position: absolute; z-index: 3; translate: -50% -50%; display: flex; align-items: center; gap: 7px; }
 .roadMapPoint i { width: 11px; height: 11px; flex: 0 0 auto; border: 3px solid var(--road-green); border-radius: 50%; background: #07130f; box-shadow: 0 0 0 5px rgba(76, 234, 176, 0.13); }
 :root[data-theme="light"] .roadMapPoint i { background: #fff; }
-.roadMapPoint span { padding: 5px 7px; color: #f5fff9; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 5px; background: rgba(6, 20, 16, 0.82); font-size: 9px; font-weight: 760; white-space: nowrap; }
+.roadMapPoint span { padding: 5px 7px; color: #f5fff9; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 5px; background: rgba(6, 20, 16, 0.82); font-size: 11px; font-weight: 760; white-space: nowrap; }
 .roadMapPointEnd { flex-direction: row-reverse; }
 .roadMapLegend { position: absolute; z-index: 4; top: 17px; left: 17px; display: grid; gap: 5px; padding: 10px 12px; color: var(--road-ink); border: 1px solid var(--road-line); border-radius: 9px; background: color-mix(in srgb, var(--road-panel) 91%, transparent); backdrop-filter: blur(12px); }
-.roadMapLegend span { display: flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 840; letter-spacing: 0.08em; }
+.roadMapLegend span { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 840; letter-spacing: 0.08em; }
 .roadMapLegend span i { width: 18px; height: 3px; border-radius: 3px; background: currentColor; }
-.roadMapLegend small { color: var(--road-muted); font-size: 8px; letter-spacing: 0.05em; }
+.roadMapLegend small { color: var(--road-muted); font-size: 11px; letter-spacing: 0.05em; }
 .roadMap figcaption { position: absolute; z-index: 4; right: 9px; bottom: 9px; display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 5px; background: rgba(5, 17, 13, 0.8); }
-.roadMap figcaption a { color: rgba(255, 255, 255, 0.82); font-size: 8px; text-decoration: none; }
+.roadMap figcaption a { color: rgba(255, 255, 255, 0.82); font-size: 11px; text-decoration: none; }
 
 .roadVehiclePanel { padding: clamp(24px, 4vw, 40px); display: grid; grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.3fr); gap: 32px; align-items: start; }
 .roadVehiclePanel h2,
@@ -240,11 +235,11 @@
 .roadVehicleGrid div:nth-child(odd) { border-left: 0; }
 .roadVehicleGrid div:nth-child(-n + 2) { border-top: 0; }
 .roadVehicleGrid dd { margin: 8px 0 0; color: var(--road-ink); font-size: 12px; line-height: 1.45; font-weight: 650; }
-.roadVehicleMark { display: inline-flex; padding: 5px 8px; border: 1px solid currentColor; border-radius: 6px; font-size: 9px; letter-spacing: 0.1em; }
+.roadVehicleMark { display: inline-flex; padding: 5px 8px; border: 1px solid currentColor; border-radius: 6px; font-size: 11px; letter-spacing: 0.06em; }
 .roadVehicle-check { color: var(--road-green); }
 .roadVehicle-caution { color: var(--road-amber); }
 .roadVehicle-unknown { color: var(--road-unknown); }
-.roadVehicleNote { grid-column: 2; margin: -17px 0 0; color: var(--road-muted); font-size: 11px; }
+.roadVehicleNote { grid-column: 2; margin: -17px 0 0; color: var(--road-muted); font-size: 12px; }
 
 .roadSections,
 .roadSources { padding: clamp(25px, 4vw, 42px); }
@@ -253,24 +248,24 @@
 .roadSectionList { display: grid; gap: 9px; margin-top: 16px; }
 .roadSectionCard { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(330px, 0.9fr); gap: 14px 28px; padding: 19px 21px; border: 1px solid var(--road-line); border-radius: 14px; background: var(--road-panel-raised); }
 .roadSectionMain { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.roadSectionIndex { color: var(--road-muted); font-size: 10px; font-weight: 820; letter-spacing: 0.12em; }
+.roadSectionIndex { color: var(--road-muted); font-size: 12px; font-weight: 820; letter-spacing: 0.06em; }
 .roadSectionMain h3 { margin: 0; color: var(--road-ink); font-size: 18px; line-height: 1.25; }
 .roadSectionCard dl { display: grid; grid-template-columns: 1.25fr 1fr 0.6fr; gap: 15px; margin: 0; padding-left: 22px; border-left: 1px solid var(--road-line); }
-.roadSectionCard dt { font-size: 9px; }
+.roadSectionCard dt { font-size: 11px; }
 .roadSectionCard dd,
-.roadSourceCard dd { margin: 6px 0 0; color: var(--road-ink); font-size: 10px; line-height: 1.45; }
+.roadSourceCard dd { margin: 6px 0 0; color: var(--road-ink); font-size: 12px; line-height: 1.45; }
 .roadSectionCard > p { margin: 0; color: var(--road-muted); font-size: 12px; line-height: 1.5; }
-.roadSectionCard > small { margin: 0; color: var(--road-muted); font-size: 11px; line-height: 1.5; }
-.roadSectionCard > small strong { margin-right: 7px; color: var(--road-ink); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
+.roadSectionCard > small { margin: 0; color: var(--road-muted); font-size: 12px; line-height: 1.5; }
+.roadSectionCard > small strong { margin-right: 7px; color: var(--road-ink); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
 
 .roadSourceGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .roadSourceCard { min-width: 0; height: 100%; padding: 21px; display: flex; flex-direction: column; border: 1px solid var(--road-line); border-radius: 14px; background: var(--road-panel-raised); }
-.roadSourceCard > span { color: var(--road-green); font-size: 8px; font-weight: 820; letter-spacing: 0.13em; }
+.roadSourceCard > span { color: var(--road-green); font-size: 11px; font-weight: 820; letter-spacing: 0.06em; }
 .roadSourceCard h3 { margin: 13px 0 0; color: var(--road-ink); font-size: 18px; }
-.roadSourceCard > strong { display: block; margin-top: 6px; color: var(--road-muted); font-size: 11px; line-height: 1.4; }
-.roadSourceCard > p { flex: 1; margin: 15px 0 0; color: var(--road-muted); font-size: 11px; line-height: 1.55; }
+.roadSourceCard > strong { display: block; margin-top: 6px; color: var(--road-muted); font-size: 12px; line-height: 1.4; }
+.roadSourceCard > p { flex: 1; margin: 15px 0 0; color: var(--road-muted); font-size: 12px; line-height: 1.55; }
 .roadSourceCard dl { display: grid; gap: 12px; margin: 17px 0 0; padding-top: 16px; border-top: 1px solid var(--road-line); }
-.roadSourceCard a { width: fit-content; display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; color: var(--road-green); background-image: linear-gradient(currentColor, currentColor); background-position: 0 100%; background-repeat: no-repeat; background-size: 0 1px; font-size: 10px; font-weight: 790; letter-spacing: 0.04em; text-decoration: none; transition: color 160ms ease, background-size 180ms ease, transform 160ms ease; }
+.roadSourceCard a { width: fit-content; display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; color: var(--road-green); background-image: linear-gradient(currentColor, currentColor); background-position: 0 100%; background-repeat: no-repeat; background-size: 0 1px; font-size: 12px; font-weight: 790; letter-spacing: 0.04em; text-decoration: none; transition: color 160ms ease, background-size 180ms ease, transform 160ms ease; }
 .roadSourceCard a span { transition: transform 180ms ease; }
 .roadSourceCard a:hover { background-size: calc(100% - 20px) 1px; transform: translateY(-1px); }
 .roadSourceCard a:hover span,
@@ -279,7 +274,7 @@
 .roadPage > .rentalReferral { border-color: var(--road-line); }
 .roadDisclaimer { width: min(100%, 940px); justify-self: start; padding: 19px 22px; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 15px; align-items: start; border-left: 3px solid var(--road-amber); }
 .roadDisclaimerIcon { width: 32px; height: 32px; display: grid; place-items: center; color: var(--road-amber); border: 1px solid color-mix(in srgb, var(--road-amber) 45%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--road-amber) 9%, transparent); font-size: 15px; font-weight: 850; }
-.roadDisclaimer strong { display: block; color: var(--road-amber); font-size: 10px; font-weight: 840; letter-spacing: 0.11em; text-transform: uppercase; }
+.roadDisclaimer strong { display: block; color: var(--road-amber); font-size: 12px; font-weight: 840; letter-spacing: 0.06em; text-transform: uppercase; }
 .roadDisclaimer p { max-width: 720px; margin: 6px 0 0; color: var(--road-muted); font-size: 12px; line-height: 1.6; }
 
 .roadEntry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px 18px; color: var(--text); border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
@@ -290,10 +285,10 @@
 .roadEntryIcon i:nth-child(3) { right: 8px; top: 8px; }
 .roadEntryIcon::before { content: ""; width: 27px; height: 18px; border-top: 2px dashed var(--primary); transform: rotate(-34deg); }
 .roadEntry > div { display: grid; gap: 4px; }
-.roadEntryEyebrow { color: var(--primary); font-size: 8px; font-weight: 840; letter-spacing: 0.13em; text-transform: uppercase; }
+.roadEntryEyebrow { color: var(--primary); font-size: 11px; font-weight: 840; letter-spacing: 0.06em; text-transform: uppercase; }
 .roadEntry strong { color: var(--text); font-size: 15px; }
 .roadEntry p { max-width: 580px; margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-.roadEntry a { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-size: 10px; font-weight: 830; letter-spacing: 0.07em; text-decoration: none; text-transform: uppercase; }
+.roadEntry a { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-size: 12px; font-weight: 830; letter-spacing: 0.07em; text-decoration: none; text-transform: uppercase; }
 @media (max-width: 980px) {
   .roadHero { grid-template-columns: minmax(0, 1fr) 230px; }
   .roadDashboard { grid-template-columns: 1fr; }
@@ -304,12 +299,12 @@
 
 @media (max-width: 720px) {
   .roadPage { gap: 22px; }
-  .roadHero { min-height: 0; grid-template-columns: 1fr; padding: 94px 25px 72px; border-radius: 22px; }
+  .roadHero { min-height: 0; grid-template-columns: minmax(0, 1fr); padding: 94px 25px 72px; border-radius: 22px; }
   .roadHero h1 { font-size: clamp(40px, 12vw, 58px); }
   .roadHeroSignal { position: absolute; width: 230px; right: -72px; bottom: -62px; opacity: 0.2; }
-  .roadHeroTrust { display: grid; width: fit-content; }
-  .roadSelector { width: calc(100% - 24px); margin-top: -55px; padding: 16px; grid-template-columns: 1fr; }
-  .roadSelectorFields { grid-template-columns: 1fr; }
+  .roadHeroTrust { display: grid; width: fit-content; max-width: 100%; }
+  .roadSelector { width: calc(100% - 24px); margin-top: -55px; padding: 16px; grid-template-columns: minmax(0, 1fr); }
+  .roadSelectorFields { grid-template-columns: minmax(0, 1fr); }
   .roadSelectorArrow { display: none; }
   .roadCheckButton { width: 100%; }
   .roadMap { min-height: 360px; border-radius: 19px; }
@@ -322,7 +317,7 @@
   .roadVehiclePanel { grid-template-columns: 1fr; }
   .roadVehicleNote { grid-column: auto; margin-top: -15px; }
   .roadSectionHeading { grid-template-columns: 1fr; gap: 14px; }
-  .roadSectionCard { grid-template-columns: 1fr; padding: 17px; gap: 13px; }
+  .roadSectionCard { grid-template-columns: minmax(0, 1fr); padding: 17px; gap: 13px; }
   .roadSectionCard dl { padding: 13px 0 0; border-top: 1px solid var(--road-line); border-left: 0; }
   .roadSourceGrid { grid-template-columns: 1fr; }
   .roadSourceCard > p { min-height: 0; }
@@ -336,9 +331,9 @@
   .roadHero h1 { font-size: 42px; }
   .roadResultTopline { align-items: flex-start; flex-direction: column; gap: 8px; }
   .roadResultFacts div { min-height: 82px; padding: 13px 11px; }
-  .roadResultFacts dt { font-size: 8px; }
+  .roadResultFacts dt { font-size: 11px; }
   .roadMetricTimestamp dd strong { font-size: 12px; }
-  .roadMetricTimestamp dd span { font-size: 10px; }
+  .roadMetricTimestamp dd span { font-size: 12px; }
   .roadResultActions { display: grid; }
   .roadVehicleGrid { grid-template-columns: 1fr; }
   .roadVehicleGrid div,
@@ -346,7 +341,7 @@
   .roadVehicleGrid div:first-child { border-top: 0; }
   .roadMapPoint { gap: 4px; }
   .roadMapPoint i { width: 9px; height: 9px; border-width: 2px; }
-  .roadMapPoint span { max-width: 92px; overflow: hidden; padding: 4px 5px; font-size: 8px; text-overflow: ellipsis; }
+  .roadMapPoint span { max-width: 92px; overflow: hidden; padding: 4px 5px; font-size: 11px; text-overflow: ellipsis; }
   .roadMap figcaption { flex-direction: column; align-items: flex-end; }
   .roadEntry { padding: 15px; }
   .roadEntryIcon { display: none; }
@@ -363,4 +358,13 @@
   .roadPage *,
   .roadPage *::before,
   .roadPage *::after { scroll-behavior: auto !important; transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}
+
+.roadEntry { margin-block: 24px; }
+.container > .roadEntry { margin-block: 0; }
+
+@media (max-width: 420px) {
+  .roadSectionMain { grid-template-columns: auto minmax(0, 1fr); }
+  .roadSectionMain > :nth-child(3) { grid-column: 2; justify-self: start; }
+  .roadSectionCard dl { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 }

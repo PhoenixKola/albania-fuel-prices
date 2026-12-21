@@ -1,3 +1,4 @@
+import { formatNumber } from "../../utils/localeFormat";
 import SharePriceButton from "../content/SharePriceButton";
 import TripSelect from "../content/TripSelect";
 import { savingsShare } from "../../../../shared/priceShare";
@@ -47,7 +48,7 @@ export default function StationPricePilot({ center, radius, lang }: { center: Ce
   const selected = comparable.slice(1).find(row => row.id === candidate);
   const estimate = baseline && selected ? trueSavings(+baseline.reading!.eur, +selected.reading!.eur,
     decimalInput(values.litres), decimalInput(values.distance), decimalInput(values.consumption), decimalInput(values.travel)) : null;
-  const num = (n: number, digits = 2) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : lang === "sq" ? "sq-AL" : "en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  const num = (n: number, digits = 2) => formatNumber(n, lang === "en" ? "en" : "sq", { min: digits, max: digits });
   const stamp = (iso: string) => lang === "fr" ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(iso)) + " (Paris)" : iso.slice(0, 16).replace("T", " ") + " UTC";
 
   return <section className="contentSection stationPilot" aria-labelledby="station-pilot-title">

@@ -8,6 +8,8 @@ import { AdContext } from "./AdContext";
 const privacyCopy = {
   en: {
     title: "Privacy choices",
+    short: "We store your site settings in this browser. Ads load only if you allow them.",
+    details: "Details",
     body: "Karburanti Sot uses essential browser storage for site preferences. Optional advertising may load third-party technologies only after you allow it. The website works fully without advertising.",
     necessary: "Essential storage",
     necessaryDetail: "Always active for language, theme, fuel and other settings you choose.",
@@ -21,6 +23,8 @@ const privacyCopy = {
   },
   sq: {
     title: "Zgjedhjet e privatësisë",
+    short: "Ruajmë cilësimet e faqes në këtë shfletues. Reklamat ngarkohen vetëm nëse i lejon.",
+    details: "Hollësi",
     body: "Karburanti Sot përdor ruajtje thelbësore në shfletues për preferencat e faqes. Reklamat opsionale mund të ngarkojnë teknologji të palëve të treta vetëm pasi t’i lejosh. Faqja funksionon plotësisht pa reklama.",
     necessary: "Ruajtja thelbësore",
     necessaryDetail: "Gjithmonë aktive për gjuhën, temën, karburantin dhe cilësime të tjera që zgjedh.",
@@ -34,6 +38,8 @@ const privacyCopy = {
   },
   fr: {
     title: "Choix de confidentialité",
+    short: "Nous conservons vos réglages dans ce navigateur. La publicité ne se charge qu'avec votre accord.",
+    details: "Détails",
     body: "Karburanti Sot utilise un stockage essentiel pour vos préférences. La publicité facultative nécessite votre accord. Le site fonctionne sans publicité.",
     necessary: "Stockage essentiel",
     necessaryDetail: "Enregistre notamment vos choix de thème et de langue.",
@@ -52,7 +58,7 @@ export function MonetizationProvider({ lang, locale, children }: { lang: Lang; l
   const [advertising, setAdvertisingState] = useState<AdvertisingPreference>(() =>
     typeof window === "undefined" ? null : readPrivacyPreferences(window.localStorage).advertising,
   );
-  const [privacyOpen, setPrivacyOpen] = useState(advertising === null);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const c = privacyCopy[locale ?? lang];
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -112,6 +118,15 @@ export function MonetizationProvider({ lang, locale, children }: { lang: Lang; l
   return (
     <AdContext.Provider value={value}>
       {children}
+      {advertising === null && !privacyOpen ? (
+        <section className="privacyBar" aria-label={c.title}>
+          <p>{c.short} <button type="button" className="privacyBarDetails" onClick={openPrivacy}>{c.details}</button></p>
+          <div className="privacyActions">
+            <button type="button" className="btn btn-ghost" onClick={() => setAdvertising(false)}>{c.decline}</button>
+            <button type="button" className="btn btn-primary" onClick={() => setAdvertising(true)}>{c.allow}</button>
+          </div>
+        </section>
+      ) : null}
       {privacyOpen ? (
         <div className="privacyOverlay" role="presentation" onMouseDown={closePrivacy}>
           <section ref={dialogRef} className="privacyDialog" role="dialog" aria-modal="true" aria-labelledby="privacy-dialog-title" aria-describedby="privacy-dialog-description" onMouseDown={(event) => event.stopPropagation()}>

@@ -63,8 +63,8 @@ test("a market with no licensed reference never inherits the feed date, source o
   assert.deepEqual(marketSource(unavailable, data, "en"), { name: "No licensed national reference for this market", url: null });
   const ctx = { ...context(), prices: new Map([...context().prices].filter(([name]) => name !== "Albania")) };
   const albania = renderCountryPriceSection(ctx, { dataCountryName: "Albania", label: "Albania" });
-  assert.match(albania, /no licensed current national reference price for Albania/);
-  assert.match(albania, /official decision below/);
+  assert.match(albania, /dated price notices, not from a national average/);
+  assert.match(albania, /covers EU member states only/);
   assert.ok(!/€\d/.test(albania));
 });
 

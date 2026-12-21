@@ -1,3 +1,6 @@
+import type { Lang } from "../../models/i18n";
+import { countryLabel } from "../../utils/countryLabel";
+import { litrePrice } from "../../utils/money";
 import { getFlagImgUrl, getIso2ForCountry } from "../../utils/countryFlag";
 
 type GameVariant = "quiz" | "daily";
@@ -23,12 +26,14 @@ function GameGlyph({ variant }: { variant: GameVariant }) {
 }
 
 export function GameHeader({
+  lang,
   variant,
   eyebrow,
   title,
   subtitle,
   status,
 }: {
+  lang: Lang;
   variant: GameVariant;
   eyebrow: string;
   title: string;
@@ -43,7 +48,7 @@ export function GameHeader({
         <p className="quizSubtitle">{subtitle}</p>
         <div className="gameHeroMeta">
           <span><i aria-hidden="true" />{status}</span>
-          <span>{variant === "daily" ? "One run every day" : "Unlimited live matchups"}</span>
+          <span>{variant === "daily" ? (lang === "sq" ? "Një lojë çdo ditë" : "One run every day") : (lang === "sq" ? "Pyetje pa fund" : "Unlimited matchups")}</span>
         </div>
       </div>
       <div className="gameInstrument" aria-hidden="true">
@@ -54,29 +59,33 @@ export function GameHeader({
         <span className="gameInstrumentHalo" />
         <span className="gameInstrumentCore"><GameGlyph variant={variant} /></span>
         <span className="gameInstrumentValue">{variant === "daily" ? "05" : "VS"}</span>
-        <span className="gameInstrumentLabel">{variant === "daily" ? "DAILY RUN" : "PRICE IQ"}</span>
+        <span className="gameInstrumentLabel">{variant === "daily" ? (lang === "sq" ? "SFIDA DITORE" : "DAILY RUN") : (lang === "sq" ? "KUIZI" : "PRICE QUIZ")}</span>
       </div>
     </header>
   );
 }
 
 export function GameChoice({
+  lang,
+  side,
   country,
   price,
-  option,
   revealed,
   cheaper,
   selected,
   onPick,
 }: {
+  lang: Lang;
+  side: "a" | "b";
   country: string;
   price: number;
-  option: string;
   revealed: boolean;
   cheaper: boolean;
   selected: boolean;
   onPick: () => void;
 }) {
+  const sq = lang === "sq";
+  const name = countryLabel(country, lang);
   const classes = [
     "quizCard",
     revealed && (cheaper ? "quizCardCorrect" : "quizCardWrong"),
@@ -84,16 +93,16 @@ export function GameChoice({
   ].filter(Boolean).join(" ");
 
   return (
-    <button className={classes} data-market={option.endsWith("B") ? "b" : "a"} onClick={onPick} disabled={revealed} aria-label={`Pick ${country}`}>
-      <span className="quizCardTopline"><span>{option}</span><i aria-hidden="true" /></span>
+    <button className={classes} data-market={side} onClick={onPick} disabled={revealed} aria-label={`${sq ? "Zgjidh" : "Pick"} ${name}`}>
+      <span className="quizCardTopline"><span>{sq ? "Tregu" : "Market"} {side.toUpperCase()}</span><i aria-hidden="true" /></span>
       <span className="quizCardFlagFrame"><GameCountryFlag name={country} /></span>
-      <span className="quizCardName">{country}</span>
+      <span className="quizCardName">{name}</span>
       {revealed ? (
         <span className="quizCardReveal">
-          <span className="quizCardPrice">€{price.toFixed(3)}<small>/L</small></span>
-          <span className="quizCardBadge">{cheaper ? "✓ Cheaper" : "× Pricier"}</span>
+          <span className="quizCardPrice">{litrePrice(price, lang)}<small>/L</small></span>
+          <span className="quizCardBadge">{cheaper ? (sq ? "✓ Më lirë" : "✓ Cheaper") : (sq ? "× Më shtrenjtë" : "× Pricier")}</span>
         </span>
-      ) : <span className="quizCardAction">Choose this market <i aria-hidden="true">→</i></span>}
+      ) : <span className="quizCardAction">{sq ? "Zgjidh këtë treg" : "Choose this market"} <i aria-hidden="true">→</i></span>}
     </button>
   );
 }

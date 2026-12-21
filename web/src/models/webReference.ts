@@ -7,6 +7,13 @@ export const EU_REFERENCE_LICENSE = "https://creativecommons.org/licenses/by/4.0
 /** Weekly publication: an accepted week older than this is shown as delayed. */
 export const EU_REFERENCE_STALE_DAYS = 10;
 
+/** The Commission can skip bulletins around Christmas and New Year; a gap then is expected, not a fault. */
+export function holidayBulletinNote(lang: "en" | "sq", now = new Date()): string {
+  const day = (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
+  if (day > 114 && day < 1220) return "";
+  return lang === "sq" ? "Rreth Krishtlindjeve dhe Vitit të Ri Komisioni mund të kapërcejë ndonjë javë." : "The Commission may skip a week around Christmas and New Year.";
+}
+
 /** Display identities used across the site for the bulletin's ISO codes. */
 export const EU27_NAMES: Record<string, string> = {
   AT: "Austria", BE: "Belgium", BG: "Bulgaria", HR: "Croatia", CY: "Cyprus", CZ: "Czechia", DK: "Denmark",

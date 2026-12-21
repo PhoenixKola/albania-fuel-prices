@@ -53,10 +53,7 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
     [nearby.stations, activePage]
   );
 
-  const radiusDisabled = !loc.coords;
-
   const onChangeRadius = (v: number) => {
-    if (radiusDisabled) return;
     setPage(0);
     setRadiusM(v);
   };
@@ -81,12 +78,12 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
             </div>
           </div>
 
-          <div className="headerActions nearbyHeaderActions">
+          {loc.coords ? <div className="headerActions nearbyHeaderActions">
             <button
               className="btn btn-ghost"
               type="button"
               onClick={onRefresh}
-              disabled={!loc.coords || nearby.loading}
+              disabled={nearby.loading}
             >
               {nearby.loading ? (
                 <>
@@ -97,14 +94,14 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
                 t.stationsRefresh
               )}
             </button>
-          </div>
+          </div> : null}
         </div>
 
         <p className="tinyNote" style={{ marginTop: 10, lineHeight: 1.7 }}>
           {nearby.source === "global" ? t.nearbyGuidanceGlobal : `${t.stationsSnapshotDate(ALBANIA_STATION_SNAPSHOT_DATE)}. ${t.nearbyGuidance}`}
         </p>
 
-        <div className="nearbyStats">
+        {loc.coords ? <div className="nearbyStats">
           <div className="nearbyStat">
             <div className="nearbyStatLabel">{t.stationsRadius}</div>
             <div className="nearbyStatValue">{radiusM / 1000} km</div>
@@ -119,11 +116,11 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
             <div className="nearbyStatLabel">{t.stationsShowAll}</div>
             <div className="nearbyStatValue">{shown.length}</div>
           </div>
-        </div>
+        </div> : null}
       </div>
 
       <div className="body nearbyBody">
-        <div className="nearbySection">
+        {loc.coords ? <div className="nearbySection">
           <div className="toolbarRow nearbyToolbar">
             <div className="label">{t.stationsRadius}</div>
 
@@ -134,8 +131,6 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
                   type="button"
                   className={`seg ${radiusM === it.v ? "segActive" : ""}`}
                   onClick={() => onChangeRadius(it.v)}
-                  disabled={radiusDisabled}
-                  aria-disabled={radiusDisabled}
                   title={nearby.loading ? t.refreshing : ""}
                 >
                   {it.label}
@@ -143,7 +138,7 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
               ))}
             </div>
           </div>
-        </div>
+        </div> : null}
 
         <div className="nearbyEmptyAction stationLocationActions">
             <button
@@ -238,11 +233,6 @@ export default function NearbyStationsCard({ t, radiusM, setRadiusM, pilotLang }
 
                     <div className="nearbyRowText">
                       <div className="nearbyRowName">{s.name || t.stationsUnnamed}</div>
-
-                      {/* <div className="nearbyRowMeta">
-                        {s.brand ? `${s.brand} • ` : ""}
-                        {s.distanceKm.toFixed(2)} km
-                      </div> */}
 
                       {s.isOpen24Hours ? (
                         <div className="nearbyHoursBadge">24h</div>

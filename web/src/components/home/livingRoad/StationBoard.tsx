@@ -7,6 +7,7 @@ import type { FxRates } from "../../../utils/currency";
 import { fuelLabel, getEurPrice } from "../../../utils/fuel";
 import { formatFuelPrice } from "../../../utils/priceDisplay";
 import { getFlagImgUrl, getIso2ForCountry } from "../../../utils/countryFlag";
+import { countryLabel } from "../../../utils/countryLabel";
 import { boardDating, signed } from "./boardModel";
 import TripSelect from "../../content/TripSelect";
 import type { HomeFreshness, HomeHeroModel } from "../../content/HeroIntro";
@@ -74,13 +75,13 @@ export function StationBoard(props: StationBoardProps) {
   const busy = !market && loading && !data;
 
   return (
-    <div className="lrBoard" role="group" aria-label={`${boardLabel}: ${model.country}`} aria-busy={busy || undefined}>
+    <div className="lrBoard" role="group" aria-label={`${boardLabel}: ${countryLabel(model.country, lang)}`} aria-busy={busy || undefined}>
       <div className="lrBoardHead">
         <div className="lrBoardMarket">
           <span className="lrBoardKicker">{boardLabel}</span>
           <div className="lrBoardCountry">
             {iso2 ? <img src={getFlagImgUrl(iso2)} alt="" aria-hidden="true" width={24} height={17} /> : null}
-            <TripSelect label={c.market} value={model.country} options={countries.map((country) => ({ value: country, label: country }))} onChange={onSelectCountry} />
+            <TripSelect label={c.market} value={model.country} options={countries.map((country) => ({ value: country, label: countryLabel(country, lang) }))} onChange={onSelectCountry} />
           </div>
         </div>
         <span className={`lrBoardBadge lrBoardBadge-${busy || market ? "unknown" : shown.state}`}>{notice ? regionalDateRange(notice, lang) : market ? "—" : busy ? "…" : shown.shortLabel}</span>
@@ -100,7 +101,7 @@ export function StationBoard(props: StationBoardProps) {
                 {active ? <small className="lrBoardSelected">{c.selected}</small> : null}
               </span>
               <strong key={`${model.country}|${fuel}|${currency}`} className="lrBoardValue">
-                {notice && reportedAmount ? `${regionalAmount(reportedAmount, notice.currency, lang)}/L` : busy ? <span className="lrBoardPending">{c.loading}</span> : value == null || market ? <span className="lrBoardMissing">— <small>{data || market ? c.notReported : c.rowUnavailable}</small></span> : formatFuelPrice(model.country, value, currency, fxRates)}
+                {notice && reportedAmount ? `${regionalAmount(reportedAmount, notice.currency, lang)}/L` : busy ? <span className="lrBoardPending">{c.loading}</span> : value == null || market ? <span className="lrBoardMissing">— <small>{data || market ? c.notReported : c.rowUnavailable}</small></span> : formatFuelPrice(model.country, value, currency, fxRates, lang)}
               </strong>
             </button>
           );
@@ -113,7 +114,7 @@ export function StationBoard(props: StationBoardProps) {
         {!notice && <a href={regionalAuthority[market].url}>{regionalAuthority[market].name}</a>}
       </p> : <p className="lrBoardFoot">
         <span><b>{data ? dated.label : c.dated}</b> {data ? dated.value : busy ? "…" : c.unavailable}</span>
-        <span><b>{c.source}</b> {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name ?? t.notAvailable}<span aria-hidden="true"> ↗</span></a> : source.name ?? t.notAvailable}</span>
+        <span><b>{c.source}</b> {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.name ?? t.notAvailable}<span aria-hidden="true"> ↗︎</span></a> : source.name ?? t.notAvailable}</span>
       </p>}
     </div>
   );
@@ -123,15 +124,15 @@ export function StationBoard(props: StationBoardProps) {
 export function StationSignals({ t, lang, model, pending = false }: Pick<StationBoardProps, "t" | "lang" | "model"> & { pending?: boolean }) {
   if (regionalMarket(model.country)) return null;
   const c = copy[lang];
-  const average = signed(model.averageDifference);
-  const week = signed(model.weeklyDelta);
+  const average = signed(model.averageDifference, lang);
+  const week = signed(model.weeklyDelta, lang);
   const valueKey = `${model.country}|${model.fuelType}`;
   const missing = pending ? "…" : t.notAvailable;
   return (
     <dl className="lrSignals">
       <div><dt>{c.rank}</dt><dd key={valueKey}>{model.rank == null ? missing : t.homeGaugeRankValue(model.rank, model.marketTotal)}</dd></div>
       <div><dt>{c.versusAverage}</dt><dd key={valueKey} className={model.averageDifference == null ? "" : model.averageDifference <= 0 ? "is-good" : "is-warm"}>{average == null ? missing : `${average} EUR/L`}</dd></div>
-      <div><dt>{c.week}</dt><dd key={valueKey} className={model.weeklyDelta == null ? "" : model.weeklyDelta <= 0 ? "is-good" : "is-warm"}>{week == null ? missing : week === "0.000" ? t.homeGaugeWeekFlat : `${week} EUR/L`}</dd></div>
+      <div><dt>{c.week}</dt><dd key={valueKey} className={model.weeklyDelta == null ? "" : model.weeklyDelta <= 0 ? "is-good" : "is-warm"}>{week == null ? missing : Math.abs(model.weeklyDelta ?? 1) < 0.0005 ? t.homeGaugeWeekFlat : `${week} EUR/L`}</dd></div>
     </dl>
   );
 }

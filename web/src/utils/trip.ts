@@ -34,9 +34,10 @@ export function calculateTrip(input: TripInput, countries: CountryPrices[], allP
     const regional = resolveRegional?.(leg.country, input.fuel, allPerEur) ?? null;
     const rawPrice = regional?.eur ?? (row ? getEurPrice(row, input.fuel) : null);
     const reference = rawPrice !== null && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
-    const entered = reference === null ? userPrice(leg.price) : null;
-    const price = reference ?? entered;
-    return { country: leg.country, distance, liters, price, regional, userEntered: entered !== null, needsPrice: reference === null, cost: liters === null || price === null ? null : liters * price };
+    const editable = reference === null || regional !== null;
+    const entered = editable ? userPrice(leg.price) : null;
+    const price = entered ?? reference;
+    return { country: leg.country, distance, liters, price, regional: entered === null ? regional : null, reference: regional, userEntered: entered !== null, needsPrice: reference === null, editable, cost: liters === null || price === null ? null : liters * price };
   });
   const complete = valid && legs.every((leg) => leg.cost !== null);
   const totalEur = complete ? legs.reduce((sum, leg) => sum + leg.cost!, 0) : null;

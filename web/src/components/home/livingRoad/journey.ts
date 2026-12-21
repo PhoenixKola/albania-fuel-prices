@@ -1,3 +1,4 @@
+import type { Lang } from "../../../models/i18n";
 import type { Currency } from "../../../models/currency";
 import type { FxRates } from "../../../utils/currency";
 import { convertEur, getCurrencyForCountry } from "../../../utils/currency";
@@ -31,15 +32,15 @@ export function estimateJourney(km: number, consumption: number, priceEur: numbe
  * quick calculator, Albanian lek with the user's ALL rate, and other local
  * currencies with the live FX table (falling back to EUR when no rate exists).
  */
-export function formatJourneyCost(country: string, costEur: number | null, currency: Currency, rates: FxRates | null, allPerEur: number) {
+export function formatJourneyCost(country: string, costEur: number | null, currency: Currency, rates: FxRates | null, allPerEur: number, lang: Lang = "en") {
   if (costEur == null) return "—";
   if (currency === "local") {
     const local = getCurrencyForCountry(country);
-    if (local === "ALL" && Number.isFinite(allPerEur) && allPerEur > 0) return formatMoneyALL(costEur * allPerEur);
+    if (local === "ALL" && Number.isFinite(allPerEur) && allPerEur > 0) return formatMoneyALL(costEur * allPerEur, lang);
     if (local !== "EUR" && local !== "ALL") {
       const converted = convertEur(costEur, local, rates);
-      if (converted != null) return formatMoney(converted, local);
+      if (converted != null) return formatMoney(converted, local, lang);
     }
   }
-  return formatMoneyEUR(costEur);
+  return formatMoneyEUR(costEur, lang);
 }

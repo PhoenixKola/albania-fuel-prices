@@ -368,6 +368,9 @@ export type TDict = {
   notFoundTitle: string;
   notFoundSubtitle: string;
   notFoundMessage: string;
+  notFoundTrip: string;
+  notFoundRankings: string;
+  notFoundContact: string;
   notFoundButtonHome: string;
 
   // Guide navigation

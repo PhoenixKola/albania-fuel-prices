@@ -1,5 +1,6 @@
 import type { RoadRoute, RoadStatus } from "../models/road";
 import type { Lang } from "../models/i18n";
+import { formatDate, formatTime } from "./localeFormat";
 
 export const ROAD_FRESH_DAYS = 1;
 export const ROAD_STALE_AFTER_DAYS = 3;
@@ -48,23 +49,15 @@ export function roadSourceAgeLabel(publishedAt: string | null, checkedAt: string
 export function formatRoadTimestamp(value: string, lang: Lang = "en") {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Tirane",
-    timeZoneName: "short",
-  }).format(date);
+  return `${formatDate(date, lang, { month: "long", timeZone: "Europe/Tirane" })}, ${formatTime(date, "Europe/Tirane")}`;
 }
 
 export function formatRoadMetricTimestamp(value: string, lang: Lang = "en") {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return { date: value, time: "" };
   return {
-    date: new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Tirane" }).format(date),
-    time: new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Tirane", timeZoneName: "short" }).format(date),
+    date: formatDate(date, lang, { timeZone: "Europe/Tirane" }),
+    time: formatTime(date, "Europe/Tirane"),
   };
 }
 
@@ -82,3 +75,5 @@ export function statusTone(status: RoadStatus) {
 export function routeShareText(route: RoadRoute, url: string) {
   return `${route.title}: ${route.overallStatus}. ${route.statusExplanation} Source reviewed ${formatRoadTimestamp(route.lastCheckedAt)}. ${url}`;
 }
+
+export const ROAD_STATUS_SQ: Record<RoadStatus, string> = { OPEN: "E HAPUR", CAUTION: "KUJDES", RESTRICTED: "E KUFIZUAR", CLOSED: "E MBYLLUR", UNKNOWN: "E PANJOHUR" };

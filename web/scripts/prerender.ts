@@ -51,7 +51,12 @@ import { fuelDetourCopy } from "../src/config/fuelDetourCopy";
 import { STATIC_ROUTES as ROUTE_CONFIGS } from "../src/config/routes";
 import { FR_STATION_PILOT } from "../src/config/features";
 import { i18n } from "../src/locales";
-import { getPublishedArticles } from "../src/config/articles";
+import { getPublishedArticles, INSIGHTS_INDEX } from "../src/config/articles";
+import { methodologyExplainers, RANKINGS_EXPLAINERS, type ExplainerSection } from "../src/config/explainers";
+import { DAILY_SECTIONS, QUIZ_SECTIONS } from "../src/config/gameContent";
+import HomeEditorialDeepDive from "../src/components/content/HomeEditorialDeepDive";
+import { holidayBulletinNote } from "../src/models/webReference";
+import { formatDate } from "../src/utils/localeFormat";
 import { getCountryAnalysis } from "../src/generated/countryAnalysis";
 import { HOME_SUMMARY_HTML } from "../src/generated/homeSummary";
 import { MARKET_REPORT_HTML } from "../src/generated/marketReport";
@@ -90,6 +95,16 @@ type RouteEntry = {
   content: string | ((ctx: PriceContext) => string); // visible HTML content for the page
 };
 
+function localeBody(sections: ExplainerSection[]): string {
+  return sections.map((s) => `
+        <section class="contentSection">
+          <h2 class="contentHeading">${escapeHtml(s.title)}</h2>
+          ${s.paragraphs.map((p) => `<p class="contentBody">${escapeHtml(p)}</p>`).join("\n          ")}
+          ${s.bullets ? `<ul class="contentList">${s.bullets.map(([term, text]) => `<li><strong>${escapeHtml(term)}:</strong> ${escapeHtml(text)}</li>`).join("")}</ul>` : ""}
+          ${s.closing ? `<p class="contentBody">${escapeHtml(s.closing)}</p>` : ""}
+        </section>`).join("");
+}
+
 /**
  * Builds page HTML from the same locale strings the React pages render, so the
  * prerendered version and the in-app version carry identical text. Previously
@@ -102,15 +117,7 @@ function localeSections(
   sections: { title: string; paragraphs: string[] }[],
   related: { label: string; to: string }[] = []
 ): string {
-  const body = sections
-    .map(
-      (s) => `
-        <section class="contentSection">
-          <h2 class="contentHeading">${escapeHtml(s.title)}</h2>
-          ${s.paragraphs.map((p) => `<p class="contentBody">${escapeHtml(p)}</p>`).join("\n          ")}
-        </section>`
-    )
-    .join("");
+  const body = localeBody(sections);
 
   const relatedBlock = related.length
     ? `
@@ -140,7 +147,7 @@ function localeSections(
 function freshnessNotice(): string {
   if (!ANALYSIS_META.stale) return "";
   return `
-        <p class="staleNotice" role="status">The newest accepted EU weekly bulletin is the week of ${ANALYSIS_META.asOf} (${ANALYSIS_META.dataAgeDays} days ago); a newer week has not been accepted yet. Check pump prices before travel.</p>`;
+        <p class="staleNotice" role="status">The newest EU weekly bulletin we have is the week of ${ANALYSIS_META.endLabel}. ${holidayBulletinNote("en")} Check pump prices before travel.</p>`;
 }
 
 function renderEditorialSections(sections: EditorialTextSection[]): string {
@@ -158,7 +165,7 @@ function redesignedStaticContent(route: RouteEntry): RouteEntry {
   if (route.path === "/about") {
     return { ...route, content: `
       <article class="contentPage aboutPage">
-        <header class="aboutHero"><p class="aboutEyebrow">${escapeHtml(copy.about.eyebrow)}</p><h1>${escapeHtml(copy.about.title)}</h1><p class="aboutLede">${escapeHtml(copy.about.lede)}</p><p class="aboutStatus">${escapeHtml(copy.about.status)}</p><dl class="aboutFigures"><div><dt>${escapeHtml(copy.about.metrics[0])}</dt><dd>${ANALYSIS_META.countriesAnalysed}</dd><p>European markets</p></div><div><dt>${escapeHtml(copy.about.metrics[1])}</dt><dd>${ANALYSIS_META.daysObserved}</dd><p>days with a recorded reading</p></div><div><dt>${escapeHtml(copy.about.metrics[2])}</dt><dd>Ads and referral links</dd><p>disclosed; see the editorial policy</p></div></dl></header>
+        <header class="aboutHero"><p class="aboutEyebrow">${escapeHtml(copy.about.eyebrow)}</p><h1>${escapeHtml(copy.about.title)}</h1><p class="aboutLede">${escapeHtml(copy.about.lede)}</p><p class="aboutStatus">${escapeHtml(copy.about.status)}</p><dl class="aboutFigures"><div><dt>${escapeHtml(copy.about.metrics[0])}</dt><dd>${ANALYSIS_META.countriesAnalysed}</dd><p>EU member states</p></div><div><dt>${escapeHtml(copy.about.metrics[1])}</dt><dd>${ANALYSIS_META.weeksObserved}</dd><p>weekly Commission bulletins</p></div><div><dt>${escapeHtml(copy.about.metrics[2])}</dt><dd>Ads and referral links</dd><p>disclosed; see the editorial policy</p></div></dl></header>
         ${renderEditorialSections(copy.about.sections)}
       </article>` };
   }
@@ -187,8 +194,9 @@ function fuelDetourStaticContent(ctx: PriceContext): string {
   const result = calculateFuelDetour(DEFAULT_DETOUR, ctx.latest, new Date(), ctx.allPerEur);
   const money = (value: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(value);
   const decimal = (value: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
+  const day = (iso?: string | null) => iso ? formatDate(iso, "en") : "?";
   const dates = result?.comparison.sourceDateA === result?.comparison.sourceDateB
-    ? result?.comparison.sourceDateA : `${result?.comparison.sourceDateA ?? "?"} / ${result?.comparison.sourceDateB ?? "?"}`;
+    ? day(result?.comparison.sourceDateA) : `${day(result?.comparison.sourceDateA)} / ${day(result?.comparison.sourceDateB)}`;
   return `<main class="contentPage detourPage">
     <header class="detourHero"><p class="travelEyebrow">${escapeHtml(c.eyebrow)}</p><h1>${escapeHtml(c.title)}</h1><p>${escapeHtml(c.lede)}</p></header>
     <p class="contentBody">Example: ${DEFAULT_DETOUR.litres} L of ${c.diesel} in ${c.Greece} versus ${c.Albania}, with ${DEFAULT_DETOUR.extraKm} extra km at ${DEFAULT_DETOUR.consumption} L/100 km. Enable JavaScript to change these inputs or restore a shared calculation.</p>
@@ -196,7 +204,7 @@ function fuelDetourStaticContent(ctx: PriceContext): string {
     ${result ? `<p class="contentBody"><strong>${escapeHtml(c.net)}: ${money(result.netDifference)}</strong>. ${escapeHtml(result.netDifference > 0.005 ? c.positive : result.netDifference < -0.005 ? c.negative : c.equal)}.</p>
       <p class="contentBody"><a href="/fuel-prices/albania">Albania · ${c.basis}</a>. Greece · ${c.average}. ${ctx.allPerEur ? `1 EUR ≈ ${decimal(ctx.allPerEur)} ALL.` : ""}</p>
       <dl><div><dt>${escapeHtml(c.gross)}</dt><dd>${money(result.grossDifference)}</dd></div><div><dt>${escapeHtml(c.extraLitres)}</dt><dd>${decimal(result.extraLitres)} L</dd></div><div><dt>${escapeHtml(c.extraCost)}</dt><dd>${money(result.extraFuelCost)}</dd></div></dl>
-      <p class="contentBody">${escapeHtml(c.date)}: ${escapeHtml(dates ?? "?")}. ${c.Albania}: ${money(result.comparison.priceA)}/L; ${c.Greece}: ${money(result.comparison.priceB)}/L.</p>
+      <p class="contentBody">${escapeHtml(c.date)}: ${escapeHtml(dates)}. ${c.Albania}: ${money(result.comparison.priceA)}/L; ${c.Greece}: ${money(result.comparison.priceB)}/L.</p>
       ${result.comparison.stale ? `<p class="staleNotice">${escapeHtml(c.stale)}</p>` : ""}
       ${result.comparison.provisional ? `<p class="staleNotice">${escapeHtml(c.unverified)}</p>` : ""}` : `<p class="contentBody">${escapeHtml(ctx.latest ? c.unavailable : c.noData)}</p>`}
     </section>
@@ -227,7 +235,7 @@ const STATIC_ROUTES: RouteEntry[] = [
       <header class="contentHero" aria-labelledby="prerender-home-title">
         <p class="contentHeroBadge">Albania / Europe fuel prices</p>
         <h1 id="prerender-home-title" class="contentHeroTitle">Know the fuel cost before the road starts.</h1>
-        <p class="contentHeroText">Check dated national reference prices for petrol, diesel and LPG, compare Albania with Europe, and turn the numbers into a practical trip budget.</p>
+        <p class="contentHeroText">See dated petrol, diesel and LPG prices, compare European countries, and turn the numbers into a trip budget.</p>
         <nav class="contentHeroActions" aria-label="Homepage tools">
           <a class="heroCta heroCtaPrimary" href="/trip-cost-calculator">Calculate a trip</a>
           <a class="heroCta heroCtaSecondary" href="/stations">Find fuel nearby</a>
@@ -249,33 +257,17 @@ const STATIC_ROUTES: RouteEntry[] = [
         </section>
         ${renderHomeSnapshot(ctx)}
         ${HOME_SUMMARY_HTML.en}
+        ${renderToStaticMarkup(createElement(MemoryRouter, null, createElement(HomeEditorialDeepDive, { data: ctx.latest, lang: "en" })))}
         <section class="contentSection">
-          <h2 class="contentHeading">One market. Every signal.</h2>
-          <p class="contentBody">Fuel Today (Karburanti Sot) is an independent fuel price comparison website for Albania and Europe. It presents dated, licensed fuel references for trip planning: weekly national prices for the 27 EU member states from the European Commission, and Albania's and Kosovo's official decisions with their own dates and status. The readings do not predict future prices or identify the cheapest pump.</p>
-          <p class="contentBody">Petrol (gasoline 95), diesel and LPG are shown separately for each EU member state, with the Commission week each figure describes. Albania, Kosovo and other non-EU markets have no licensed current national reference here, so the site shows none rather than estimating. In France, the Stations tool also shows station prices reported to the French government's open feed.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">How to interpret country-level prices</h2>
-          <p class="contentBody">Country-level fuel prices represent broad reference values from available datasets. They are useful for comparison and planning, but individual station prices can vary based on competition, location, brand, and delivery timing. Use the numbers for trend and spread analysis, then validate your exact station before buying fuel.</p>
-          <p class="contentBody">Albania’s dated retail ceiling reports use ALL per litre. Check the report date and the station’s posted price before budgeting.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Albania and Balkan context</h2>
-          <p class="contentBody">For routes from Albania toward Kosovo, Montenegro and Greece, compare the same fuel in each market before estimating your costs. Petrol and diesel may point in opposite directions, and a country-level price gap does not guarantee a saving at a particular station. The <a href="/compare">comparison page</a> uses the dated source snapshot; the <a href="/insights/cross-border-fill-up-math">cross-border example</a> explains a 50 L difference and its limits.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Drive with context</h2>
+          <h2 class="contentHeading">Sources and guides</h2>
+          <p class="contentBody">EU national prices come from the European Commission Weekly Oil Bulletin (CC BY 4.0). France station prices come from the French government's open feed. Exchange rates come from a public feed.</p>
           <ul class="contentList">
-            <li><a href="/methodology">Methodology</a> — how data is collected and processed</li>
-            <li><a href="/europe-fuel-comparison">Europe fuel comparison</a> — why prices vary across the continent</li>
-            <li><a href="/road-trip-fuel-guide">Road trip fuel guide</a> — estimate costs for specific routes</li>
-            <li><a href="/rankings">Rankings</a> — which countries are cheapest and most expensive</li>
-            <li><a href="/compare">Compare</a> — build a country watchlist for quick checks</li>
+            <li><a href="/methodology">Methodology</a></li>
+            <li><a href="/insights">Fuel price guides for Albania</a></li>
+            <li><a href="/europe-fuel-comparison">Why prices differ across Europe</a></li>
+            <li><a href="/rankings">EU fuel price ranking</a></li>
+            <li><a href="/compare">Compare countries</a></li>
           </ul>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Data source attribution</h2>
-          <p class="contentBody">EU national reference prices come from the European Commission Weekly Oil Bulletin (CC BY 4.0); France station prices come from the French government's open fuel-price feed. Exchange rates come from a public FX API. All values are informational references — not guaranteed station prices. Our <a href="/methodology">methodology page</a> documents the full pipeline: which sources we use, how values are normalised, and exactly how every derived figure on this site is calculated.</p>
         </section>
       </article>
     `,
@@ -333,27 +325,16 @@ const STATIC_ROUTES: RouteEntry[] = [
   {
     path: "/rankings",
     title: "Europe Fuel Price Rankings | Fuel Today",
-    description: "Explore Europe fuel price rankings by fuel type and understand where Albania sits relative to nearby and western European markets.",
+    description: "Explore Europe fuel price rankings by fuel type and see the cheapest and most expensive EU countries this week, with the date of every price.",
     jsonLdType: "WebPage",
     datePublished: "2026-04-01",
     priceBearing: true,
     content: (ctx) => `
       <article class="contentPage">
         <h1 class="contentPageTitle">Europe Fuel Price Rankings</h1>
-        <p class="contentBody">See which European countries have the cheapest and most expensive fuel prices for petrol, diesel, and LPG. Understand how tax policy, subsidies, and exchange rates create the ranking positions you see.</p>
+        <p class="contentBody">See which EU countries have the cheapest and most expensive petrol, diesel and LPG this week.</p>
         ${renderRankingsTable(ctx)}
-        <section class="contentSection">
-          <h2 class="contentHeading">Understanding fuel price rankings</h2>
-          <p class="contentBody">European fuel prices span a wide range. At the top you'll find countries with high excise duties (Netherlands, Finland, Italy), while at the bottom you'll find countries with lower taxation or subsidies (Kosovo, Poland, Bulgaria). Tax is the single biggest factor in cross-country differences.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">How rankings are calculated</h2>
-          <p class="contentBody">Rankings sort all covered countries by their reported fuel price for the selected fuel type (petrol, diesel, or LPG) in EUR per liter. For non-eurozone countries, prices are converted using mid-market exchange rates. Lower EUR/L price = higher rank (cheaper).</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Why rankings change</h2>
-          <p class="contentBody">Rankings shift due to crude oil price changes, government interventions (subsidies, excise adjustments), exchange-rate movements for non-Euro countries, and seasonal demand patterns. A country that introduces a temporary subsidy may jump several positions lower, only to return when the subsidy expires.</p>
-        </section>
+        ${localeBody([{ title: i18n.en.rankingsEditorialTitle, paragraphs: [i18n.en.rankingsEditorialP1, i18n.en.rankingsEditorialP2, i18n.en.rankingsEditorialP3, i18n.en.rankingsEditorialP4] }, ...RANKINGS_EXPLAINERS.en.sections])}
       </article>
     `,
   },
@@ -447,7 +428,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         <p class="contentBody">By accessing and using Karburanti Sot, you agree to be bound by these Terms of Use.</p>
         <section class="contentSection">
           <h2 class="contentHeading">Description of the Service</h2>
-          <p class="contentBody">Karburanti Sot is a free, publicly accessible fuel price comparison service. It collects public fuel price data from third-party sources, converts it into a consistent format, and presents it with editorial context.</p>
+          <p class="contentBody">Karburanti Sot is a free, publicly accessible fuel price comparison service. It takes public fuel price data from official sources, converts it into a consistent format, and presents it with editorial context.</p>
         </section>
         <section class="contentSection">
           <h2 class="contentHeading">Data accuracy and limitations</h2>
@@ -523,45 +504,18 @@ const STATIC_ROUTES: RouteEntry[] = [
     dateModified: "2026-07-10",
     content: `
       <article class="contentPage">
-        <h1 class="contentPageTitle">Methodology: How Karburanti Sot Collects and Presents Fuel Price Data</h1>
-        <p class="contentBody">Transparency about how data is collected, processed, and displayed is essential for any site that helps people make real-world decisions based on numbers. This page explains every step of the data pipeline.</p>
-        <section class="contentSection">
-          <h2 class="contentHeading">Data sources</h2>
-          <p class="contentBody">Karburanti Sot pulls fuel price data from publicly available third-party fuel price sources. These sources publish data at different intervals depending on each publisher's reporting schedule.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">${escapeHtml(i18n.en.methodologyNamedSourceTitle)}</h2>
-          <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP1(EUROPE_SOURCE.name))}${EUROPE_SOURCE.url ? ` <a href="${escapeHtml(EUROPE_SOURCE.url)}" target="_blank" rel="noopener noreferrer" class="inlineLink">${escapeHtml(new URL(EUROPE_SOURCE.url).hostname.replace(/^www\./, ""))} ↗</a>` : ""}</p>
-          <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP2)}</p>
-          <p class="contentBody">${escapeHtml(i18n.en.methodologyNamedSourceP3)}</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Data processing</h2>
-          <p class="contentBody">Raw data is normalized into a consistent format: fuel prices expressed per liter with EUR as the common reference currency. No manual adjustments or editorial rounding are applied to the underlying price values.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">How we build our historical record</h2>
-          <p class="contentBody">Charts and changes use the Commission's own weekly series: ${ANALYSIS_META.weeksObserved} weeks from ${ANALYSIS_META.startLabel || "—"} to ${ANALYSIS_META.endLabel || "—"} across ${ANALYSIS_META.countriesAnalysed} member states, backfilled only from the Commission's history workbook after it matched the accepted weeks exactly. Each point is a Monday reading, not a daily price, and a 30- or 90-day change names the week it compares against. The earlier aggregator history is not joined to this series.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">How the analysis is calculated</h2>
-          <p class="contentBody">Every derived figure is computed at build time from the accepted Commission weeks, and the same values appear in the page source and in the app.</p>
-          <ul class="contentList">
-<li><strong>Weekly reference</strong> — the national consumer price including taxes that each EU member state reported to the European Commission for the Monday of the week, converted from EUR per 1,000 litres to EUR per litre.</li>
-            <li><strong>Series low and high</strong> — the lowest and highest weekly values among the accepted Commission weeks shown for that country and fuel.</li>
-            <li><strong>30- and 90-day change</strong> — the difference against the newest accepted week at least 30 or 90 days earlier; the table names that baseline week, and shows nothing if the series is too short.</li>
-            <li><strong>EU-27 average and ranking</strong> — computed only from member states reported for the same week; comparisons between weeks use only member states reported in both.</li>
-          </ul>
-          <p class="contentBody">Markets outside the bulletin show no national figure rather than an estimate, and country pages with neither a licensed reference nor an official decision module are excluded from search indexing.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Exchange rate conversions</h2>
-          <p class="contentBody">When comparing prices across different currencies, mid-market indicative rates from a public FX API are used. These are close approximations, not guaranteed conversion values.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Accuracy and limitations</h2>
-          <p class="contentBody">Country-level prices represent broad reference values. They do not reflect exact pump prices at any specific station. Local competition, brand markups, promotions, and delivery timing all cause variation.</p>
-        </section>
+        <h1 class="contentPageTitle">${escapeHtml(i18n.en.methodologyPageTitle)}</h1>
+        <p class="contentBody">${escapeHtml(i18n.en.methodologyPageIntro)}</p>
+        ${localeBody([
+          { title: i18n.en.methodologySourcesTitle, paragraphs: [i18n.en.methodologySourcesP1, i18n.en.methodologySourcesP2] },
+          { title: i18n.en.methodologyNamedSourceTitle, paragraphs: [`${i18n.en.methodologyNamedSourceP1(EUROPE_SOURCE.name)} ${EUROPE_SOURCE.url}`, i18n.en.methodologyNamedSourceP2, i18n.en.methodologyNamedSourceP3] },
+          { title: i18n.en.methodologyProcessTitle, paragraphs: [i18n.en.methodologyProcessP1, i18n.en.methodologyProcessP2] },
+          { title: i18n.en.methodologyFxTitle, paragraphs: [i18n.en.methodologyFxP1, i18n.en.methodologyFxP2] },
+          { title: i18n.en.methodologyAccuracyTitle, paragraphs: [i18n.en.methodologyAccuracyP1, i18n.en.methodologyAccuracyP2] },
+          { title: i18n.en.methodologyUpdateTitle, paragraphs: [i18n.en.methodologyUpdateP1] },
+          { title: i18n.en.methodologyEditorialTitle, paragraphs: [i18n.en.methodologyEditorialP1, i18n.en.methodologyEditorialP2] },
+          ...methodologyExplainers("en"),
+        ])}
       </article>
     `,
   },
@@ -592,8 +546,8 @@ const STATIC_ROUTES: RouteEntry[] = [
   },
   {
     path: "/europe-fuel-comparison",
-    title: "Europe Fuel Comparison with Albania | Fuel Today",
-    description: "Compare Albania's fuel prices with Kosovo, Greece, Italy, Croatia, Portugal, Switzerland and the United Kingdom, and see why European prices differ.",
+    title: "Why Fuel Prices Differ Across Europe | Fuel Today",
+    description: "Why the same litre of petrol or diesel costs more in one European country than another: tax, transport, currency, and how to plan your next border crossing.",
     jsonLdType: "Article",
     datePublished: "2026-04-12",
     content: localeSections(
@@ -611,7 +565,7 @@ const STATIC_ROUTES: RouteEntry[] = [
       [
         { label: "Europe fuel price rankings", to: "/rankings" },
         { label: "How fuel prices work", to: "/how-fuel-prices-work" },
-        { label: "Six months of Balkan fuel prices", to: "/insights/six-months-of-balkan-fuel-prices" },
+        { label: "How Albania's fuel prices work now", to: "/insights/how-albania-fuel-retail-market-works" },
       ]
     ),
   },
@@ -634,7 +588,7 @@ const STATIC_ROUTES: RouteEntry[] = [
         { title: i18n.en.roadTripSummaryTitle, paragraphs: [i18n.en.roadTripSummaryP1] },
       ],
       [
-        { label: "Cross-border fill-up math", to: "/insights/cross-border-fill-up-math" },
+        { label: "Is it worth crossing the border to fill up?", to: "/insights/cross-border-fill-up-math" },
         { label: "Compare countries", to: "/compare" },
         { label: "Methodology", to: "/methodology" },
       ]
@@ -642,13 +596,13 @@ const STATIC_ROUTES: RouteEntry[] = [
   },
   {
     path: "/market-report",
-    title: `European Fuel Market Report — ${ANALYSIS_META.endLabel || "Daily Analysis"} | Fuel Today`,
+    title: `European Fuel Market Report — ${ANALYSIS_META.endLabel || "Weekly Briefing"} | Fuel Today`,
     description: "European diesel trends and a dated EU bulletin briefing with 50-litre petrol and diesel budgets for Greece, Croatia and Italy.",
     jsonLdType: "Article",
     datePublished: "2026-08-05",
     dateModified: regionalFuelReport().asOf ?? undefined,
     priceBearing: true,
-    content: `<article class="contentPage reportPage reportStatic">${freshnessNotice()}<div class="reportBody marketReportHtml">${MARKET_REPORT_HTML || `<h1 class="contentPageTitle">${escapeHtml(editorialCopy.en.report.unavailableTitle)}</h1><p class="contentBody">${escapeHtml(editorialCopy.en.report.unavailableText)}</p>`}</div>${renderToStaticMarkup(createElement(RegionalFuelReport, { lang: "en", interactive: false }))}</article>`,
+    content: `<article class="contentPage reportPage reportStatic">${freshnessNotice()}<div class="reportBody marketReportHtml">${MARKET_REPORT_HTML.en || `<h1 class="contentPageTitle">${escapeHtml(editorialCopy.en.report.unavailableTitle)}</h1><p class="contentBody">${escapeHtml(editorialCopy.en.report.unavailableText)}</p>`}</div>${renderToStaticMarkup(createElement(RegionalFuelReport, { lang: "en", interactive: false }))}</article>`,
   },
   {
     path: "/daily-challenge",
@@ -660,19 +614,9 @@ const STATIC_ROUTES: RouteEntry[] = [
     content: `
       <article class="contentPage">
         <h1 class="contentPageTitle">Daily Challenge: 5 Fuel Price Questions</h1>
-        <p class="contentBody">The Daily Challenge is a short quiz built from the same fuel price dataset that powers the rest of this site. Every day at midnight, five new questions are generated from the latest European price data — and everyone who plays that day gets exactly the same five questions, so scores are directly comparable.</p>
-        <section class="contentSection">
-          <h2 class="contentHeading">How the challenge works</h2>
-          <p class="contentBody">Each question compares petrol or diesel reference prices in two European countries. Answers use the dated dataset shown on our <a href="/rankings">rankings page</a>. After each question you can see both recorded national values; these are not individual pump prices.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Why a fuel price quiz is genuinely useful</h2>
-          <p class="contentBody">Fuel-specific price order can change between dated readings. The game helps you notice that petrol and diesel may point in different directions, but a national reference gap is not a guaranteed saving on a border journey. Use the trip calculator for your distance and consumption, then check actual pumps.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Where the questions come from</h2>
-          <p class="contentBody">Questions are generated each day from the latest available country-level reference snapshot, which may be older than the day of play. The same dated values appear on the <a href="/">homepage</a> and country pages; our <a href="/methodology">methodology page</a> explains collection. Your score and streak stay in your browser.</p>
-        </section>
+        <p class="contentBody">Five price matchups between EU countries. The same questions for everyone each day.</p>
+        ${localeBody(DAILY_SECTIONS.en)}
+        <p class="contentBody"><a href="/rankings">See the full ranking</a> · <a href="/methodology">How we collect prices</a></p>
       </article>
     `,
   },
@@ -686,53 +630,13 @@ const STATIC_ROUTES: RouteEntry[] = [
     content: `
       <article class="contentPage">
         <h1 class="contentPageTitle">Fuel Price Quiz: Which Country Has Cheaper Fuel?</h1>
-        <p class="contentBody">This quiz compares two European countries using the latest available source-dated national reference prices. Choose the lower petrol or diesel value for the displayed reading; actual station prices can differ.</p>
-        <section class="contentSection">
-          <h2 class="contentHeading">How to play</h2>
-          <p class="contentBody">Pick petrol or diesel, then choose the country with the lower dated reference price. The quiz reveals both values in EUR per litre. Different fuels can reverse a country's ranking; your running score and best streak stay in your browser.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">What the quiz teaches</h2>
-          <p class="contentBody">The exercise makes it easier to see where recorded fuel-specific gaps are large, small or unavailable. Publication dates and country averages matter more than a guess based on geography. For a route estimate using distance and vehicle consumption, see the <a href="/road-trip-fuel-guide">road trip fuel guide</a>.</p>
-        </section>
-        <section class="contentSection">
-          <h2 class="contentHeading">Data behind the questions</h2>
-          <p class="contentBody">The values come from the same source-dated dataset shown on the <a href="/rankings">rankings page</a>. We check the upstream sources regularly, but they may not publish a new price each day. See the <a href="/methodology">methodology page</a> for provenance and limits.</p>
-        </section>
+        <p class="contentBody">Pick the EU country with the lower national petrol or diesel price.</p>
+        ${localeBody(QUIZ_SECTIONS.en)}
+        <p class="contentBody"><a href="/rankings">See the full ranking</a> · <a href="/methodology">How we collect prices</a></p>
       </article>
     `,
   },
 ];
-
-function renderAlbaniaDecisionSupport(ctx: PriceContext): string {
-  if (!ctx.ok) return "";
-  const albania = ctx.prices.get("Albania");
-  if (!albania) return "";
-  const money = (value: number | null) => value == null ? "Unavailable" : `€${value.toFixed(2)}`;
-  const all = (value: number | null) => value == null || ctx.allPerEur == null ? "Unavailable" : `${Math.round(value * ctx.allPerEur).toLocaleString("en-US")} ALL`;
-  const fuels = [
-    { label: "Petrol", value: albania.petrol },
-    { label: "Diesel", value: albania.diesel },
-    { label: "LPG", value: albania.lpg },
-  ];
-  const fillRows = fuels.map((fuel) => `<tr><th scope="row">${fuel.label}</th><td>${money(fuel.value == null ? null : fuel.value * 50)}</td><td>${all(fuel.value == null ? null : fuel.value * 50)}</td></tr>`).join("");
-  const neighbors = [
-    { label: "Kosovo", slug: "kosovo" },
-    { label: "Greece", slug: "greece" },
-  ].map((neighbor) => {
-    const comparison = comparisonSentence(compareCountries(ctx.latest, neighbor.label, "Albania", "diesel"), neighbor.label, "Albania", "diesel");
-    return `<li><a href="/fuel-prices/${neighbor.slug}">${neighbor.label} fuel prices</a> — ${escapeHtml(comparison)}</li>`;
-  }).join("");
-
-  return `<section class="contentSection" id="albania-fill-up-cost">
-    <h2 class="contentHeading">What a 50 litre fill-up costs in Albania</h2>
-    <p class="contentBody">Calculated from the country-level reference prices dated ${ctx.asOfLabel}. Actual station totals can vary.</p>
-    <table class="contentTable"><thead><tr><th scope="col">Fuel</th><th scope="col">50 L in EUR</th><th scope="col">≈ 50 L in ALL</th></tr></thead><tbody>${fillRows}</tbody></table>
-    <h3 class="contentHeading">Albania compared with nearby countries</h3>
-    <ul class="contentList">${neighbors}</ul>
-    <p class="contentBody"><a href="/trip-cost-calculator">Calculate a specific route</a> or read the <a href="/albania-car-rental-guide">Albania car rental guide</a>.</p>
-  </section>`;
-}
 
 function buildCountryRoutes(ctx: PriceContext): RouteEntry[] {
   return COUNTRY_EDITORIAL.map((c) => {
@@ -766,13 +670,12 @@ function buildCountryRoutes(ctx: PriceContext): RouteEntry[] {
           <p class="contentHeroBadge">Country market briefing</p>
           <h1 class="contentHeroTitle">${escapeHtml(c.label)} fuel prices</h1>
           ${c.slug === "albania" || c.slug === "kosovo" ? renderToStaticMarkup(createElement(RegionalBrief, { market: c.slug === "albania" ? "AL" : "XK", lang: "en" })) : ""}
-          <p class="contentHeroText">${c.slug === "albania" || c.slug === "kosovo" ? escapeHtml(safe.openingAnswer) : `Dated petrol, diesel and LPG reference prices in ${escapeHtml(c.label)}. Source reading: ${escapeHtml(ctx.asOf)}; check each market's provenance below.`}</p>
+          <p class="contentHeroText">${c.slug === "albania" || c.slug === "kosovo" ? escapeHtml(safe.openingAnswer) : escapeHtml(ctx.prices.has(c.dataCountryName) ? `${editorialCopy.en.country.lede(c.label)} Week of ${ctx.asOfLabel}.` : editorialCopy.en.country.ledeNoPrice(c.label))}</p>
           ${c.slug === "albania" ? `<p class="contentBody"><a href="${SQ_ALBANIA_PATH}" lang="sq" hreflang="sq">Në shqip: çmimet e karburanteve në Shqipëri →</a></p>` : ""}
           ${c.slug === "france" ? `<p class="contentBody"><a href="${FRANCE_TOOL_PATH}" lang="fr">Prix des carburants par station en France →</a></p>` : ""}
         </header>
         ${freshnessNotice()}
-        <section id="country-prices">${renderCountryPriceSection(ctx, c)}${c.slug === "albania" || c.slug === "kosovo" ? renderToStaticMarkup(createElement(OfficialRegulationCard, { market: c.slug === "albania" ? "AL" : "XK", lang: "en" })) : ""}</section>
-        ${c.dataCountryName === "Albania" ? renderAlbaniaDecisionSupport(ctx) : ""}
+        <section id="country-prices">${renderCountryPriceSection(ctx, c)}${c.slug === "kosovo" ? renderToStaticMarkup(createElement(OfficialRegulationCard, { market: "XK", lang: "en" })) : ""}</section>
         <section id="country-history">${getCountryAnalysis(c.slug)}</section>
         <section class="contentSection editorialSection" id="country-market">
           <h2 class="contentHeading">${escapeHtml(c.label)} fuel market overview</h2>
@@ -829,26 +732,24 @@ function buildInsightRoutes(): RouteEntry[] {
     .map(
       (a) => `
         <section class="contentSection">
-          <h2 class="contentHeading"><a href="/insights/${a.slug}">${escapeHtml(a.title)}</a></h2>
-          <p class="contentBodyMuted">Published ${a.datePublished} · ${a.readMinutes} min read</p>
-          <p class="contentBody">${escapeHtml(a.description)}</p>
+          <h2 class="contentHeading"><a href="/insights/${a.slug}">${escapeHtml(a.text.en.title)}</a></h2>
+          <p class="contentBodyMuted">${formatDate(a.dateModified ?? a.datePublished, "en", { month: "long" })} · ${a.readMinutes} min read</p>
+          <p class="contentBody">${escapeHtml(a.text.en.description)}</p>
         </section>`
     )
     .join("");
 
   const indexRoute: RouteEntry = {
     path: "/insights",
-    title: "Albania Fuel Price Analysis & Balkan Market Insights",
-    description:
-      "Read data-backed analysis of Albania and Balkan fuel prices, including diesel trends, cross-border fill-up costs, taxes, LPG and the lek-euro effect.",
+    title: ROUTE_CONFIGS.find((config) => config.path === "/insights")!.title,
+    description: ROUTE_CONFIGS.find((config) => config.path === "/insights")!.description,
     jsonLdType: "WebPage",
     datePublished: "2026-07-10",
-    dateModified: articles[0]?.datePublished ?? "2026-07-10",
+    dateModified: articles.map((a) => a.dateModified ?? a.datePublished).sort().at(-1),
     content: `
       <article class="contentPage">
-        <h1 class="contentPageTitle">Albania and Balkan fuel price analysis</h1>
-        <p class="contentBody">Data-backed analysis of Albania and Balkan fuel prices: diesel and petrol trends, cross-border fill-up costs, taxes, LPG, and the lek-euro effect. Each article is written by the Karburanti Sot team and grounded in the dated price sources behind this site.</p>
-        <p class="contentBody">Start with <a href="/fuel-prices/albania">Albania’s dated fuel notices</a>, the <a href="/market-report">European market report</a>, or the <a href="/rankings">EU fuel price rankings</a>.</p>
+        <h1 class="contentPageTitle">${escapeHtml(INSIGHTS_INDEX.en.title)}</h1>
+        <p class="contentBody">${escapeHtml(INSIGHTS_INDEX.en.intro)}</p>
         ${indexCards}
       </article>
     `,
@@ -856,21 +757,21 @@ function buildInsightRoutes(): RouteEntry[] {
 
   const articleRoutes: RouteEntry[] = articles.map((a) => ({
     path: `/insights/${a.slug}`,
-    title: a.seoTitle ?? `${a.title} | Fuel Today`,
-    description: a.description,
+    title: a.seoTitle ? `${a.seoTitle} | Fuel Today` : `${a.text.en.title} | Fuel Today`,
+    description: a.text.en.description,
     jsonLdType: "Article",
     datePublished: a.datePublished,
     dateModified: a.dateModified,
     content: `
       <article class="contentPage">
-        <h1 class="contentPageTitle">${escapeHtml(a.title)}</h1>
-        <p class="contentBodyMuted">By the Karburanti Sot team · Published ${a.datePublished}${a.dateModified ? ` · Updated ${a.dateModified}` : ""} · ${a.readMinutes} min read</p>
-        ${a.html}
+        <h1 class="contentPageTitle">${escapeHtml(a.text.en.title)}</h1>
+        <p class="contentBodyMuted">By the Karburanti Sot team · Published ${formatDate(a.datePublished, "en", { month: "long" })}${a.dateModified ? ` · Updated ${formatDate(a.dateModified, "en", { month: "long" })}` : ""} · ${a.readMinutes} min read</p>
+        ${a.text.en.html}
         <section class="contentSection">
           <h2 class="contentHeading">Keep exploring</h2>
           <ul class="contentList">
-            <li><a href="/insights">All insights articles</a></li>
-            <li><a href="/fuel-prices/albania">Albania fuel prices today</a></li>
+            <li><a href="/insights">All guides</a></li>
+            <li><a href="/fuel-prices/albania">Albania fuel prices</a></li>
             <li><a href="/rankings">Europe fuel price rankings</a></li>
           </ul>
         </section>

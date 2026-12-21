@@ -1,54 +1,37 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { getPublishedArticles } from "../config/articles";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
+import { getPublishedArticles, INSIGHTS_INDEX } from "../config/articles";
+import type { Lang } from "../models/i18n";
+import { formatDate } from "../utils/localeFormat";
 
-function formatDate(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
-
-export default function InsightsIndexPage() {
+export default function InsightsIndexPage({ lang }: { lang: Lang }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
-
-  const articles = getPublishedArticles();
+  const copy = INSIGHTS_INDEX[lang];
 
   return (
     <article className="contentPage">
-      <h1 className="contentPageTitle">Albania and Balkan fuel price analysis</h1>
-      <p className="contentBody">
-        Data-backed analysis of Albania and Balkan fuel prices: diesel and petrol trends,
-        cross-border fill-up costs, taxes, LPG, and the lek-euro effect. Each article is written by
-        the Karburanti Sot team and grounded in the daily price record behind this site.
-      </p>
+      <h1 className="contentPageTitle">{copy.title}</h1>
+      <p className="contentBody">{copy.intro}</p>
 
-      <p className="contentBody">
-        Start with <Link to="/fuel-prices/albania" className="inlineLink">today&apos;s Albania fuel prices</Link>,
-        the <Link to="/market-report" className="inlineLink">current European market report</Link>, or
-        the <Link to="/rankings" className="inlineLink">latest fuel price rankings</Link>.
-      </p>
-
-      {articles.map((a) => (
-        <section key={a.slug} className="contentSection">
+      {getPublishedArticles().map((article) => (
+        <section key={article.slug} className="contentSection">
           <h2 className="contentHeading">
-            <Link to={`/insights/${a.slug}`} className="inlineLink">{a.title}</Link>
+            <Link to={`/insights/${article.slug}`} className="inlineLink">{article.text[lang].title}</Link>
           </h2>
           <p className="contentBodyMuted">
-            {formatDate(a.datePublished)} · {a.readMinutes} min read
+            {formatDate(article.dateModified ?? article.datePublished, lang, { month: "long" })} · {copy.minutes(article.readMinutes)}
           </p>
-          <p className="contentBody">{a.description}</p>
-          <Link to={`/insights/${a.slug}`} className="inlineLink">Read the article →</Link>
+          <p className="contentBody">{article.text[lang].description}</p>
+          <Link to={`/insights/${article.slug}`} className="inlineLink" aria-label={`${copy.read}: ${article.text[lang].title}`}>{copy.read} →</Link>
         </section>
       ))}
       <AdsterraNativeAd location="insights-after-articles" />
 
       <section className="contentSection">
-        <h2 className="contentHeading">More from Fuel Today</h2>
+        <h2 className="contentHeading">{copy.more}</h2>
         <ul className="contentList">
-          <li><Link to="/how-fuel-prices-work" className="inlineLink">How fuel prices work</Link> — from crude oil to the pump</li>
-          <li><Link to="/europe-fuel-comparison" className="inlineLink">Europe fuel comparison</Link> — country-by-country context</li>
-          <li><Link to="/road-trip-fuel-guide" className="inlineLink">Road trip fuel guide</Link> — estimate costs for specific routes</li>
-          <li><Link to="/methodology" className="inlineLink">Methodology</Link> — where our data comes from</li>
+          {copy.links.map(([to, label]) => <li key={to}><Link to={to} className="inlineLink">{label}</Link></li>)}
         </ul>
       </section>
     </article>

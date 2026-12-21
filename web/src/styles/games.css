@@ -8,7 +8,7 @@
   --game-accent-ink: #062019;
   --game-warm: #ffc15c;
   --game-copy: #f0faf5;
-  --game-muted: rgba(222, 241, 232, 0.68);
+  --game-muted: rgba(222, 241, 232, 0.76);
   position: relative;
   isolation: isolate;
   gap: clamp(20px, 3vw, 34px);
@@ -25,7 +25,7 @@
   --game-accent-ink: #ffffff;
   --game-warm: #a65c00;
   --game-copy: #10231d;
-  --game-muted: rgba(16, 42, 34, 0.68);
+  --game-muted: rgba(16, 42, 34, 0.76);
 }
 
 .gameExperience::before {
@@ -33,16 +33,12 @@
   position: absolute;
   z-index: -1;
   inset: -32px calc(50% - 50vw) 0;
-  background:
-    radial-gradient(720px 430px at 8% 4%, rgba(64, 224, 166, 0.08), transparent 66%),
-    radial-gradient(620px 420px at 94% 18%, rgba(255, 184, 76, 0.055), transparent 68%);
+  background: none;
   pointer-events: none;
 }
 
 :root[data-theme="light"] .gameExperience::before {
-  background:
-    radial-gradient(720px 430px at 8% 4%, rgba(8, 123, 88, 0.07), transparent 66%),
-    radial-gradient(620px 420px at 94% 18%, rgba(166, 92, 0, 0.045), transparent 68%);
+  background: none;
 }
 
 .gameHero {
@@ -57,32 +53,24 @@
   border: 1px solid var(--game-line);
   border-radius: 32px;
   color: var(--game-copy);
-  background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.045), transparent 34%),
-    radial-gradient(circle at 82% 20%, rgba(76, 241, 181, 0.2), transparent 34%),
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.045), transparent 34%),
     linear-gradient(135deg, #0a1714, #102a22);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
 }
 
 .gameHero-daily {
-  background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.045), transparent 34%),
-    radial-gradient(circle at 82% 20%, rgba(255, 184, 76, 0.2), transparent 33%),
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.045), transparent 34%),
     linear-gradient(135deg, #0a1714, #272116);
 }
 
 :root[data-theme="light"] .gameHero {
-  background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.86), transparent 38%),
-    radial-gradient(circle at 82% 20%, rgba(8, 123, 88, 0.13), transparent 34%),
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.86), transparent 38%),
     linear-gradient(135deg, #fbfaf5, #eaf4ed);
   box-shadow: 0 28px 70px rgba(17, 55, 43, 0.12);
 }
 
 :root[data-theme="light"] .gameHero-daily {
-  background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.86), transparent 38%),
-    radial-gradient(circle at 82% 20%, rgba(184, 108, 12, 0.13), transparent 34%),
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.86), transparent 38%),
     linear-gradient(135deg, #fbfaf5, #f7efe1);
 }
 
@@ -106,9 +94,9 @@
   align-items: center;
   gap: 10px;
   color: var(--game-accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -149,7 +137,7 @@
   flex-wrap: wrap;
   gap: 10px 22px;
   color: var(--game-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 720;
   letter-spacing: 0.04em;
 }
@@ -202,7 +190,7 @@
 .gameHero-daily .gameInstrumentCore { color: var(--game-warm); transform: rotate(-6deg); }
 .gameInstrumentCore svg { width: 48px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .gameInstrumentValue { position: absolute; right: 5%; top: 12%; color: var(--game-copy); font-size: 42px; font-weight: 850; letter-spacing: -0.06em; }
-.gameInstrumentLabel { position: absolute; right: 5%; top: 31%; color: var(--game-muted); font-size: 9px; font-weight: 850; letter-spacing: 0.16em; }
+.gameInstrumentLabel { position: absolute; right: 5%; top: 31%; color: var(--game-muted); font-size: 11px; font-weight: 850; letter-spacing: 0.06em; }
 
 .gameExperience .quizStats {
   position: relative;
@@ -241,9 +229,9 @@
   box-shadow: 0 0 0 14px color-mix(in srgb, var(--game-accent) 3%, transparent);
 }
 
-.quizStatIndex { position: absolute; top: 13px; left: 16px; color: var(--game-muted); font-size: 9px; font-weight: 850; letter-spacing: 0.14em; }
+.quizStatIndex { position: absolute; top: 13px; left: 16px; color: var(--game-muted); font-size: 11px; font-weight: 850; letter-spacing: 0.06em; }
 .gameExperience .quizStatValue { color: var(--game-copy); font-size: clamp(22px, 3vw, 31px); font-weight: 780; }
-.gameExperience .quizStatLabel { color: var(--game-muted); font-size: 9px; font-weight: 820; letter-spacing: 0.13em; }
+.gameExperience .quizStatLabel { color: var(--game-muted); font-size: 11px; font-weight: 820; letter-spacing: 0.06em; }
 
 .gameExperience .quizGame {
   position: relative;
@@ -253,16 +241,12 @@
   gap: 28px;
   border: 1px solid var(--game-line);
   border-radius: 30px;
-  background:
-    radial-gradient(circle at 50% 110%, color-mix(in srgb, var(--game-accent) 10%, transparent), transparent 42%),
-    linear-gradient(155deg, color-mix(in srgb, var(--game-panel-2) 96%, transparent), var(--game-panel));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--game-panel-2) 96%, transparent), var(--game-panel));
   box-shadow: 0 28px 76px rgba(0, 0, 0, 0.24);
 }
 
 .gameExperienceDaily .quizGame {
-  background:
-    radial-gradient(circle at 50% 110%, color-mix(in srgb, var(--game-warm) 8%, transparent), transparent 42%),
-    linear-gradient(155deg, color-mix(in srgb, var(--game-panel-2) 96%, transparent), var(--game-panel));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--game-panel-2) 96%, transparent), var(--game-panel));
 }
 
 .quizArenaTopline {
@@ -273,9 +257,9 @@
   padding-bottom: 18px;
   border-bottom: 1px solid var(--game-line);
   color: var(--game-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 820;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -328,17 +312,13 @@
   border: 1px solid var(--game-line);
   border-radius: 24px;
   color: var(--game-copy);
-  background:
-    radial-gradient(circle at 95% 0%, color-mix(in srgb, var(--game-accent) 14%, transparent), transparent 35%),
-    color-mix(in srgb, var(--game-panel-2) 92%, transparent);
+  background: color-mix(in srgb, var(--game-panel-2) 92%, transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
   text-align: left;
 }
 
 .gameExperience .quizCard[data-market="b"] {
-  background:
-    radial-gradient(circle at 95% 0%, color-mix(in srgb, var(--game-warm) 13%, transparent), transparent 35%),
-    color-mix(in srgb, var(--game-panel-2) 92%, transparent);
+  background: color-mix(in srgb, var(--game-panel-2) 92%, transparent);
 }
 
 .gameExperience .quizCard:not(:disabled):hover {
@@ -356,9 +336,9 @@
   align-items: center;
   justify-content: space-between;
   color: var(--game-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 850;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -416,7 +396,7 @@
   align-items: center;
   gap: 9px;
   color: var(--game-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 760;
 }
 
@@ -431,16 +411,14 @@
   border: 1px solid var(--game-line);
   color: var(--game-muted);
   background: rgba(255, 255, 255, 0.045);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 760;
 }
 
 .gameExperience .quizCardCorrect {
   opacity: 1;
   border-color: var(--game-accent) !important;
-  background:
-    radial-gradient(circle at 94% 0%, color-mix(in srgb, var(--game-accent) 22%, transparent), transparent 38%),
-    color-mix(in srgb, var(--game-accent) 8%, var(--game-panel-2)) !important;
+  background: color-mix(in srgb, var(--game-accent) 8%, var(--game-panel-2)) !important;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--game-accent) 15%, transparent), 0 20px 44px rgba(0, 0, 0, 0.2) !important;
 }
 
@@ -465,7 +443,7 @@
 }
 
 .gameExperience .quizVs strong { font-size: 15px; letter-spacing: 0.04em; }
-.gameExperience .quizVs span { color: var(--game-muted); font-size: 7px; font-weight: 760; letter-spacing: 0.08em; text-transform: uppercase; }
+.gameExperience .quizVs span { color: var(--game-muted); font-size: 11px; font-weight: 760; letter-spacing: 0.08em; text-transform: uppercase; }
 
 .gameExperience .quizFeedback {
   width: min(100%, 560px);
@@ -512,7 +490,7 @@
 }
 
 .dailyProgressLabel { display: grid; gap: 4px; }
-.dailyProgressLabel span { color: var(--game-muted); font-size: 9px; font-weight: 800; letter-spacing: 0.13em; text-transform: uppercase; }
+.dailyProgressLabel span { color: var(--game-muted); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .dailyProgressLabel strong { color: var(--game-copy); font-size: 14px; }
 .dailyProgressTrack { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
 .dailyProgressTrack::before { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; height: 1px; background: var(--game-line); }
@@ -529,7 +507,7 @@
   background: var(--game-panel-2);
 }
 
-.gameExperience .dailyDot i { color: var(--game-muted); font-size: 9px; font-style: normal; font-weight: 800; }
+.gameExperience .dailyDot i { color: var(--game-muted); font-size: 11px; font-style: normal; font-weight: 800; }
 .gameExperience .dailyDotCurrent { border-color: var(--game-warm); background: color-mix(in srgb, var(--game-warm) 13%, var(--game-panel)); transform: scale(1.08); box-shadow: 0 0 0 6px color-mix(in srgb, var(--game-warm) 8%, transparent); }
 .gameExperience .dailyDotCorrect { border-color: var(--game-accent); background: var(--game-accent); }
 .gameExperience .dailyDotWrong { border-color: #f87171; background: #f87171; }
@@ -547,13 +525,11 @@
   border: 1px solid var(--game-line);
   border-radius: 30px;
   color: var(--game-copy);
-  background:
-    radial-gradient(circle at 50% 15%, color-mix(in srgb, var(--game-warm) 16%, transparent), transparent 33%),
-    var(--game-panel);
+  background: var(--game-panel);
   box-shadow: 0 28px 72px rgba(0, 0, 0, 0.24);
 }
 
-.dailyResultsEyebrow { color: var(--game-warm); font-size: 10px; font-weight: 850; letter-spacing: 0.16em; text-transform: uppercase; }
+.dailyResultsEyebrow { color: var(--game-warm); font-size: 12px; font-weight: 850; letter-spacing: 0.06em; text-transform: uppercase; }
 .dailyResultOrb { width: 140px; height: 140px; display: flex; align-items: baseline; justify-content: center; border: 1px solid var(--game-line-strong); border-radius: 50%; background: color-mix(in srgb, var(--game-warm) 8%, transparent); box-shadow: 0 0 0 18px color-mix(in srgb, var(--game-warm) 4%, transparent); }
 .dailyResultOrb strong { align-self: center; color: var(--game-copy); font-size: 66px; font-weight: 820; letter-spacing: -0.07em; }
 .dailyResultOrb span { align-self: center; margin: 29px 0 0 6px; color: var(--game-muted); font-size: 14px; }
@@ -582,9 +558,9 @@
 
 .gameExperience > .contentPage,
 .gameExperience + .contentPage {
-  border-color: var(--game-line);
+  border-color: var(--game-line, var(--border));
   border-radius: 26px;
-  background: color-mix(in srgb, var(--game-panel) 94%, transparent);
+  background: color-mix(in srgb, var(--game-panel, var(--card)) 94%, transparent);
 }
 
 @media (max-width: 760px) {
@@ -596,6 +572,7 @@
   .gameExperience .quizStat { min-height: 98px; }
   .gameExperience .quizBattle { grid-template-columns: 1fr; max-width: 560px; }
   .gameExperience .quizVs { width: 52px; height: 52px; }
+  .gameExperience .quizVs span { display: none; }
   .gameExperience .quizCard { min-height: 220px; }
   .gameExperience .dailyProgress { grid-template-columns: 1fr; gap: 15px; }
 }

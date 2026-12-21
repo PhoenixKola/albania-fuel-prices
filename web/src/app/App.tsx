@@ -5,7 +5,8 @@ import { ALBANIAN_ENABLED } from "../config/features";
 import { useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { Routes, Route, useLocation, useParams, useNavigate } from "react-router-dom";
 import { EU_REFERENCE_PATH, WEB_REFERENCE, WEB_TRENDS, resolveFetchedReference } from "../config/webReference";
-import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, pairedAlbaniaPath, sqDate } from "../config/localizedAlbania";
+import { formatDate } from "../utils/localeFormat";
+import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, pairedAlbaniaPath } from "../config/localizedAlbania";
 import "../styles/sq-fuel.css";
 import { normalizeCanonicalPath } from "../utils/canonical";
 import type { Lang } from "../models/i18n";
@@ -16,6 +17,7 @@ import type { Currency } from "../models/currency";
 import { i18n } from "../locales";
 import type { TDict } from "../locales";
 import {
+  DEFAULT_ALL_PER_EUR,
   STORAGE_LANG_KEY,
   STORAGE_COUNTRY_KEY,
   STORAGE_CURRENCY_KEY,
@@ -186,17 +188,7 @@ export default function App() {
 
   const subtitle = useMemo(() => {
     if (!data) return t.subtitleLoading;
-    if (lang === "sq") return t.subtitleAsOf(sqDate(data.as_of));
-    const parsed = new Date(`${data.as_of}T00:00:00Z`);
-    const pretty = Number.isNaN(parsed.getTime())
-      ? data.as_of
-      : parsed.toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        });
-    return t.subtitleAsOf(pretty);
+    return t.subtitleAsOf(formatDate(data.as_of, lang));
   }, [data, t, lang]);
 
   const handleRefresh = useCallback(() => {
@@ -300,6 +292,7 @@ export default function App() {
             element={
               <RankingsPage
                 t={t}
+                lang={lang}
                 data={data}
                 fuelType={fuelType}
                 setFuelType={setFuelType}
@@ -319,20 +312,20 @@ export default function App() {
           <Route path="/disclaimer" element={<DisclaimerPage lang={lang} />} />
           <Route
             path="/fuel-quiz"
-            element={<FuelQuizPage data={data} loading={loading} />}
+            element={<FuelQuizPage lang={lang} data={data} loading={loading} />}
           />
           <Route
             path="/daily-challenge"
-            element={<DailyChallengePage data={data} loading={loading} />}
+            element={<DailyChallengePage lang={lang} data={data} loading={loading} />}
           />
           <Route path="/market-report" element={<MarketReportPage lang={lang} data={data} />} />
-          <Route path="/insights" element={<InsightsIndexPage />} />
-          <Route path="/insights/:articleSlug" element={<InsightArticlePage />} />
+          <Route path="/insights" element={<InsightsIndexPage lang={lang} />} />
+          <Route path="/insights/:articleSlug" element={<InsightArticlePage lang={lang} />} />
           <Route path="/methodology" element={<MethodologyPage t={t} lang={lang} />} />
-          <Route path="/how-fuel-prices-work" element={<HowFuelPricesWorkPage t={t} />} />
-          <Route path="/europe-fuel-comparison" element={<EuropeFuelComparisonPage t={t} />} />
+          <Route path="/how-fuel-prices-work" element={<HowFuelPricesWorkPage t={t} lang={lang} />} />
+          <Route path="/europe-fuel-comparison" element={<EuropeFuelComparisonPage t={t} lang={lang} />} />
           <Route path="/trip-cost-calculator" element={<TripCostCalculatorPage lang={lang} data={data} fxRates={fx.rates} loading={loading} />} />
-          <Route path="/fuel-detour-calculator" element={<FuelDetourCalculatorPage lang={lang} data={data} allPerEur={fx.rates?.ALL ?? null} />} />
+          <Route path="/fuel-detour-calculator" element={<FuelDetourCalculatorPage lang={lang} data={data} allPerEur={fx.rates?.ALL ?? DEFAULT_ALL_PER_EUR} />} />
           <Route path="/albania-car-rental-guide" element={<AlbaniaCarRentalGuidePage lang={lang} data={data} />} />
           <Route path="/road-trip-fuel-guide" element={<RoadTripFuelGuidePage t={t} lang={lang} />} />
           <Route path="/road-status" element={<RoadStatusRoute lang={lang} />} />

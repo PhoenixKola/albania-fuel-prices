@@ -1,5 +1,7 @@
 import SharePriceButton from "../components/content/SharePriceButton";
 import { publicSite, verifiedReference } from "../../../shared/priceShare";
+import { countryLabel } from "../utils/countryLabel";
+import { formatDate } from "../utils/localeFormat";
 import { Link } from "react-router-dom";
 import type { TDict } from "../locales";
 import type { Lang } from "../models/i18n";
@@ -38,7 +40,7 @@ export default function ComparePage({
     const sentence = comparisonSentence(result, country, "Greece", fuelType, lang);
     const old = lang === "sq" ? "Lexime orientuese të mëparshme." : "Older national reference readings.";
     const share = reading && baseline && result ? [
-      sentence, `${country}: ${reading.source} · ${reading.date}`, `Greece: ${baseline.source} · ${baseline.date}`,
+      sentence, `${countryLabel(country, lang)}: ${reading.source} · ${formatDate(reading.date, lang)}`, `${countryLabel("Greece", lang)}: ${baseline.source} · ${formatDate(baseline.date, lang)}`,
       result.stale ? old : "", `${publicSite}/compare`,
     ].filter(Boolean).join("\n") : null;
     return { country, sentence, share };
@@ -46,7 +48,7 @@ export default function ComparePage({
   return (
     <>
       <WatchlistCard
-        t={t} data={data} watchlist={watchlist} has={has} current={current}
+        t={t} lang={lang} data={data} watchlist={watchlist} has={has} current={current}
         onAdd={onAdd} onRemove={onRemove} onOpen={onOpen} fuelType={fuelType}
         currency={currency} fxRates={fxRates} trends={trends}
       />
@@ -64,8 +66,8 @@ export default function ComparePage({
             ? "Krahasimet më poshtë përdorin leximet orientuese të datuara. Ndryshoni karburantin për të parë se si mund të ndryshojë drejtimi i diferencës."
             : "These examples use the dated national reference readings. Switch fuel type to see how the direction of a gap can change."}</p>
           {examples.map(({ country, sentence, share }) => (
-            <div key={country}>
-              <h3 className="contentHeading">{country} / {lang === "sq" ? "Greqi" : "Greece"}</h3>
+            <div key={country} className="compareExample">
+              <h3 className="contentHeading">{countryLabel(country, lang)} / {countryLabel("Greece", lang)}</h3>
               <p className="contentBody">{sentence}</p>
               <SharePriceButton lang={lang} text={share} />
             </div>

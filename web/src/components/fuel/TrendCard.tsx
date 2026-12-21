@@ -1,5 +1,8 @@
 import { useMemo } from "react";
 import type { TDict } from "../../locales";
+import type { Lang } from "../../models/i18n";
+import { countryLabel } from "../../utils/countryLabel";
+import { formatDate, formatNumber } from "../../utils/localeFormat";
 import type { FuelType } from "../../models/fuel";
 import type { Trends } from "../../models/trends";
 import { getTrendSeries, getWeeklyDeltaEur } from "../../models/trends";
@@ -8,6 +11,7 @@ import { fuelLabel } from "../../utils/fuel";
 
 type Props = {
   t: TDict;
+  lang: Lang;
   trends: Trends | null;
   country: string;
   fuelType: FuelType;
@@ -19,17 +23,13 @@ const H = 180;
 const PAD_X = 8;
 const PAD_Y = 14;
 
-function shortDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
 /**
  * 30-day price chart for the selected country + fuel, drawn with plain SVG.
  * Renders nothing at all when trend data is unavailable.
  */
-export default function TrendCard({ t, trends, country, fuelType, setFuelType }: Props) {
+export default function TrendCard({ t, lang, trends, country, fuelType, setFuelType }: Props) {
+  const shortDate = (iso: string) => formatDate(iso.slice(0, 10), lang, { year: false });
+  const price = (value: number) => formatNumber(value, lang, { min: 3, max: 3 });
   const series = getTrendSeries(trends, country, fuelType);
   const weeklyDelta = getWeeklyDeltaEur(trends, country, fuelType);
 
@@ -73,7 +73,7 @@ export default function TrendCard({ t, trends, country, fuelType, setFuelType }:
       ? null
       : Math.abs(weeklyDelta) < 0.0005
         ? t.trendFlatWeek
-        : `${weeklyDelta > 0 ? "+" : "−"}${Math.abs(weeklyDelta).toFixed(3)} EUR/L ${t.trendWeekSuffix}`;
+        : `${weeklyDelta > 0 ? "+" : "−"}${price(Math.abs(weeklyDelta))} EUR/L ${t.trendWeekSuffix}`;
 
   return (
     <div className="card trendCard">
@@ -81,7 +81,7 @@ export default function TrendCard({ t, trends, country, fuelType, setFuelType }:
         <div>
           <div className="cardTitle">{t.trendTitle}</div>
           <div className="cardSubtle">
-            {country} · {shortDate(chart.firstDate)} – {shortDate(chart.lastDate)}
+            {countryLabel(country, lang)} · {shortDate(chart.firstDate)} – {shortDate(chart.lastDate)}
           </div>
         </div>
         <div className="segRow">
@@ -101,16 +101,16 @@ export default function TrendCard({ t, trends, country, fuelType, setFuelType }:
       <div className="body">
         <div className="trendStatsRow">
           <div className="trendStat">
-            <span className="trendStatLabel">{`Through ${chart.lastDate}`}</span>
-            <span className="trendStatValue">{chart.last.toFixed(3)} EUR/L</span>
+            <span className="trendStatLabel">{lang === "sq" ? "Leximi i" : "Reading of"} {shortDate(chart.lastDate)}</span>
+            <span className="trendStatValue">{price(chart.last)} EUR/L</span>
           </div>
           <div className="trendStat">
             <span className="trendStatLabel">{t.trendLow}</span>
-            <span className="trendStatValue">{chart.min.toFixed(3)}</span>
+            <span className="trendStatValue">{price(chart.min)}</span>
           </div>
           <div className="trendStat">
             <span className="trendStatLabel">{t.trendHigh}</span>
-            <span className="trendStatValue">{chart.max.toFixed(3)}</span>
+            <span className="trendStatValue">{price(chart.max)}</span>
           </div>
           {deltaLabel ? (
             <div className={`trendDeltaPill trendDelta-${tone}`}>{deltaLabel}</div>
@@ -122,7 +122,7 @@ export default function TrendCard({ t, trends, country, fuelType, setFuelType }:
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`${country} ${fuelLabel(t, fuelType)} ${t.trendTitle}`}
+          aria-label={`${countryLabel(country, lang)} ${fuelLabel(t, fuelType)} ${t.trendTitle}`}
         >
           <defs>
             <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">

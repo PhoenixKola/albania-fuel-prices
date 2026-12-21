@@ -4,6 +4,7 @@ import Seo from "../components/meta/Seo";
 import { getCountryEditorial } from "../config/countryContent";
 import { countryMetaDescription } from "../config/countryMetaDescription";
 import { getRouteConfig } from "../config/routes";
+import { isCountryIndexable } from "../generated/indexableCountries";
 import { getArticle } from "../config/articles";
 import type { LatestEurope } from "../models/fuel";
 import { normalizeCanonicalPath } from "../utils/canonical";
@@ -40,8 +41,8 @@ export default function RouteSeo({ data }: { data: LatestEurope | null }) {
 
       if (article) {
         return {
-          title: article.seoTitle ?? `${article.title} | Fuel Today`,
-          description: article.description,
+          title: `${article.seoTitle ?? article.text.en.title} | Fuel Today`,
+          description: article.text.en.description,
           path: canonicalPath,
         };
       }
@@ -56,6 +57,7 @@ export default function RouteSeo({ data }: { data: LatestEurope | null }) {
           title: editorial.metaTitle,
           description: countryMetaDescription(editorial.metaDescription, editorial.dataCountryName, data),
           path: canonicalPath,
+          noindex: !isCountryIndexable(slug),
         };
       }
     }

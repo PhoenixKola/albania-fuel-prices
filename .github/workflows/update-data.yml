@@ -51,14 +51,14 @@ jobs:
       eu_status: ${{ steps.ingest.outputs.eu_status }}
     steps:
       - name: Checkout current main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install ingest deps
         working-directory: ingest
@@ -83,7 +83,7 @@ jobs:
 
       - name: Reconcile publication-date review issue
         if: steps.ingest.outputs.status == 'SOURCE_DATE_CONFLICT' || steps.ingest.outputs.status == 'UPDATED' || steps.ingest.outputs.status == 'RETIRED'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           INGEST_STATUS: ${{ steps.ingest.outputs.status }}
           CONFLICT_COUNT: ${{ steps.ingest.outputs.conflict_count }}
@@ -118,7 +118,7 @@ jobs:
 
       - name: Reconcile stream health issue
         if: always() && steps.ingest.outcome == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           HEALTH_ALERTS: ${{ steps.ingest.outputs.health_alerts }}
         with:
@@ -156,7 +156,7 @@ jobs:
 
       - name: Reconcile road notice review issue
         if: always() && steps.roads.outcome == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           ROAD_ALERTS: ${{ steps.roads.outputs.road_alerts }}
         with:

@@ -6,6 +6,9 @@
  */
 import { acceptedWeeks, EU27_NAMES, EU_REFERENCE_SOURCE, EU_REFERENCE_URL, type EuWeeklyFile } from "../src/models/webReference";
 import type { FuelType } from "../src/models/fuel";
+import { countryLabel } from "../src/utils/countryLabel";
+import { formatDate as localDate, formatNumber } from "../src/utils/localeFormat";
+import { litrePrice } from "../src/utils/money";
 import { formatDate, renderLineChart, renderSparkline, type Point } from "./charts";
 
 type Week = ReturnType<typeof acceptedWeeks>[number];
@@ -20,12 +23,10 @@ export function weeklyContext(file: EuWeeklyFile | null | undefined, now = new D
 
 const DAY = 86_400_000;
 const FUEL_EN: Record<FuelType, string> = { diesel: "Diesel", gasoline95: "Petrol 95", lpg: "LPG" };
-const SQ_MONTHS = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
-const sqDate = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${SQ_MONTHS[m - 1]} ${y}`; };
+const FUEL_SQ: Record<FuelType, string> = { diesel: "Nafta", gasoline95: "Benzina 95", lpg: "LPG" };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const eur3 = (v: number) => `€${v.toFixed(3)}`;
-const eur3sq = (v: number) => `€${v.toFixed(3).replace(".", ",")}`;
-const signed = (v: number, digits = 1) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(digits)}`;
+const longDate = (iso: string, lang: Lang) => localDate(iso, lang, { month: "long" });
+const percent = (v: number, lang: Lang) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${formatNumber(Math.abs(v), lang, { min: 1, max: 1 })}%`;
 const codeOf = (country: string) => Object.entries(EU27_NAMES).find(([, name]) => name === country)?.[0];
 
 /** Newest accepted week at least `days` before the latest, if it is within one extra week of that target. */
@@ -64,54 +65,62 @@ function change(ctx: WeeklyContext, code: string, fuel: FuelType, days: number) 
 const cite = `<a href="${EU_REFERENCE_URL}" target="_blank" rel="noopener noreferrer">${EU_REFERENCE_SOURCE}</a> (CC BY 4.0)`;
 
 /** Country-page section for an EU member state; "" for every other market. */
-export function renderCountryWeekly(ctx: WeeklyContext, country: { dataCountryName: string; label: string }): string {
+export function renderCountryWeekly(ctx: WeeklyContext, country: { dataCountryName: string; label: string }, lang: Lang = "en"): string {
   const code = codeOf(country.dataCountryName);
   if (!ctx.ok || !code || !ctx.latest?.countries[code]) return "";
-  const label = esc(country.label);
+  const sq = lang === "sq";
+  const label = esc(countryLabel(country.label, lang));
+  const names = sq ? FUEL_SQ : FUEL_EN;
+  const start = longDate(ctx.weeks.at(-1)!.as_of, lang);
+  const end = longDate(ctx.latest.as_of, lang);
   const fuels = (["diesel", "gasoline95", "lpg"] as FuelType[]).filter((f) => typeof ctx.latest!.countries[code][f] === "number");
+  const moved = (change: { pct: number; since: string } | null) =>
+    change ? `${percent(change.pct, lang)} <small>${sq ? "nga" : "since"} ${localDate(change.since, lang)}</small>` : "—";
   const rows = fuels.map((fuel) => {
     const series = points(ctx, code, fuel);
     const values = series.map((p) => p.value);
-    const d30 = change(ctx, code, fuel, 30);
-    const d90 = change(ctx, code, fuel, 90);
     return `
             <tr>
-              <th scope="row">${FUEL_EN[fuel]}</th>
-              <td>${eur3(values.at(-1)!)}</td>
-              <td>${eur3(Math.min(...values))}</td>
-              <td>${eur3(Math.max(...values))}</td>
-              <td>${d30 ? `${signed(d30.pct)}% <small>since ${formatDate(d30.since)}</small>` : "—"}</td>
-              <td>${d90 ? `${signed(d90.pct)}% <small>since ${formatDate(d90.since)}</small>` : "—"}</td>
+              <th scope="row">${names[fuel]}</th>
+              <td>${litrePrice(values.at(-1)!, lang)}</td>
+              <td>${litrePrice(Math.min(...values), lang)}</td>
+              <td>${litrePrice(Math.max(...values), lang)}</td>
+              <td>${moved(change(ctx, code, fuel, 30))}</td>
+              <td>${moved(change(ctx, code, fuel, 90))}</td>
               <td>${renderSparkline(series)}</td>
             </tr>`;
   }).join("");
   const headline = fuels[0];
-  const chart = renderLineChart({ points: points(ctx, code, headline), title: `${country.label} ${FUEL_EN[headline].toLowerCase()} weekly reference, ${ctx.startLabel} to ${ctx.endLabel}` });
-  const d90 = baselineWeek(ctx, 90);
+  const chart = renderLineChart({
+    points: points(ctx, code, headline),
+    title: sq ? `${names[headline]} në ${countryLabel(country.label, lang)}, referencë javore, ${start} – ${end}` : `${country.label} ${names[headline].toLowerCase()} weekly reference, ${start} to ${end}`,
+    format: (v) => litrePrice(v, lang),
+    formatDate: (iso) => localDate(iso, lang, { year: false }),
+  });
+  const short = baselineWeek(ctx, 90) ? "" : sq ? " Seria është ende e shkurtër për krahasim 90-ditor." : " The series is still too short for a 90-day comparison.";
+  const heads = sq
+    ? ["Karburanti", `Java e ${end}`, "Më e ulëta", "Më e larta", "30 ditë", "90 ditë", "Trendi"]
+    : ["Fuel", `Week of ${end}`, "Series low", "Series high", "30-day", "90-day", "Trend"];
   return `
         <section class="contentSection">
-          <h2 class="contentHeading">${label} weekly fuel reference history</h2>
-          <p class="contentBody">${ctx.weeks.length} weekly Commission readings for ${label}, from the week of ${ctx.startLabel} to the week of ${ctx.endLabel}. Each figure is the national consumer price including taxes that ${label} reported for that Monday.${d90 ? "" : " The accepted series is too short for a 90-day comparison."}</p>
+          <h2 class="contentHeading">${sq ? `Historiku javor i çmimeve në ${label}` : `${label} weekly fuel reference history`}</h2>
+          <p class="contentBody">${sq
+            ? `${ctx.weeks.length} lexime javore të Komisionit për ${label}, nga java e ${start} deri në javën e ${end}. Çdo shifër është çmimi kombëtar me taksa që shteti raportoi për atë të hënë.`
+            : `${ctx.weeks.length} weekly Commission readings for ${label}, from the week of ${start} to the week of ${end}. Each figure is the national consumer price including taxes that ${label} reported for that Monday.`}${short}</p>
           ${chart}
           <div class="tableScroll">
           <table class="contentTable">
-            <caption class="tableCaption">${label} weekly references, ${ctx.startLabel} – ${ctx.endLabel}. EUR per litre.</caption>
+            <caption class="tableCaption">${label}, ${start} – ${end}. ${sq ? "Euro për litër." : "EUR per litre."}</caption>
             <thead>
-              <tr>
-                <th scope="col">Fuel</th>
-                <th scope="col">Week of ${ctx.endLabel}</th>
-                <th scope="col">Series low</th>
-                <th scope="col">Series high</th>
-                <th scope="col">30-day</th>
-                <th scope="col">90-day</th>
-                <th scope="col">Trend</th>
-              </tr>
+              <tr>${heads.map((head) => `<th scope="col">${head}</th>`).join("")}</tr>
             </thead>
             <tbody>${rows}
             </tbody>
           </table>
           </div>
-          <p class="contentBodyMuted">Source: ${cite}. Weekly values are not daily prices and are not station prices; earlier aggregator readings are not joined to this series. See <a href="/methodology">the methodology</a>.</p>
+          <p class="contentBodyMuted">${sq ? "Burimi" : "Source"}: ${cite}. ${sq
+            ? "Vlerat javore nuk janë çmime ditore dhe as çmime të një pompe. Shiko <a href=\"/methodology\">metodologjinë</a>."
+            : "Weekly values are not daily prices and are not station prices. See <a href=\"/methodology\">the methodology</a>."}</p>
         </section>`;
 }
 
@@ -125,55 +134,70 @@ export function renderHomeWeekly(ctx: WeeklyContext, lang: Lang): string {
   const trend = base ? sameCoverageAverage([ctx.latest, base], "diesel") : null;
   const cheapest = diesel[0];
   const dearest = diesel.at(-1)!;
+  const date = longDate(ctx.latest.as_of, lang);
+  const moved = trend ? percent(((trend.values[0] - trend.values[1]) / trend.values[1]) * 100, lang) : "";
+  const place = (country: string) => esc(countryLabel(country, lang));
   if (lang === "sq") {
-    const date = sqDate(ctx.latest.as_of);
-    const move = trend ? ` Krahasuar me javën e ${sqDate(base!.as_of)}, mesatarja e ${trend.markets} shteteve me të dhëna në të dyja javët lëvizi ${signed(((trend.values[0] - trend.values[1]) / trend.values[1]) * 100).replace(".", ",")}%.` : "";
+    const move = trend ? ` Krahasuar me javën e ${longDate(base!.as_of, lang)}, mesatarja e ${trend.markets} shteteve me të dhëna në të dyja javët lëvizi ${moved}.` : "";
     return `
         <section class="contentSection">
           <h2 class="contentHeading">Referenca javore e BE-së</h2>
-          <p class="contentBody">Në javën e ${date}, nafta në BE-27 shkonte nga ${eur3sq(cheapest.price)} në ${esc(cheapest.country)} deri në ${eur3sq(dearest.price)} në ${esc(dearest.country)}; mesatarja e ${avg!.markets} shteteve ishte ${eur3sq(avg!.values[0])} për litër.${move} Buletini nuk përfshin Shqipërinë dhe Kosovën; vendimet e tyre zyrtare shfaqen veçmas.</p>
+          <p class="contentBody">Në javën e ${date}, nafta në BE shkonte nga ${litrePrice(cheapest.price, lang)} në ${place(cheapest.country)} deri në ${litrePrice(dearest.price, lang)} në ${place(dearest.country)}; mesatarja e ${avg!.markets} shteteve ishte ${litrePrice(avg!.values[0], lang)} për litër.${move} Buletini nuk përfshin Shqipërinë dhe Kosovën; njoftimet për to shfaqen veçmas.</p>
         </section>`;
   }
-  const move = trend ? ` Against the week of ${formatDate(base!.as_of)}, the average of the ${trend.markets} member states reported in both weeks moved ${signed(((trend.values[0] - trend.values[1]) / trend.values[1]) * 100)}%.` : "";
+  const move = trend ? ` Against the week of ${longDate(base!.as_of, lang)}, the average of the ${trend.markets} member states reported in both weeks moved ${moved}.` : "";
   return `
         <section class="contentSection">
           <h2 class="contentHeading">EU weekly reference</h2>
-          <p class="contentBody">In the Commission's week of ${formatDate(ctx.latest.as_of)}, EU-27 diesel ranged from ${eur3(cheapest.price)} in ${esc(cheapest.country)} to ${eur3(dearest.price)} in ${esc(dearest.country)}; the ${avg!.markets}-country average was ${eur3(avg!.values[0])} per litre.${move} The bulletin does not cover Albania or Kosovo; their official decisions are shown separately.</p>
+          <p class="contentBody">In the Commission's week of ${date}, EU-27 diesel ranged from ${litrePrice(cheapest.price, lang)} in ${place(cheapest.country)} to ${litrePrice(dearest.price, lang)} in ${place(dearest.country)}; the ${avg!.markets}-country average was ${litrePrice(avg!.values[0], lang)} per litre.${move} The bulletin does not cover Albania or Kosovo; notices for them are shown separately.</p>
         </section>`;
 }
 
 /** The /market-report article. */
-export function renderWeeklyReport(ctx: WeeklyContext, slugByCountry: Map<string, string>): string {
+export function renderWeeklyReport(ctx: WeeklyContext, slugByCountry: Map<string, string>, lang: Lang = "en"): string {
   if (!ctx.latest) return "";
-  const link = (country: string) => slugByCountry.has(country) ? `<a href="/fuel-prices/${slugByCountry.get(country)}">${esc(country)}</a>` : esc(country);
+  const sq = lang === "sq";
+  const names = sq ? FUEL_SQ : FUEL_EN;
+  const link = (country: string) => slugByCountry.has(country) ? `<a href="/fuel-prices/${slugByCountry.get(country)}">${esc(countryLabel(country, lang))}</a>` : esc(countryLabel(country, lang));
+  const start = longDate(ctx.weeks.at(-1)!.as_of, lang);
+  const end = longDate(ctx.latest.as_of, lang);
   const prev = baselineWeek(ctx, 7);
-  const b30 = baselineWeek(ctx, 30);
-  const b90 = baselineWeek(ctx, 90);
+  const spans: [Week | null, string][] = [[prev, sq ? "java e kaluar" : "previous week"], [baselineWeek(ctx, 30), sq ? "30 ditë" : "30 days"], [baselineWeek(ctx, 90), sq ? "90 ditë" : "90 days"]];
   const fuelBlocks = (["diesel", "gasoline95"] as FuelType[]).map((fuel) => {
     const list = ranked(ctx.latest!, fuel);
     if (!list.length) return "";
     const avg = sameCoverageAverage([ctx.latest!], fuel)!;
-    const comparisons = [[prev, "previous week"], [b30, "30 days"], [b90, "90 days"]].map(([base, name]) => {
-      if (!base) return `<li>${name}: not enough accepted weeks.</li>`;
-      const pair = sameCoverageAverage([ctx.latest!, base as Week], fuel);
-      return pair ? `<li>Against the week of ${formatDate((base as Week).as_of)} (${name}): ${signed(((pair.values[0] - pair.values[1]) / pair.values[1]) * 100)}% across the ${pair.markets} member states reported in both weeks.</li>` : "";
+    const comparisons = spans.map(([base, name]) => {
+      if (!base) return `<li>${name}: ${sq ? "ende nuk ka javë të mjaftueshme" : "not enough accepted weeks"}.</li>`;
+      const pair = sameCoverageAverage([ctx.latest!, base], fuel);
+      if (!pair) return "";
+      const moved = percent(((pair.values[0] - pair.values[1]) / pair.values[1]) * 100, lang);
+      return sq
+        ? `<li>Krahasuar me javën e ${longDate(base.as_of, lang)} (${name}): ${moved} në ${pair.markets} shtetet e raportuara në të dyja javët.</li>`
+        : `<li>Against the week of ${longDate(base.as_of, lang)} (${name}): ${moved} across the ${pair.markets} member states reported in both weeks.</li>`;
     }).join("");
     const movers = prev ? list.flatMap(({ country, price }) => {
       const before = prev.countries[codeOf(country)!]?.[fuel];
       return typeof before === "number" ? [{ country, delta: price - before }] : [];
     }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.country.localeCompare(b.country)).slice(0, 3) : [];
+    const prices = (rows: typeof list) => rows.map((r) => `${link(r.country)} ${litrePrice(r.price, lang)}`).join(", ");
+    const cents = (delta: number) => `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${formatNumber(Math.abs(delta * 100), lang, { min: 1, max: 1 })} ${sq ? "cent" : "cents"}`;
     return `
         <section class="contentSection" id="market-${fuel === "diesel" ? "diesel" : "petrol"}">
-          <h2 class="contentHeading">${FUEL_EN[fuel]}: EU-27 average ${eur3(avg.values[0])} per litre</h2>
-          <p class="contentBody">Lowest: ${list.slice(0, 3).map((r) => `${link(r.country)} ${eur3(r.price)}`).join(", ")}. Highest: ${list.slice(-3).reverse().map((r) => `${link(r.country)} ${eur3(r.price)}`).join(", ")}. ${list.length} member states reported ${FUEL_EN[fuel].toLowerCase()} this week.</p>
+          <h2 class="contentHeading">${names[fuel]}: ${sq ? "mesatarja e BE-27" : "EU-27 average"} ${litrePrice(avg.values[0], lang)} ${sq ? "për litër" : "per litre"}</h2>
+          <p class="contentBody">${sq
+            ? `Më lirë: ${prices(list.slice(0, 3))}. Më shtrenjtë: ${prices(list.slice(-3).reverse())}. Këtë javë raportuan ${list.length} shtete.`
+            : `Lowest: ${prices(list.slice(0, 3))}. Highest: ${prices(list.slice(-3).reverse())}. ${list.length} member states reported ${names[fuel].toLowerCase()} this week.`}</p>
           <ul class="contentList">${comparisons}</ul>
-          ${movers.length ? `<p class="contentBody">Largest moves since the week of ${formatDate(prev!.as_of)}: ${movers.map((m) => `${link(m.country)} ${signed(m.delta * 100, 1)} cents`).join(", ")}.</p>` : ""}
+          ${movers.length ? `<p class="contentBody">${sq ? "Lëvizjet më të mëdha që nga java e" : "Largest moves since the week of"} ${longDate(prev!.as_of, lang)}: ${movers.map((m) => `${link(m.country)} ${cents(m.delta)}`).join(", ")}.</p>` : ""}
         </section>`;
   }).join("");
   return `
       <article class="contentPage marketReportArticle">
-        <h1 class="contentPageTitle">EU-27 Fuel Market Report — week of ${ctx.endLabel}</h1>
-        <p class="contentBody">A weekly briefing from ${ctx.weeks.length} European Commission Weekly Oil Bulletin readings (weeks of ${ctx.startLabel} to ${ctx.endLabel}). Figures are national consumer prices including taxes reported by each member state for the Monday of the week, in EUR per litre. Averages and changes use only member states reported in every week compared. Albania, Kosovo and other non-EU markets are not covered by the bulletin and are not ranked.</p>${fuelBlocks}
-        <p class="contentBodyMuted">Source: ${cite}. Weekly national references are not pump prices at a particular station.</p>
+        <h1 class="contentPageTitle">${sq ? `Raporti i tregut të BE-27, java e ${end}` : `EU-27 Fuel Market Report — week of ${end}`}</h1>
+        <p class="contentBody">${sq
+          ? `Raport javor nga ${ctx.weeks.length} buletine të Komisionit Evropian (nga java e ${start} deri në javën e ${end}). Shifrat janë çmime kombëtare me taksa që çdo shtet raporton për të hënën e javës, në euro për litër. Mesataret dhe ndryshimet përdorin vetëm shtetet e raportuara në çdo javë të krahasuar. Buletini nuk mbulon Shqipërinë, Kosovën dhe tregjet e tjera jashtë BE-së, ndaj ato nuk renditen.`
+          : `A weekly briefing from ${ctx.weeks.length} European Commission Weekly Oil Bulletin readings (weeks of ${start} to ${end}). Figures are national consumer prices including taxes reported by each member state for the Monday of the week, in EUR per litre. Averages and changes use only member states reported in every week compared. Albania, Kosovo and other non-EU markets are not covered by the bulletin and are not ranked.`}</p>${fuelBlocks}
+        <p class="contentBodyMuted">${sq ? "Burimi" : "Source"}: ${cite}. ${sq ? "Referencat javore kombëtare nuk janë çmimi i një pompe të caktuar." : "Weekly national references are not pump prices at a particular station."}</p>
       </article>`;
 }

@@ -55,8 +55,8 @@ test("source dates, staleness and Kosovo fallback provenance remain visible in s
   assert.equal(result.provisional, true);
   assert.equal(result.sourceDateA, null);
   const greece = countryPageContent(getCountryEditorial("greece")!, stale, "en");
-  assert.match(greece.borderAdvice, /diesel costs €0.279\/L less in Greece/);
-  assert.match(greece.borderAdvice, /petrol 95 costs €0.052\/L more in Greece/);
+  assert.match(greece.borderAdvice, /Diesel costs €0.279\/L less in Greece/);
+  assert.match(greece.borderAdvice, /Petrol 95 costs €0.052\/L more in Greece/);
   assert.equal(greece.faqs[1].answer, comparisonSentence(compareCountries(stale, "Greece", "Albania", "diesel"), "Greece", "Albania", "diesel"));
   assert.match(countryPageContent(getCountryEditorial("kosovo")!, stale, "sq").sourceTransparency, /datë e paverifikuar/);
 });
@@ -83,6 +83,6 @@ test("an unverified market date is named in words, never shown as a bare questio
   const sq = comparisonSentence(result, "Albania", "Kosovo", "diesel", "sq");
   assert.ok(!en.includes("?") && !sq.includes("?"));
   assert.match(en, /Kosovo unverified/);
-  assert.match(sq, /Kosovo e paverifikuar/);
+  assert.match(sq, /Kosovë e paverifikuar/);
   assert.match(en, /not verified as matching/);
 });

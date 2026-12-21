@@ -1,3 +1,4 @@
+import { formatCurrency, formatDate } from "../utils/localeFormat";
 import bulletin from "../../../data/v2/eu-weekly.json";
 
 export const bulletinSource = "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en";
@@ -83,16 +84,11 @@ export function regionalFuelReport(file: Bulletin = bulletin, now = new Date()) 
 }
 
 export function euro(value: number, lang: Locale, decimals: number, signed = false) {
-  return new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", {
-    style: "currency", currency: "EUR", minimumFractionDigits: decimals, maximumFractionDigits: decimals,
-    signDisplay: signed ? "exceptZero" : "auto",
-  }).format(value);
+  return formatCurrency(value, "EUR", lang, { min: decimals, max: decimals, signed });
 }
 
 export function reportDate(value: string, lang: Locale) {
-  return new Intl.DateTimeFormat(lang === "sq" ? "sq-AL" : "en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
+  return formatDate(value, lang);
 }
 
 export function embedSnippet(choice: Choice) {

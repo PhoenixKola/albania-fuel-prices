@@ -1,6 +1,6 @@
 .travelPage { max-width: 1060px; margin: 32px auto 64px; }
 .travelHero { display: grid; grid-template-columns: 1.55fr 1fr; gap: 48px; align-items: center; padding: 32px 0 44px; }
-.travelEyebrow { display: block; color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .15em; line-height: 1.6; text-transform: uppercase; }
+.travelEyebrow { display: block; color: var(--primary); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; line-height: 1.6; text-transform: uppercase; }
 .travelHero h1 { margin: 16px 0 20px; font-size: clamp(32px, 5vw, 60px); letter-spacing: -.045em; line-height: 1.08; }
 .travelHeroCopy > p:not(.travelEyebrow) { color: var(--muted); font-size: 18px; line-height: 1.8; }
 .travelHeroArt {
@@ -15,7 +15,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 28px;
-  background: radial-gradient(ellipse at 80% 0%, color-mix(in srgb, var(--primary) 13%, var(--card)), var(--card-2) 72%);
+  background: var(--card-2);
   color: var(--primary);
   transform: rotate(2deg);
   box-shadow: var(--shadow-soft);
@@ -29,7 +29,7 @@
   --journey-icon-surface: #e9fff6;
   --journey-icon-ink: #0a5b42;
   border-color: #285a49;
-  background: radial-gradient(ellipse at 80% 0%, #216a50, #103c30 70%);
+  background: #103c30;
   color: #c4f6e1;
   box-shadow: 0 20px 45px -24px #063c3566;
 }
@@ -81,7 +81,7 @@
 .tripCheckbox input:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .tripResults {
   color: var(--text);
-  background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--primary) 9%, var(--card)), var(--card-2) 68%);
+  background: var(--card-2);
   border-color: var(--border);
   box-shadow: var(--shadow-soft);
 }
@@ -89,20 +89,18 @@
   --text: #effff6;
   --muted: #b2cfc1;
   --border: #3b6856;
-  --primary: #86efbf;
+  --primary: #61efbd;
   --card-2: #244d3d;
   --bg: #123628;
-  background: radial-gradient(ellipse at top right, #285c43, #123628 65%);
+  background: #123628;
   border-color: #376b51;
   box-shadow: 0 18px 42px -28px #082e2580;
 }
 .tripResults .btn-primary { width: 100%; justify-content: center; }
-:root:not([data-theme="light"]) .tripResults .btn-primary { background: #b7f6ce; border-color: #b7f6ce; color: #123628; }
-:root:not([data-theme="light"]) .tripResults .btn-primary:hover { background: #d5ffe4; }
 .tripMetrics { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 26px 0; border-block: 1px solid var(--border); padding: 18px 0; gap: 10px; }
-.tripMetrics dt { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.tripMetrics dt { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .tripMetrics dd { margin: 8px 0 0; font-size: clamp(15px, 2vw, 20px); font-weight: 600; overflow-wrap: anywhere; }
-.tripMetrics small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.tripMetrics small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .tripRouteBar { display: flex; gap: 5px; height: 5px; border-radius: 5px; overflow: hidden; margin-bottom: 18px; }
 .tripRouteBar span { background: var(--primary); min-width: 3px; transition: flex-grow .25s; }
 .tripRouteBar span:nth-child(3n + 2) { background: color-mix(in srgb, var(--primary) 62%, #57a9d7); }
@@ -146,7 +144,7 @@
 .travelExample .travelEquation { font-size: clamp(20px, 3vw, 28px); color: var(--text); }
 .rentalHighlights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 32px 0; }
 .rentalHighlights > div { position: relative; padding: 26px; border: 1px solid var(--border); background: var(--card); border-radius: 18px; }
-.rentalHighlights > div > span { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 10px; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); font-size: 11px; font-weight: 700; }
+.rentalHighlights > div > span { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 10px; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); font-size: 12px; font-weight: 700; }
 .rentalHighlights h2 { font-size: 18px; margin: 20px 0 10px; letter-spacing: -.025em; }
 .rentalHighlights p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 0; }
 .rentalReferral { margin: 32px 0; padding: 28px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px 28px; border: 1px solid var(--border); border-radius: 20px; background: var(--card-2); }
@@ -155,7 +153,7 @@
 .rentalReferral .btn { white-space: normal; text-align: center; text-decoration: none; }
 .rentalReferral .rentalDisclosure { grid-column: 1 / -1; font-size: 12px; max-width: 95ch; }
 .adsterraPlacement { margin: 48px 0; min-height: 118px; padding: 12px 0; border-block: 1px solid var(--border); overflow: hidden; transition: opacity .18s ease; }
-.adsterraPlacementLabel { display: block; margin-bottom: 8px; color: var(--muted); font-size: 10px; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
+.adsterraPlacementLabel { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
 .adsterraPlacement > div { width: 100%; min-width: 0; overflow: hidden; }
 .adsterraBannerPlacement { min-height: 290px; overflow: visible; }
 .adsterraBannerPlacement .adsterraBannerSlot { position: relative; left: 50%; width: 300px; min-width: 300px; height: 250px; overflow: visible; transform: translateX(-50%); }
@@ -164,7 +162,7 @@
 .privacyChoicesButton { border: 0; background: transparent; font: inherit; cursor: pointer; padding: 0; }
 .privacyOverlay { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: end center; padding: 22px; background: color-mix(in srgb, #000 48%, transparent); backdrop-filter: blur(5px); }
 .privacyDialog { position: relative; width: min(620px, 100%); padding: 28px; border: 1px solid var(--border); border-radius: 22px; background: var(--card); color: var(--text); box-shadow: 0 28px 80px #0007; }
-.privacyEyebrow { color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.privacyEyebrow { color: var(--primary); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .privacyDialog h2 { margin: 8px 40px 10px 0; font-size: clamp(24px, 4vw, 32px); letter-spacing: -.035em; }
 .privacyDialog > p { margin: 0; color: var(--muted); line-height: 1.7; }
 .privacyClose { position: absolute; top: 18px; right: 18px; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--card-2); color: var(--text); font: inherit; font-size: 22px; cursor: pointer; }
@@ -176,6 +174,14 @@
 .privacyActions { display: flex; flex-wrap: wrap; gap: 10px; }
 .privacyClose:focus-visible, .privacyChoicesButton:focus-visible, .privacyActions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .tripShare { margin-top: 16px; font-size: 13px; }
+/* First visit: a bar that never blocks the page behind it. */
+.privacyBar { position: fixed; z-index: 900; inset: auto 0 0; padding: 14px max(18px, calc(50vw - 580px)) calc(14px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; border-top: 1px solid var(--border); color: var(--text); background: var(--bg); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16); }
+.privacyBar p { max-width: 74ch; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.privacyBarDetails { padding: 0; border: 0; color: var(--primary); background: none; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.privacyBar .privacyActions { flex: none; flex-wrap: nowrap; }
+.privacyBarDetails:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+body:has(.privacyBar) { padding-bottom: 180px; }
+body:has(.privacyBar) .fab { bottom: 190px; }
 @media (max-width: 760px) {
   .travelPage { margin-top: 12px; }
   .travelHero { padding: 20px 0; grid-template-columns: 1fr; gap: 20px; }
@@ -196,8 +202,10 @@
   .privacyOverlay { padding: 12px; }
   .privacyDialog { padding: 24px 20px; border-radius: 18px; }
   .privacyDetails div { grid-template-columns: 1fr; gap: 5px; }
-  .privacyActions { display: grid; }
-  .privacyActions .btn { width: 100%; justify-content: center; }
+  .privacyDialog .privacyActions { display: grid; }
+  .privacyDialog .privacyActions .btn { width: 100%; }
+  .privacyBar { flex-direction: column; align-items: stretch; }
+  .privacyBar .privacyActions .btn { flex: 1; }
 }
 @media (max-width: 380px) { .tripLeg, .tripPreferences { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .journeyRoadLine { animation: none; } .tripRouteBar span, .tripDistanceChips button, .adsterraPlacement { transition: none; } }

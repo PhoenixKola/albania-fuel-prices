@@ -56,7 +56,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           # update-data.yml commits today's prices and then calls this
           # workflow. Without an explicit ref, checkout uses the SHA that
@@ -65,9 +65,9 @@ jobs:
           ref: main
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: |
             web/package-lock.json
@@ -80,7 +80,9 @@ jobs:
 
       - name: Verify calculations and monetization guards
         working-directory: web
-        run: npm test
+        run: |
+          npm run lint
+          npm test
 
       # Only artifacts from this repository's successful main-branch production runs
       # are trusted. Everything restored is re-validated by prepareStations.ts.
@@ -164,8 +166,16 @@ jobs:
             exit 1
           fi
 
+      # Only code pushes: a browser hiccup must never hold back the scheduled price refresh.
+      - name: Browser tests before a code change goes live
+        if: github.event_name == 'push'
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -176,7 +186,7 @@ jobs:
       # data that was not published.
       - name: Keep published France snapshot
         if: steps.france.outputs.pilot == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: fr-station-snapshot
           path: web/public/station-data/fr/
@@ -185,7 +195,7 @@ jobs:
 
       - name: Reconcile France station health issue
         if: always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           FR_STATE: ${{ steps.france.outputs.state }}
           JOB_STATUS: ${{ job.status }}

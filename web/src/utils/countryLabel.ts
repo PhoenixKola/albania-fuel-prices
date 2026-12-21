@@ -1,10 +1,55 @@
 import type { Lang } from "../models/i18n";
 import { getIso2ForCountry } from "./countryFlag";
 
-const albanianRegions = new Intl.DisplayNames(["sq"], { type: "region" });
-// Keep public navigation localized even in browsers with reduced ICU data.
-const sqRegions: Record<string, string> = { AL: "Shqipëri", XK: "Kosovë", GR: "Greqi", IT: "Itali", HR: "Kroaci", PT: "Portugali", CH: "Zvicër", GB: "Mbretëria e Bashkuar", ME: "Mali i Zi", MK: "Maqedonia e Veriut" };
+// Browsers often ship without Albanian region names, so every market we list is named here.
+const sqRegions: Record<string, string> = {
+  AL: "Shqipëri",
+  XK: "Kosovë",
+  GR: "Greqi",
+  IT: "Itali",
+  HR: "Kroaci",
+  PT: "Portugali",
+  CH: "Zvicër",
+  GB: "Mbretëria e Bashkuar",
+  ME: "Mali i Zi",
+  MK: "Maqedonia e Veriut",
+  AT: "Austri",
+  BE: "Belgjikë",
+  BG: "Bullgari",
+  CY: "Qipro",
+  CZ: "Çeki",
+  DE: "Gjermani",
+  DK: "Danimarkë",
+  EE: "Estoni",
+  ES: "Spanjë",
+  FI: "Finlandë",
+  FR: "Francë",
+  HU: "Hungari",
+  IE: "Irlandë",
+  LT: "Lituani",
+  LU: "Luksemburg",
+  LV: "Letoni",
+  MT: "Maltë",
+  NL: "Holandë",
+  PL: "Poloni",
+  RO: "Rumani",
+  SE: "Suedi",
+  SI: "Slloveni",
+  SK: "Sllovaki",
+  RS: "Serbi",
+  BA: "Bosnjë dhe Hercegovinë",
+  NO: "Norvegji",
+  IS: "Islandë",
+  TR: "Turqi",
+  UA: "Ukrainë",
+  MD: "Moldavi",
+  AD: "Andorrë",
+  LI: "Lihtenshtajn",
+  SM: "San Marino",
+  BY: "Bjellorusi",
+  RU: "Rusi",
+};
 export function countryLabel(country: string, lang: Lang): string {
   const iso = getIso2ForCountry(country);
-  return lang === "sq" && iso ? sqRegions[iso.toUpperCase()] ?? albanianRegions.of(iso) ?? country : country;
+  return lang === "sq" && iso ? sqRegions[iso.toUpperCase()] ?? country : country;
 }

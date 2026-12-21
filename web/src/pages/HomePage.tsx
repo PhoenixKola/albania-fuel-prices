@@ -8,11 +8,13 @@ import type { FxRates } from "../utils/currency";
 import type { Trends } from "../models/trends";
 import { getWeeklyDeltaEur } from "../models/trends";
 import { getEurPrice } from "../utils/fuel";
+import PumpPriceField from "../components/content/PumpPriceField";
+import { formatDate } from "../utils/localeFormat";
 import { resolveRegionalPrice } from "../config/regionalNotices";
 import { isEuropeanCountry } from "../utils/regions";
 import { isUnverifiedMarket } from "../models/marketDate";
 import { europeRank, marketAverage, rankableMarkets } from "../models/marketRanking";
-import { STORAGE_ALL_RATE_KEY } from "../config/constants";
+import { DEFAULT_ALL_PER_EUR, STORAGE_ALL_RATE_KEY } from "../config/constants";
 import { useLocalStorageState } from "../hooks/useLocalStorageState";
 
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
@@ -149,8 +151,16 @@ export default function HomePage({
   const allPerEur = useMemo(() => {
     if (allPerEurStored > 0) return allPerEurStored;
     const live = fxRates?.["ALL"];
-    return typeof live === "number" && live > 0 ? Math.round(live * 10) / 10 : 100;
+    return typeof live === "number" && live > 0 ? Math.round(live * 10) / 10 : DEFAULT_ALL_PER_EUR;
   }, [allPerEurStored, fxRates]);
+
+  // A price typed by the visitor applies only to the market and fuel it was typed for.
+  const priceKey = `${country}|${fuelType}`;
+  const [typedPrice, setTypedPrice] = useState<{ key: string; eur: number } | null>(null);
+  const ownPrice = typedPrice?.key === priceKey ? typedPrice.eur : null;
+  const setOwnPrice = useCallback((eur: number | null) => setTypedPrice(eur === null ? null : { key: priceKey, eur }), [priceKey]);
+  const regionalPrice = useMemo(() => resolveRegionalPrice(country, fuelType, allPerEur), [country, fuelType, allPerEur]);
+  const referencePrice = getEurPrice(selected, fuelType);
 
   // One trip shared by the journey showcase and the quick calculator's trip tab.
   const [tripKm, setTripKm] = useState(50);
@@ -175,7 +185,7 @@ export default function HomePage({
   }, []);
 
   const heroModel = useMemo<HomeHeroModel>(() => {
-    const selectedPrice = resolveRegionalPrice(country, fuelType, allPerEur)?.eur ?? getEurPrice(selected, fuelType);
+    const selectedPrice = regionalPrice && !regionalPrice.lastKnown ? regionalPrice.eur : getEurPrice(selected, fuelType);
     const markets = rankableMarkets(data, fuelType);
     const europeanAverage = marketAverage(markets);
     const rank = europeRank(markets, selected, fuelType);
@@ -192,7 +202,7 @@ export default function HomePage({
       weeklyDelta: getWeeklyDeltaEur(trends, country, fuelType),
       updatedAt: data?.fetched_at_utc ?? null,
     };
-  }, [allPerEur, country, data, fuelType, selected, trends]);
+  }, [regionalPrice, country, data, fuelType, selected, trends]);
 
   const copyText = async (text: string) => {
     try {
@@ -239,12 +249,7 @@ export default function HomePage({
       detail: t.heroLiveFallback,
     };
     const days = Math.max(0, Math.floor((HOME_RENDERED_AT - asOf.getTime()) / 86_400_000));
-    const date = asOf.toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    });
+    const date = formatDate(asOf, lang);
     if (days <= 3) return {
       state: "current",
       shortLabel: date,
@@ -292,6 +297,8 @@ export default function HomePage({
           currency={currency}
           fxRates={fxRates}
           allPerEur={allPerEur}
+          ownPrice={ownPrice}
+          onOwnPriceChange={setOwnPrice}
           km={tripKm}
           consumption={tripConsumption}
           onKmChange={changeTripKm}
@@ -327,13 +334,16 @@ export default function HomePage({
         <div className="homeCalculatorShell">
           <QuickCalcCard
             t={t}
+            lang={lang}
             fuelType={fuelType}
             setFuelType={setFuelType}
             currency={currency}
             setCurrency={setCurrency}
             allPerEur={allPerEur}
             setAllPerEur={setAllPerEur}
-            priceEur={resolveRegionalPrice(country, fuelType, allPerEur)?.eur ?? getEurPrice(selected, fuelType)}
+            priceEur={ownPrice ?? regionalPrice?.eur ?? referencePrice}
+            priceField={<PumpPriceField key={priceKey} lang={lang} country={country} allPerEur={allPerEur} own={ownPrice} regional={regionalPrice}
+              referenceEur={referencePrice} referenceDate={data?.as_of} onChange={setOwnPrice} />}
             tripKm={tripKm}
             tripConsumption={tripConsumption}
             onTripKmChange={changeTripKm}
@@ -346,14 +356,14 @@ export default function HomePage({
         <SectionIntro kicker={t.homeStoryKicker} title={t.homeStoryTitle} text={t.homeStorySubtitle} id="home-story-title" />
         <div className="homeStoryGrid">
           {HOME_SUMMARY_HTML[lang] ? <div className="homeMarketStory" dangerouslySetInnerHTML={{ __html: HOME_SUMMARY_HTML[lang] }} /> : null}
-          <div className="homeEditorialPanel"><EditorialSummary t={t} items={editorialItems} title={lang === "sq" ? "Krahasimi i çmimeve në BE" : "EU price comparison"} compact /></div>
+          <div className="homeEditorialPanel"><EditorialSummary t={t} lang={lang} items={editorialItems} title={lang === "sq" ? "Krahasimi i çmimeve në BE" : "EU price comparison"} compact /></div>
         </div>
       </section>
 
       <section className="homeDashboardSection homeTransparencySection" aria-labelledby="home-transparency-title">
         <SectionIntro kicker={t.homeTransparencyKicker} title={t.homeTransparencyTitle} text={t.homeTransparencySubtitle} id="home-transparency-title" />
         <div className="homeTransparencyLedger">
-          <div className="homeSourcePanel"><SourceCard t={t} data={data} /></div>
+          <div className="homeSourcePanel"><SourceCard t={t} lang={lang} data={data} /></div>
           <div className="homeTrustDetails">
             <details className="contentAccordion homeDisclosure">
               <summary className="contentAccordionSummary">{t.accordionMethodology}</summary>

@@ -1,5 +1,6 @@
 import { countAction } from "../../services/events";
 import { useState } from "react";
+import { holidayBulletinNote } from "../../models/webReference";
 import TripSelect from "./TripSelect";
 import type { Lang } from "../../models/i18n";
 import { bulletinLicense, bulletinSource, embedPath, embedSnippet, euro, fuelNames, fuels, locales, marketNames, markets, regionalFuelReport, reportDate, themes } from "../../config/regionalFuel";
@@ -7,7 +8,7 @@ import { bulletinLicense, bulletinSource, embedPath, embedSnippet, euro, fuelNam
 const copy = {
   en: {
     title: "Adriatic and Ionian fuel briefing", lede: "Budget for 50 litres in Greece, Croatia or Italy using the same European Commission bulletin week.",
-    date: "Bulletin observation", delayed: "A newer reading has not been accepted. These figures describe the dated bulletin only.",
+    date: "Bulletin observation", delayed: "No newer bulletin is available yet. These figures describe the dated week only.",
     empty: "No verified bulletin is available.", sample: (coverage: number, rows: number) => `${rows} fuel readings shown from a bulletin covering ${coverage} EU countries.`,
     noChange: "An observation from the previous week is unavailable. Weekly changes will appear when two consecutive weeks are available.",
     change: "Change from", market: "Market", fuel: "Fuel", price: "Price / L", volume: "Budget / 50 L", delta: "Change / L", missing: "Unavailable",
@@ -21,7 +22,7 @@ const copy = {
   },
   sq: {
     title: "Raporti i karburanteve për Adriatikun dhe Jonin", lede: "Planifikoni buxhetin për 50 litra në Greqi, Kroaci ose Itali me të dhëna nga e njëjta javë e buletinit të Komisionit Evropian.",
-    date: "Data e vëzhgimit në buletin", delayed: "Ende nuk është pranuar një lexim më i ri. Këto të dhëna i përkasin vetëm buletinit me datën e shënuar.",
+    date: "Data e vëzhgimit në buletin", delayed: "Ende nuk ka një buletin më të ri. Shifrat i përkasin vetëm javës së shënuar.",
     empty: "Nuk ka buletin të verifikuar.", sample: (coverage: number, rows: number) => `Paraqiten ${rows} vlera karburanti nga një buletin që mbulon ${coverage} vende të BE-së.`,
     noChange: "Nuk ka të dhëna nga java e mëparshme. Ndryshimet javore do të shfaqen kur të ketë të dhëna për dy javë radhazi.",
     change: "Ndryshimi që nga", market: "Vendi", fuel: "Karburanti", price: "Çmimi / L", volume: "Buxheti / 50 L", delta: "Ndryshimi / L", missing: "Nuk disponohet",
@@ -82,7 +83,7 @@ export default function RegionalFuelReport({ lang, interactive = true }: { lang:
     <p>{c.lede}</p>
     {report.asOf ? <>
       <p><strong>{c.date} <time dateTime={report.asOf}>{reportDate(report.asOf, lang)}</time></strong> · {c.sample(report.coverage, rows.length)}</p>
-      {report.delayed && <p className="reportStaleNotice">{c.delayed}</p>}
+      {report.delayed && <p className="reportStaleNotice">{c.delayed} {holidayBulletinNote(lang)}</p>}
       <div className="regionalFuelTable" role="region" tabIndex={0} aria-labelledby="eu-weekly-heading">
         <table>
           <thead><tr><th scope="col">{c.market}</th><th scope="col">{c.fuel}</th><th scope="col">{c.price}</th><th scope="col">{c.volume}</th>{report.previous && <th scope="col">{c.delta}</th>}</tr></thead>

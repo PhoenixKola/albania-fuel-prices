@@ -1,9 +1,11 @@
 import type { LatestEurope } from "../../models/fuel";
 import type { TDict } from "../../locales";
-import { relativeTimeFromIso, safeLocaleDateTime } from "../../utils/format";
+import type { Lang } from "../../models/i18n";
+import { formatDate } from "../../utils/localeFormat";
 
 type Props = {
   t: TDict;
+  lang: Lang;
   data: LatestEurope | null;
 };
 
@@ -16,9 +18,7 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
-export default function SourceCard({ t, data }: Props) {
-  const rel = data?.fetched_at_utc ? relativeTimeFromIso(data.fetched_at_utc) : "";
-  const updatedLabel = t.sourceUpdatedLabel;
+export default function SourceCard({ t, lang, data }: Props) {
 
   return (
     <div className="card">
@@ -44,8 +44,7 @@ export default function SourceCard({ t, data }: Props) {
         <div className="divider" />
         <Row k={t.sourceUrlLabel} v={data?.source_url ?? "—"} />
         <div className="divider" />
-        <Row k={updatedLabel} v={data?.fetched_at_utc ? safeLocaleDateTime(data.fetched_at_utc) : "—"} />
-        {rel ? <div className="tinyNote">{rel}</div> : null}
+        <Row k={lang === "sq" ? "Java e çmimeve" : "Price week"} v={data?.as_of ? formatDate(data.as_of, lang) : "—"} />
 
         <div className="divider" />
 

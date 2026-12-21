@@ -1,4 +1,5 @@
 import type { CountryPrices, LatestEurope } from "./fuel";
+import { formatDate } from "../utils/localeFormat";
 import { isValidSourceDate } from "./countryComparison";
 
 export type MarketDate =
@@ -28,7 +29,7 @@ export function marketDate(row: CountryPrices | null | undefined, globalAsOf: st
 }
 
 export function formatMarketDate(iso: string, lang: Lang, month: "short" | "long" = "short"): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month, year: "numeric", timeZone: "UTC" });
+  return formatDate(iso, lang, { month });
 }
 
 const words = {

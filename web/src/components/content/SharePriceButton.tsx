@@ -24,7 +24,7 @@ export default function SharePriceButton({ text, lang }: { text: string | null; 
   }
   const label = lang === "sq" ? "Teksti për kopjim" : "Text to copy";
   return <div>
-    <button type="button" className="btn btn-ghost" onClick={() => void share(text)}>{shareLabel(lang)}</button>
+    <button type="button" className="btn btn-ghost shareButton" onClick={() => void share(text)}>{shareLabel(lang)}</button>
     {copied && <span role="status"> {lang === "sq" ? "U kopjua" : "Copied"}</span>}
     {copy === text && <label>{label}<textarea readOnly rows={5} value={copy} onFocus={event => event.currentTarget.select()} /></label>}
   </div>;

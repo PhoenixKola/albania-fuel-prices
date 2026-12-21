@@ -211,14 +211,14 @@ export function renderCountryPriceSection(
   const market = ctx.latest?.countries.find((row) => row.country === country.dataCountryName);
   const marketDate = market?.provenance === "historical-fallback" || market?.provenance === "date-unverified"
     ? market.source_as_of ?? (market.last_observed_at ? `observed ${market.last_observed_at}` : "unverified")
-    : market?.source_as_of ?? ctx.asOfLabel;
+    : market?.source_as_of ? formatDate(market.source_as_of) : ctx.asOfLabel;
 
   if (!prices) {
     const official = country.dataCountryName === "Albania" || country.dataCountryName === "Kosovo";
     return `
         <section class="contentSection">
           <h2 class="contentHeading">National fuel reference for ${esc(country.label)}</h2>
-          <p class="contentBody">There is no licensed current national reference price for ${esc(country.label)} on this site, so no figure is shown rather than an estimate. The European Commission's Weekly Oil Bulletin covers EU member states only.${official ? " The official decision below is shown separately with its own date and status; a regulatory maximum is not a pump price." : ""} For EU markets, see the <a href="/rankings">EU-27 fuel price ranking</a>.</p>
+          <p class="contentBody">${official ? "The figures above come from dated price notices, not from a national average." : `No source we are allowed to reuse publishes a national price for ${esc(country.label)}, so we show none.`} The European Commission's Weekly Oil Bulletin covers EU member states only. For EU markets, see the <a href="/rankings">EU-27 fuel price ranking</a>.</p>
           <p class="contentBody">Plan with the <a href="/trip-cost-calculator">trip fuel budget</a> or <a href="/fuel-detour-calculator">compare a refuelling detour</a> using a price you enter, or <a href="/stations">find listed stations</a>. You can also <a href="/compare">compare EU reference markets</a>.</p>
         </section>`;
   }
@@ -280,7 +280,7 @@ export function renderTrendSentence(
   }
   if (!parts.length) return "";
   const since = seriesChange(trend.diesel, ctx.trendDates, ctx.prices.get(country.dataCountryName)?.diesel)?.since ?? seriesChange(trend.gasoline95, ctx.trendDates, ctx.prices.get(country.dataCountryName)?.petrol)?.since;
-  return `Between the Commission weeks of ${esc(since ?? "")} and ${esc(ctx.trendDates.at(-1) ?? "")} in ${esc(country.label)}, ${parts.join(", ")} per liter.`;
+  return `Between the Commission weeks of ${esc(formatDate(since ?? ""))} and ${esc(formatDate(ctx.trendDates.at(-1) ?? ""))} in ${esc(country.label)}, ${parts.join(", ")} per liter.`;
 }
 
 /** Homepage snapshot: all 10 covered countries, sorted cheapest petrol first. */
@@ -320,7 +320,7 @@ export function renderHomeSnapshot(ctx: PriceContext): string {
             <tbody>${rows}
             </tbody>
           </table>
-          <p class="contentBodyMuted">European Commission Weekly Oil Bulletin, consumer prices including taxes for the week of ${ctx.asOfLabel}. Sorted by petrol price, cheapest first. Albania, Kosovo and other non-EU markets have no licensed current national reference here; their pages show official decisions where available.</p>
+          <p class="contentBodyMuted">European Commission Weekly Oil Bulletin, consumer prices including taxes for the week of ${ctx.asOfLabel}. Sorted by petrol price, cheapest first. The bulletin does not cover Albania, Kosovo or other non-EU countries; the Albania and Kosovo pages show dated price notices.</p>
         </section>`;
 }
 
@@ -353,7 +353,7 @@ export function renderRankingsTable(ctx: PriceContext): string {
   return `
         <section class="contentSection">
           <h2 class="contentHeading">EU-27 fuel price ranking (week of ${ctx.asOfLabel})</h2>
-          <p class="contentBody">EU member states with a reported petrol price for this week, ranked cheapest first. Diesel is shown alongside for comparison. Non-EU markets are not ranked because no licensed current reference is available for them.</p>
+          <p class="contentBody">EU member states with a reported petrol price for this week, ranked cheapest first. Diesel is shown alongside for comparison. Countries outside the EU are not in the bulletin, so they are not ranked.</p>
           <table class="contentTable">
             <thead>
               <tr>
@@ -381,7 +381,7 @@ export function renderComparePairs(ctx: PriceContext): string {
     return `
         <section class="contentSection">
           <h2 class="contentHeading">Albania and nearby EU reference markets</h2>
-          <p class="contentBody">Albania has no licensed current national reference on this site, so no Albania difference is calculated. Nearby EU references for the week of ${ctx.asOfLabel}: ${neighbours.map(({ name, p }) => `${covered.has(name) ? `<a href="/fuel-prices/${covered.get(name)}">${esc(name)}</a>` : esc(name)} petrol ${fmtEur(p.petrol)}/L, diesel ${fmtEur(p.diesel)}/L`).join("; ")}. Albania's official decisions are on the <a href="/fuel-prices/albania">Albania page</a>.</p>
+          <p class="contentBody">The EU bulletin does not cover Albania, so this site draws no automatic comparison. Nearby EU references for the week of ${ctx.asOfLabel}: ${neighbours.map(({ name, p }) => `${covered.has(name) ? `<a href="/fuel-prices/${covered.get(name)}">${esc(name)}</a>` : esc(name)} petrol ${fmtEur(p.petrol)}/L, diesel ${fmtEur(p.diesel)}/L`).join("; ")}. Dated price notices for Albania are on the <a href="/fuel-prices/albania">Albania page</a>.</p>
         </section>`;
   }
 

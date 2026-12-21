@@ -10,7 +10,7 @@ import { isCountryIndexable } from "../src/generated/indexableCountries";
 import type { LatestEurope } from "../src/models/fuel";
 import { embedPath, euro, fuels, locales, markets, regionalFuelReport, themes } from "../src/config/regionalFuel";
 import { FRANCE_TOOL_PATH } from "../src/config/franceTool";
-import { regionalNotices } from "../src/config/regionalNotices";
+import { calculatorNotice, regionalNotices } from "../src/config/regionalNotices";
 import { loadEnv } from "vite";
 import { validateStationAssets } from "./validateStationAssets";
 import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
@@ -30,7 +30,7 @@ const required = [
   "/", "/fuel-prices/albania", "/fuel-prices/kosovo", "/fuel-prices/greece",
   "/fuel-prices/italy", "/fuel-prices/croatia", "/fuel-prices/portugal",
   "/compare", "/trip-cost-calculator", "/fuel-detour-calculator", "/stations", "/road-status", "/market-report",
-  "/insights/cross-border-fill-up-math", "/insights/six-months-of-balkan-fuel-prices",
+  "/insights/cross-border-fill-up-math", "/insights/how-albania-fuel-retail-market-works",
 ];
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -55,6 +55,10 @@ for (const [route, lastmod] of indexed) {
   assert.ok(head.includes(`<meta name="eu-reference-as-of" content="${data.as_of}"`), `${route}: EU reference marker`);
   assert.ok(head.includes(`<meta name="data-as-of" content="${legacy.as_of}"`), `${route}: legacy data marker`);
   assert.doesNotMatch(html, /cargopedia/i, `${route}: no unlicensed source`);
+  const visible = html.slice(html.indexOf("<body")).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
+  assert.doesNotMatch(visible, /\b(undefined|NaN|Infinity|Invalid Date)\b|\[object Object\]/, `${route}: unfilled value in the visible text`);
+  assert.doesNotMatch(visible, /aggregator|agregator|daily (?:price )?(?:record|history)|historik(?:un|u)? ditor|regjistri i vet ditor/i, `${route}: outdated source wording`);
+  if (route === "/trip-cost-calculator" && calculatorNotice("AL")?.notice.prices.diesel) assert.match(html, /class="tripTotal"[^>]*>€\d/, "The trip calculator must open with a filled budget");
   if (route === "/methodology") assert.ok(html.includes('id="data-status"'));
   if (route === "/") for (const link of ["/about", "/editorial-policy", "/disclaimer", "/daily-challenge", "/fuel-quiz"]) {
     assert.ok(html.includes(`href="${link}"`), `Missing homepage link to ${link}`);

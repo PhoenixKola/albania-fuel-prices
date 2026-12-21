@@ -10,7 +10,7 @@ test("priority search pages have unique, intent-first metadata", () => {
   const insights = STATIC_ROUTES.find((route) => route.path === "/insights");
   assert.match(home?.title ?? "", /^Fuel Prices in Albania/);
   assert.match(stations?.title ?? "", /^Fuel Stations Near Me/);
-  assert.match(insights?.title ?? "", /^Albania Fuel Price Analysis/);
+  assert.match(insights?.title ?? "", /^Fuel Price Guides for Albania/);
 
   const priorityCountries = COUNTRY_EDITORIAL.filter((country) =>
     ["albania", "kosovo", "croatia", "greece", "portugal"].includes(country.slug)

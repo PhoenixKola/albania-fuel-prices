@@ -5,6 +5,9 @@ import TripSelect from "../components/content/TripSelect";
 import { fuelDetourCopy } from "../config/fuelDetourCopy";
 import { calculateFuelDetour, detourMarkets as markets, detourPrice, detourSearch, parseDetourSearch, validDetourInput, type DetourInput } from "../models/fuelDetour";
 import type { LatestEurope, FuelType } from "../models/fuel";
+import { regionalAmount } from "../config/regionalNotices";
+import { formatCurrency, formatDate, formatNumber } from "../utils/localeFormat";
+import { litrePrice } from "../utils/money";
 import type { Lang } from "../models/i18n";
 
 type Props = { allPerEur: number | null; lang: Lang; data: LatestEurope | null };
@@ -25,26 +28,28 @@ function Calculator({ lang, data, search, allPerEur }: Props & { search: string 
   const valid = validDetourInput(input);
   const now = new Date();
   const result = calculateFuelDetour(input, data, now, allPerEur);
-  const money = (value: number) => new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { style: "currency", currency: "EUR" }).format(value);
-  const decimal = (value: number) => new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-GB", { maximumFractionDigits: 2 }).format(value);
+  const money = (value: number) => formatCurrency(value, "EUR", lang);
+  const decimal = (value: number) => formatNumber(value, lang);
+  const day = (value: string | null) => value ? formatDate(value, lang) : null;
   const edited = useCalculationEvent("detour", !!result);
   const update = (part: Partial<DetourInput>) => { edited(); setInput((current) => ({ ...current, ...part })); setShare(null); };
   const priceField = (side: "home" | "alternate") => {
     const country = input[side];
     const key = side === "home" ? "homePrice" : "alternatePrice";
     const auto = detourPrice(country, input.fuel, undefined, data, now, allPerEur);
-    const value = input[key] ?? "";
-    const price = detourPrice(country, input.fuel, value, data, now, allPerEur);
+    const typed = input[key];
+    const value = typed ?? (auto ? formatNumber(auto.eur, lang, { min: 3, max: 3 }) : "");
+    const price = detourPrice(country, input.fuel, typed, data, now, allPerEur);
     return <div className="detourPrice">
       <label>{c[country]} · {c.override}
-        <input inputMode="decimal" placeholder={auto?.eur.toFixed(3) ?? "0.00"} value={value}
+        <input inputMode="decimal" placeholder={lang === "sq" ? "0,00" : "0.00"} value={value}
           aria-invalid={!!value && !price} aria-describedby={key}
           onChange={event => update({ [key]: event.target.value })} />
       </label>
       <small id={key}>{!price ? c.need : price.manual ? c.manual : <>
         {price.regional ? <Link to={country === "Albania" ? "/fuel-prices/albania" : "/fuel-prices/kosovo"}>
-          {price.regional.amount} {price.regional.notice.currency}/L · {c.basis}</Link> : c.average}
-        {" · "}{price.date}
+          {regionalAmount(String(price.regional.amount), price.regional.notice.currency, lang)}/L · {price.regional.lastKnown ? c.lastKnown : c.basis}</Link> : c.average}
+        {" · "}{price.date ? formatDate(price.date, lang) : "—"}
       </>}</small>
     </div>;
   };
@@ -89,8 +94,8 @@ function Calculator({ lang, data, search, allPerEur }: Props & { search: string 
             <div><dt>{c.extraCost}</dt><dd>−{money(result.extraFuelCost)}</dd></div>
           </dl>
           {allPerEur && allPerEur > 0 ? <p className="detourDate">≈ {decimal(result.netDifference * allPerEur)} ALL · 1 EUR ≈ {decimal(allPerEur)} ALL</p> : null}
-          <p className="detourDate">{c.date} · {result.comparison.sourceDateA ?? (input.homePrice ? c.manual : "—")} / {result.comparison.sourceDateB ?? (input.alternatePrice ? c.manual : "—")}</p>
-          <p className="detourDate">{c[input.home]}: €{result.comparison.priceA.toFixed(3)}/L · {c[input.alternate]}: €{result.comparison.priceB.toFixed(3)}/L</p>
+          <p className="detourDate">{c.date} · {day(result.comparison.sourceDateA) ?? (input.homePrice ? c.manual : "—")} / {day(result.comparison.sourceDateB) ?? (input.alternatePrice ? c.manual : "—")}</p>
+          <p className="detourDate">{c[input.home]}: {litrePrice(result.comparison.priceA, lang)}/L · {c[input.alternate]}: {litrePrice(result.comparison.priceB, lang)}/L</p>
           {result.comparison.stale && <p className="travelNotice">{c.stale}</p>}
           {result.comparison.provisional && <p className="travelNotice">{c.unverified}</p>}
         </> : <p className="travelNotice" role="status">{!valid ? c.invalid : c.unavailable}</p>}

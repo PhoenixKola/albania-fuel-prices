@@ -7,7 +7,7 @@
   --home-emerald-deep: #12bd82;
   --home-amber: #ffb84d;
   --home-cream: #f5f1e8;
-  --home-dim: rgba(229, 241, 235, 0.64);
+  --home-dim: rgba(229, 241, 235, 0.7);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -23,9 +23,7 @@
   position: absolute;
   z-index: -2;
   inset: -40px calc(50% - 50vw) -50px;
-  background:
-    radial-gradient(900px 540px at 4% 8%, rgba(31, 176, 123, 0.1), transparent 64%),
-    radial-gradient(820px 500px at 96% 30%, rgba(255, 174, 66, 0.07), transparent 65%);
+  background: none;
   pointer-events: none;
 }
 
@@ -34,11 +32,11 @@
   --home-panel: rgba(255, 255, 255, 0.84);
   --home-panel-solid: #f8faf7;
   --home-line: rgba(16, 80, 61, 0.14);
-  --home-emerald: #087b58;
+  --home-emerald: #06714f;
   --home-emerald-deep: #0a8a60;
   --home-amber: #a75b00;
   --home-cream: #10211d;
-  --home-dim: rgba(16, 33, 29, 0.62);
+  --home-dim: rgba(16, 33, 29, 0.72);
 }
 
 .homeDashboardSection {
@@ -179,7 +177,7 @@
   color: #06130f;
   border-radius: 50%;
   background: var(--home-emerald);
-  font-size: 9px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 850;
   letter-spacing: 0.05em;
@@ -229,7 +227,7 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--home-emerald);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -494,10 +492,10 @@
   justify-content: space-between;
   gap: 20px;
   color: var(--travel-accent);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.2;
   font-weight: 850;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -552,9 +550,9 @@
   position: absolute;
   right: 15px;
   bottom: -2px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
@@ -595,7 +593,7 @@
   align-items: center;
   gap: 10px;
   color: var(--travel-accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -762,3 +760,5 @@
 @media (prefers-reduced-motion: reduce) {
   .homeExperience, .lrHeroEyebrow, .lrHeroTitle, .lrHeroText, .lrHeroActions, .lrHeroLinks { animation: none; }
 }
+
+:root[data-theme="light"] .homeDecisionMarker > i { color: #fff; }
