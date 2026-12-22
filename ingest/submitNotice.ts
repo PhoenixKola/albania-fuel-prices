@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { AL_BOARD_CLOSURE } from "../shared/albaniaBoard";
 import { mintiDailyLinks, mintiNoticeImage, publishers, validateRegional, type RegionalNotice } from "./v2/regional";
 
 type Submission = {
@@ -23,7 +24,7 @@ export async function submit(input: Submission, existing: RegionalNotice[], toda
   const ministry = new URL(input.source).hostname === "minti.rks-gov.net";
   const row: RegionalNotice = {
     market: ministry ? "XK" : "AL", date, ...(time && {time}),
-    tier: ministry ? "authority-announcement" : "reported-ceiling", daily: ministry,
+    tier: ministry ? "authority-announcement" : date >= AL_BOARD_CLOSURE.date ? "reported-pump" : "reported-ceiling", daily: ministry,
     scope: "retail", currency: ministry ? "EUR" : "ALL", unit: "L", reviewedOn: today,
     prices: { diesel: input.diesel, gasoline: input.petrol, [input.autogas ? "lpg" : "gas"]: input.gas },
     sources: (ministry ? [input.source] : [input.source, input.evidence]).map(url => ({

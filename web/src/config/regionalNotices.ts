@@ -107,7 +107,11 @@ export function regionalDateRange(row: Pick<RegionalNotice, "date" | "through">,
   return row.through ? `${regionalDate(row.date, lang)} – ${regionalDate(row.through, lang)}` : regionalDate(row.date, lang);
 }
 
-export const regionalNoticeExpired = (row: RegionalNotice, now = Date.now()) => (row.market === "AL" && closedAlbaniaNotice(row.date, localDay(now))) || (row.daily && (row.through ?? row.date) < localDay(now));
+/** A press report of free-market pump prices is treated as current for two weeks. */
+const PUMP_REPORT_DAYS = 14;
+export const regionalNoticeExpired = (row: RegionalNotice, now = Date.now()) => (row.market === "AL" && closedAlbaniaNotice(row.date, localDay(now)))
+  || (row.tier === "reported-pump" && (Date.parse(localDay(now)) - Date.parse(row.date)) / 86_400_000 > PUMP_REPORT_DAYS)
+  || (row.daily && (row.through ?? row.date) < localDay(now));
 
 export function regionalAmount(amount: string, currency: RegionalNotice["currency"], lang: Lang, volume = 1) {
   const [integer, fraction = ""] = amount.split(".");
@@ -116,6 +120,7 @@ export function regionalAmount(amount: string, currency: RegionalNotice["currenc
 }
 
 export function regionalLabel(row: RegionalNotice, lang: Lang) {
+  if (row.tier === "reported-pump") return lang === "sq" ? "Çmim i raportuar në pompë" : "Reported pump price";
   return row.tier === "authority-announcement"
     ? (lang === "sq" ? "Njoftim zyrtar i datuar" : "Dated official announcement")
     : (lang === "sq" ? "Çmim tavan i raportuar" : "Reported retail ceiling");
@@ -151,6 +156,9 @@ export function regionalHistory(rows: RegionalNotice[], fuel: FuelType) {
 }
 
 export function regionalScope(row: RegionalNotice, lang: Lang) {
+  if (row.tier === "reported-pump") return lang === "sq"
+    ? "Çmime të raportuara nga media për këtë datë. Pas mbylljes së Bordit, çmimet ndryshojnë sipas pikës."
+    : "Prices reported by the press for this date. Since the price board closed, prices vary by station.";
   if (row.market === "AL" && closedAlbaniaNotice(row.date, localDay(Date.now()))) return lang === "sq"
     ? "Bordi u mbyll më 18 dhjetor 2026. Këto janë çmime tavan historike. Kontrollo çmimin në pompë." + (row.tier === "reported-ceiling" ? " Teksti zyrtar nuk është verifikuar." : "")
     : "The price board closed on 18 December 2026. These are historical ceilings. Check the actual pump price." + (row.tier === "reported-ceiling" ? " Official text not independently verified." : "");

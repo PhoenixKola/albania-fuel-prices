@@ -48,7 +48,9 @@ function noticePrices(entries: [string, string | undefined][]) {
 }
 
 export function newestNotice(market: "AL" | "XK", regional: RegionalNotice[], official: OfficialFile | null, today: string, localTime = "23:59", now = new Date(`${today}T23:59:59Z`)): Notice | null {
+  // Installed apps only accept ceiling and announcement tiers.
   const rows: Notice[] = regional
+    .filter((row): row is RegionalNotice & { tier: MobileFuelNotice["tier"] } => row.tier !== "reported-pump")
     .filter(row => row.market === market && (row.date < today || row.date === today && (!row.time || row.time <= localTime)) && row.unit === "L")
     .map(row => ({ date: row.date, currency: row.currency, tier: row.tier, ...(row.daily ? { through: row.through ?? row.date } : {}), ...(row.time ? { localStart: row.time } : {}), prices: noticePrices(Object.entries(row.prices)), source: row.sources[0]?.publisher ?? market, url: row.document?.url ?? row.sources[0]?.url ?? "" }));
   for (const ceiling of official?.markets[market]?.ceilings ?? []) {

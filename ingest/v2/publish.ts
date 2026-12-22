@@ -65,6 +65,11 @@ export function nextStatus(previous: StatusFile | undefined, reports: StreamRepo
 /** Thresholds after which an unhealthy stream opens the single health issue. */
 const ALERT_AFTER_DAYS: Record<string, number> = { europe: 3, "kosovo-reference": 14, "al-decisions": 3, "xk-rules": 3, "eu-weekly": 10 };
 const EUROPE_STALE_DAYS = 10;
+/** The bulletin usually skips one or two weeks over Christmas and New Year. */
+export function euBulletinAlertDays(now: Date) {
+  const month = now.getUTCMonth(), day = now.getUTCDate();
+  return (month === 11 && day >= 15) || (month === 0 && day <= 20) ? 26 : ALERT_AFTER_DAYS["eu-weekly"];
+}
 
 export function healthAlerts(status: StatusFile, reports: StreamReport[], now: Date): string[] {
   const alerts: string[] = [];
@@ -78,6 +83,6 @@ export function healthAlerts(status: StatusFile, reports: StreamReport[], now: D
   const europe = status.streams.europe;
   if (europe?.status !== "disabled" && europe?.source_date && age(europe.source_date) >= EUROPE_STALE_DAYS) alerts.push(`**europe**: newest accepted publication is ${europe.source_date} (${age(europe.source_date)} days old).`);
   const bulletin = status.streams["eu-weekly"];
-  if (bulletin?.source_date && age(bulletin.source_date) >= ALERT_AFTER_DAYS["eu-weekly"]) alerts.push(`**eu-weekly**: newest accepted bulletin is ${bulletin.source_date} (${age(bulletin.source_date)} days old).`);
+  if (bulletin?.source_date && age(bulletin.source_date) >= euBulletinAlertDays(now)) alerts.push(`**eu-weekly**: newest accepted bulletin is ${bulletin.source_date} (${age(bulletin.source_date)} days old).`);
   return alerts;
 }

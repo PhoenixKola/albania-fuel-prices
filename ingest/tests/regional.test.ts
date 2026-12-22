@@ -3,7 +3,7 @@ import type { OfficialCeiling } from "../v2/contracts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import reviewed from "./regional.fixture.json";
-import { albaniaNoticeLinks, mintiDailyLinks, mintiNoticeImage, validateRegional } from "../v2/regional";
+import { albaniaNoticeLinks, mintiDailyLinks, mintiNoticeImage, validateRegional, type RegionalNotice } from "../v2/regional";
 
 const day = "2026-12-11";
 const previous = reviewed.filter(row => row.date <= day);
@@ -63,4 +63,13 @@ test("Albania review alert follows the evidence and can recover", () => {
   assert.match(alNoticeHealth(al, [primary], check, now, { date: "2026-12-12", url: "https://ata.gov.al/report" }).alert!, /2026-12-12/);
   assert.equal(alNoticeHealth(al, [primary], { ...check, status: "unavailable" }, now).status, "unavailable");
   assert.equal(alNoticeHealth(al, [{ ...primary, effective_from: "2026-12-12T14:00:00+01:00" }], check, now).status, "quarantined");
+});
+
+test("Albania ceilings end at the board closure and pump reports start there", () => {
+  const row = (date: string, tier: RegionalNotice["tier"]): RegionalNotice => ({ market: "AL", date, tier, daily: false, scope: "retail", currency: "ALL", unit: "L", reviewedOn: date,
+    prices: { diesel: "176" }, sources: [{ publisher: "RTSH", url: "https://rtsh.al/a" }, { publisher: "ATA", url: "https://ata.gov.al/b" }] });
+  assert.doesNotThrow(() => validateRegional([row("2026-12-18", "reported-pump")], "2026-12-22"));
+  assert.throws(() => validateRegional([row("2026-12-17", "reported-pump")], "2026-12-22"));
+  assert.throws(() => validateRegional([row("2026-12-18", "reported-ceiling")], "2026-12-22"));
+  assert.throws(() => validateRegional([{ ...row("2026-12-18", "reported-pump"), sources: [{ publisher: "RTSH", url: "https://rtsh.al/a" }] }], "2026-12-22"));
 });

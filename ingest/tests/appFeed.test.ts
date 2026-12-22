@@ -42,3 +42,11 @@ test("daily Kosovo ranges keep their own dates and expire independently", () => 
   assert.equal(rowAt("2026-12-14T23:00:00Z")?.provenance, "historical-fallback");
   assert.equal(rowAt("2026-12-14T23:00:00Z")?.lpg_eur, null);
 });
+
+test("installed apps keep the last Albania ceiling instead of a pump-price report", () => {
+  const now = new Date("2026-12-22T12:00:00Z");
+  const pump = { ...notice("AL", "2026-12-21", "ALL", { diesel: "176" }), tier: "reported-pump" as const };
+  const albania = composeAppFeed(eu, [pump, notice("AL", "2026-12-15", "ALL", { diesel: "181" })], null, 100, now)!.latest.countries.find(row => row.country === "Albania");
+  assert.equal(albania?.source_as_of, "2026-12-15");
+  assert.equal(albania?.regional_notice?.tier, "reported-ceiling");
+});

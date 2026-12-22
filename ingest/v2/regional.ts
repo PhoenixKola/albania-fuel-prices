@@ -1,10 +1,13 @@
+import { AL_BOARD_CLOSURE } from "../../shared/albaniaBoard";
+
 export type RegionalMarket = "AL" | "XK";
 export type RegionalFuel = "diesel" | "gasoline" | "gasoline95" | "lpg" | "gas";
 export type RegionalNotice = {
   market: RegionalMarket;
   date: string;
   through?: string;
-  tier: "authority-announcement" | "reported-ceiling";
+  /** reported-pump: press-reported Albanian pump prices after the price board closed. */
+  tier: "authority-announcement" | "reported-ceiling" | "reported-pump";
   time?: string;
   daily: boolean;
   scope: "retail" | "station-announcement";
@@ -24,11 +27,12 @@ export const publishers = {
   "shqiptarja.com": "Shqiptarja.com",
   "kohajone.com": "Koha Jonë",
   "rtsh.al": "RTSH",
+  "ata.gov.al": "ATA",
   "www.dukagjini.com": "Dukagjini",
   "zeri.info": "Zëri",
 } as const;
 const authorityHosts = { AL: ["www.dogana.gov.al", "financa.gov.al", "qbz.gov.al"], XK: ["minti.rks-gov.net"] };
-const reportHosts = { AL: ["shqiptarja.com", "kohajone.com", "rtsh.al"], XK: ["www.dukagjini.com", "zeri.info"] };
+const reportHosts = { AL: ["shqiptarja.com", "kohajone.com", "rtsh.al", "ata.gov.al"], XK: ["www.dukagjini.com", "zeri.info"] };
 const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 const validRange = (date: string, through: string) => validDate(through) && through > date && Date.parse(through) - Date.parse(date) <= 7 * 86_400_000;
 export type RegionalLead = { url: string; date: string; through?: string; revision?: boolean };
@@ -40,7 +44,9 @@ export function validateRegional(input: unknown, today: string) {
   for (const row of rows) {
     if (!row || (row.market !== "AL" && row.market !== "XK") || !validDate(row.date) ||
       !validDate(row.reviewedOn) || row.reviewedOn < row.date || row.reviewedOn > today ||
-      !["authority-announcement", "reported-ceiling"].includes(row.tier) ||
+      !["authority-announcement", "reported-ceiling", "reported-pump"].includes(row.tier) ||
+      (row.tier === "reported-pump" && (row.market !== "AL" || row.date < AL_BOARD_CLOSURE.date)) ||
+      (row.tier === "reported-ceiling" && row.market === "AL" && row.date >= AL_BOARD_CLOSURE.date) ||
       row.daily !== (row.market === "XK") || (row.through !== undefined && (!row.daily || !validRange(row.date, row.through))) ||
       row.currency !== (row.market === "AL" ? "ALL" : "EUR") ||
       row.unit !== "L" || (row.time !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(row.time)) ||
@@ -56,7 +62,7 @@ export function validateRegional(input: unknown, today: string) {
         || url.pathname === "/" || publishers[url.hostname as keyof typeof publishers] !== source.publisher) throw new Error("Unapproved regional evidence");
       return url.hostname;
     }));
-    if (sources.size !== row.sources.length || sources.size < (row.tier === "reported-ceiling" ? 2 : 1)) throw new Error("Insufficient independent regional sources");
+    if (sources.size !== row.sources.length || sources.size < (row.tier === "authority-announcement" ? 1 : 2)) throw new Error("Insufficient independent regional sources");
     if (row.document && (row.market !== "XK" || row.tier !== "authority-announcement" ||
       !/^https:\/\/minti\.rks-gov\.net\/wp-content\/uploads\/\d{4}\/\d{2}\/[a-z0-9_.-]+\.(?:jpg|png)$/i.test(row.document.url) ||
       !/^[a-f0-9]{64}$/i.test(row.document.sha256) || (row.document.method !== undefined && row.document.method !== "ocr-validated"))) throw new Error("Invalid official image evidence");

@@ -25,3 +25,11 @@ test("Albania requires two distinct approved sources and keeps the reported tier
   assert.equal(rows?.[0].tier,"reported-ceiling");
   assert.equal(rows?.[0].currency,"ALL");
 });
+test("Albania entries after the board closed are saved as reported pump prices",async()=>{
+  const day = "2026-12-22";
+  const al = {reviewed:true,source:"https://ata.gov.al/2026/12/22/cmimet-karburanteve/",evidence:"https://rtsh.al/story",effective:day,diesel:"176",petrol:"158",gas:"64"};
+  const rows = await submit(al,[],day);
+  assert.equal(rows?.[0].tier,"reported-pump");
+  assert.equal(rows?.[0].sources[0].publisher,"ATA");
+  await assert.rejects(submit({...al,evidence:"https://ata.gov.al/2026/12/22/other/"},[],day));
+});

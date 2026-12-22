@@ -14,6 +14,10 @@ export function alNoticeHealth(notice: RegionalNotice | undefined, ceilings: Off
       detail: "New Albania fuel notice awaiting corroboration.",
       alert: `Albania: corroborate the newer report dated ${lead.date}: ${lead.url}` };
   }
+  if (notice?.tier === "reported-pump" && sourceDate === notice.date) {
+    return { id: "al-notices", status: "unchanged", sourceDate,
+      detail: "The price board closed on " + AL_BOARD_CLOSURE.date + ". Latest entry is a reviewed press report of pump prices." };
+  }
   if (closedAlbaniaNotice(sourceDate ?? "", now.toISOString().slice(0, 10))) {
     return { id: "al-notices", status: "disabled", sourceDate, detail: "The price board was closed on " + AL_BOARD_CLOSURE.date + ". Earlier ceilings are historical. " + AL_BOARD_CLOSURE.source };
   }

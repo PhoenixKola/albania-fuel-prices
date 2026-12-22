@@ -10,16 +10,16 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: 'Optional reviewed notice URL (MINTI announcement or Albanian news article)'
+        description: 'Optional reviewed notice URL (MINTI announcement, or Albanian article from shqiptarja.com, kohajone.com, rtsh.al or ata.gov.al)'
         type: string
       evidence:
-        description: 'MINTI image URL or independent second Albanian article URL'
+        description: 'MINTI image URL, or a second Albanian article from a different site'
         type: string
       effective:
         description: 'Local date YYYY-MM-DD and optional time HH:MM, separated by a space'
         type: string
       diesel:
-        description: 'Retail diesel per litre (ALL for Albania, EUR for Kosovo)'
+        description: 'Retail diesel per litre (lekë for Albania, EUR for Kosovo). Albania dates from 2026-12-18 are saved as reported pump prices'
         type: string
       petrol:
         description: 'Retail petrol per litre (unspecified grade)'

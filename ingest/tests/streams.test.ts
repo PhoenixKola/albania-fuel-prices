@@ -15,7 +15,7 @@ import { chainSupersession, runAlbaniaDecisions, runKosovoRules } from "../strea
 import { runEuWeekly } from "../streams/euWeekly";
 import { composeLegacy, type HistoryEurope, type LatestEurope } from "../streams/legacy";
 import { buildTrends } from "../trends";
-import { healthAlerts, nextStatus } from "../v2/publish";
+import { euBulletinAlertDays, healthAlerts, nextStatus } from "../v2/publish";
 import { main } from "../run";
 import { acceptRecord } from "../review";
 
@@ -205,9 +205,19 @@ test("status transitions only move `since` on a state change and raise a health 
 });
 
 test("the weekly bulletin can be stale even when the provider responds successfully", () => {
-  const now = new Date("2026-12-17T10:00:00Z");
-  const reports = [{ id: "eu-weekly", status: "unchanged" as const, sourceDate: "2026-12-07", detail: "same week" }];
-  assert.match(healthAlerts(nextStatus(undefined, reports, now), reports, now).join("\n"), /newest accepted bulletin.*2026-12-07/);
+  const now = new Date("2026-11-19T10:00:00Z");
+  const reports = [{ id: "eu-weekly", status: "unchanged" as const, sourceDate: "2026-11-09", detail: "same week" }];
+  assert.match(healthAlerts(nextStatus(undefined, reports, now), reports, now).join("\n"), /newest accepted bulletin.*2026-11-09/);
+});
+
+test("the Christmas bulletin gap does not raise a stale-bulletin alert", () => {
+  const alerts = (date: string, at: string) => {
+    const now = new Date(at), reports = [{ id: "eu-weekly", status: "unchanged" as const, sourceDate: date, detail: "same week" }];
+    return healthAlerts(nextStatus(undefined, reports, now), reports, now).join("\n");
+  };
+  assert.doesNotMatch(alerts("2026-12-14", "2027-01-08T10:00:00Z"), /newest accepted bulletin/);
+  assert.match(alerts("2026-12-14", "2027-01-10T10:00:00Z"), /newest accepted bulletin/);
+  assert.equal(euBulletinAlertDays(new Date("2027-01-21T00:00:00Z")), 10);
 });
 
 test("end to end: Europe providers all fail, official and EU streams still publish; reviewed import is idempotent", async () => {

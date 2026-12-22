@@ -178,7 +178,9 @@ export async function main() {
       lines.push(...assessRegional(live.html, regional, official));
       if (result.legacy) lines.push("Legacy build marker: publication matches and build date covers latest web/data change; commit-level verification begins after next deploy.");
       const euAgeDays = Math.floor((Date.now() - Date.parse(`${live.euAsOf}T00:00:00Z`)) / 86_400_000);
-      if (euAgeDays > Number(process.env.SOURCE_AGE_WARNING_DAYS || 10)) {
+      const day = new Date();
+      const holiday = (day.getUTCMonth() === 11 && day.getUTCDate() >= 15) || (day.getUTCMonth() === 0 && day.getUTCDate() <= 20);
+      if (euAgeDays > Number(process.env.SOURCE_AGE_WARNING_DAYS || (holiday ? 26 : 10))) {
         const warning = `EU reference week is ${euAgeDays} days old; website and repository agree. Review the Weekly Oil Bulletin stream separately.`;
         lines.push(`::error::${warning}`);
       }

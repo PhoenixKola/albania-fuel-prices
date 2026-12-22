@@ -57,3 +57,14 @@ test("Albanian ceilings are historical after the government closed its board", (
   assert.equal(resolveRegionalPrice("Albania", "diesel", 100, Date.parse("2027-04-01T12:00:00Z")), null);
   assert.equal(regionalNoticeExpired(regionalNotices("AL", after)[0], after), true);
 });
+
+test("Albania pump-price reports are labelled as such and age out after two weeks", () => {
+  const pump = { market: "AL", date: "2026-12-21", tier: "reported-pump", daily: false, scope: "retail", currency: "ALL", unit: "L", reviewedOn: "2026-12-21",
+    prices: { diesel: "176" }, sources: [{ publisher: "RTSH", url: "https://rtsh.al/a" }, { publisher: "ATA", url: "https://ata.gov.al/b" }] } as const;
+  const row = { ...pump, prices: { ...pump.prices }, sources: [...pump.sources] };
+  assert.equal(regionalLabel(row, "en"), "Reported pump price");
+  assert.equal(regionalLabel(row, "sq"), "Çmim i raportuar në pompë");
+  assert.match(regionalScope(row, "en"), /vary by station/);
+  assert.equal(regionalNoticeExpired(row, Date.parse("2027-01-04T12:00:00Z")), false);
+  assert.equal(regionalNoticeExpired(row, Date.parse("2027-01-05T12:00:00Z")), true);
+});
