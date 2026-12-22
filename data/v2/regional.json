@@ -3,6 +3,33 @@
   "notices": [
     {
       "market": "XK",
+      "date": "2026-12-22",
+      "tier": "authority-announcement",
+      "daily": true,
+      "scope": "retail",
+      "currency": "EUR",
+      "unit": "L",
+      "reviewedOn": "2026-12-22",
+      "time": "10:00",
+      "prices": {
+        "diesel": "1.54",
+        "gasoline": "1.35",
+        "gas": "0.79"
+      },
+      "sources": [
+        {
+          "publisher": "MINTI",
+          "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-22-12-2026/"
+        }
+      ],
+      "document": {
+        "url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy-12-1024x960.jpg",
+        "sha256": "3b148401fe2107416178401c0901b30d472d69d31cf5ae3db862df2670e72669",
+        "method": "ocr-validated"
+      }
+    },
+    {
+      "market": "XK",
       "date": "2026-12-20",
       "through": "2026-12-21",
       "tier": "authority-announcement",
@@ -296,8 +323,7 @@
     "date": "2026-12-15"
   },
   "xkLead": {
-    "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-datat-20-21-12-2026/",
-    "date": "2026-12-20",
-    "through": "2026-12-21"
+    "url": "https://minti.rks-gov.net/news/cmimet-e-derivateve-te-naftes-per-daten-22-12-2026/",
+    "date": "2026-12-22"
   }
 }
