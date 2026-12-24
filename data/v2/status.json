@@ -20,10 +20,10 @@
       "detail": "Price board closed on 2026-12-18. Earlier decisions are historical."
     },
     "xk-rules": {
-      "status": "unavailable",
+      "status": "ok",
       "since": "2026-12-24",
       "source_date": "2026-12-07",
-      "detail": "MINTI sitemap check failed: fetch failed"
+      "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
     },
     "xk-daily-ceilings": {
       "status": "quarantined",
