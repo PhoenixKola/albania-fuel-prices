@@ -1,4 +1,4 @@
-import { diesel, euros, notice } from "./reference";
+import { TEST_NOW, diesel, euros, notice } from "./reference";
 import { expect, test, type Page } from "@playwright/test";
 import { tripSearch } from "../../src/utils/trip";
 
@@ -7,7 +7,7 @@ const origin = "https://karburantisot.com";
 test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 async function isolate(page: Page, options: { noPrices?: boolean; reducedMotion?: boolean } = {}) {
   // Keep historical calculator regression fixtures at a fixed date before the board closure.
-  await page.clock.setFixedTime(new Date("2026-12-17T12:00:00Z"));
+  await page.clock.setFixedTime(TEST_NOW);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {

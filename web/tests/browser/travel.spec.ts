@@ -1,5 +1,5 @@
 import { formatDate } from "../../src/utils/localeFormat";
-import { diesel, euros, greece, roundTrip } from "./reference";
+import { FAR_FUTURE, TEST_NOW, diesel, euros, greece, greeceNewest, roundTrip } from "./reference";
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -10,7 +10,7 @@ const origin = "https://karburantisot.com";
 test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 async function isolate(page: Page, options: { blockedAds?: boolean; noFx?: boolean; noPrices?: boolean; advertising?: boolean | null } = {}) {
   // Keep historical calculator regression fixtures at a fixed date before the board closure.
-  await page.clock.setFixedTime(new Date("2026-12-17T12:00:00Z"));
+  await page.clock.setFixedTime(TEST_NOW);
   const counters = { adScripts: 0, bannerScripts: 0, adsenseScripts: 0, analytics: 0, errors: [] as string[] };
   if (options.advertising !== null) {
     await page.addInitScript((advertising) => localStorage.setItem("karburanti-privacy-v1", JSON.stringify({ version: 1, necessary: true, advertising })), options.advertising ?? false);
@@ -280,14 +280,14 @@ test("dropdown options can be selected by touch on a narrow screen", async ({ br
 
 test("missing price and FX, stale dates and offline data stay explicit", async ({ page }) => {
   const counters = await isolate(page, { noFx: true });
-  await page.clock.setFixedTime(new Date("2035-01-01T12:00:00Z"));
+  await page.clock.setFixedTime(FAR_FUTURE);
   await page.goto(origin + "/trip-cost-calculator");
   await expect(page.locator(".tripTotal")).toHaveText("—");
   await expect(page.locator(".tripBreakdown")).toContainText("Price unavailable");
   await expect(page.getByText("A full budget needs a price", { exact: false })).toBeVisible();
   await page.getByRole("combobox", { name: "Country", exact: true }).click();
   await page.getByRole("option", { name: "Greece", exact: true }).click();
-  await expect(page.locator(".tripTotal")).toHaveText(euros(greece.diesel_eur! * 7));
+  await expect(page.locator(".tripTotal")).toHaveText(euros(greeceNewest.diesel_eur! * 7));
   await expect(page.getByText("use an approximate rate", { exact: false })).toBeVisible();
   await expect(page.getByText("These reference prices may be out of date", { exact: false }).first()).toBeVisible();
   expect(counters.errors).toEqual([]);
