@@ -4,7 +4,7 @@
     "europe": {
       "status": "disabled",
       "since": "2026-12-11",
-      "source_date": "2026-12-14",
+      "source_date": "2026-12-21",
       "detail": "Retired: no legacy Europe provider has verified automation and redistribution rights. data/latest.json stays frozen for installed apps; the website uses the EU Weekly Oil Bulletin."
     },
     "kosovo-reference": {
@@ -20,10 +20,10 @@
       "detail": "Price board closed on 2026-12-18. Earlier decisions are historical."
     },
     "xk-rules": {
-      "status": "ok",
-      "since": "2026-12-11",
+      "status": "unavailable",
+      "since": "2026-12-24",
       "source_date": "2026-12-07",
-      "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
+      "detail": "MINTI sitemap check failed: fetch failed"
     },
     "xk-daily-ceilings": {
       "status": "quarantined",
