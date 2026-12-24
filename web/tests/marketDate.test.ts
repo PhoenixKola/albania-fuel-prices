@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { LatestEurope } from "../src/models/fuel";
 import { marketDate, describeMarketDate, marketSource } from "../src/models/marketDate";
-import { renderHomeSnapshot, renderRankingsTable, renderCountryPriceSection, type PriceContext } from "../scripts/priceData";
 
 const data: LatestEurope = {
   region: "Europe", unit: "EUR_per_liter", as_of: "2026-11-16",
@@ -40,38 +39,10 @@ test("an unverified market is not credited to the feed-wide source", () => {
   assert.match(marketSource(row("Kosovo"), data, "en").name ?? "", /source unverified/);
 });
 
-function context(): PriceContext {
-  const prices = new Map(data.countries.map((c) => [c.country, { petrol: c.gasoline95_eur, diesel: c.diesel_eur, lpg: c.lpg_eur }]));
-  return { ok: true, latest: data, asOf: data.as_of, asOfLabel: "16 November 2026", source: data.source, sourceUrl: data.source_url, allPerEur: null, prices, trendDates: [], trends: {} };
-}
-
-test("static homepage and ranking tables qualify markets with their own date and drop 'Today's'", () => {
-  const home = renderHomeSnapshot(context());
-  assert.ok(!home.includes("Today's"));
-  assert.match(home, /EU reference prices at a glance \(week of 16 November 2026\)/);
-  assert.match(home, /Kosovo<\/a><br><small>Observed 20 October 2026; publication unverified<\/small>/);
-  assert.match(home, /Croatia<\/a><br><small>Unverified<\/small>/);
-  assert.match(home, /Italy<\/a><br><small>Source date 12 November 2026<\/small>/);
-  assert.ok(!/Albania<\/a><br><small>/.test(home) && !/Greece<\/a><br><small>/.test(home));
-  assert.match(renderRankingsTable(context()), /Kosovo<\/a><br><small>Observed 20 October 2026/);
-});
-
-test("a market with no licensed reference never inherits the feed date, source or a price table", () => {
+test("a market with no licensed reference never inherits the feed date or source", () => {
   const unavailable = { country: "Albania", gasoline95_eur: null, diesel_eur: null, lpg_eur: null, provenance: "unavailable" as const };
   assert.deepEqual(marketDate(unavailable, data.as_of), { status: "unavailable" });
   assert.equal(describeMarketDate(marketDate(unavailable, data.as_of), "sq").value, "Pa referencë aktuale");
   assert.deepEqual(marketSource(unavailable, data, "en"), { name: "No licensed national reference for this market", url: null });
-  const ctx = { ...context(), prices: new Map([...context().prices].filter(([name]) => name !== "Albania")) };
-  const albania = renderCountryPriceSection(ctx, { dataCountryName: "Albania", label: "Albania" });
-  assert.match(albania, /dated price notices, not from a national average/);
-  assert.match(albania, /covers EU member states only/);
-  assert.ok(!/€\d/.test(albania));
 });
 
-test("the country price note links the feed source only for markets that came from it", () => {
-  const albania = renderCountryPriceSection(context(), { dataCountryName: "Albania", label: "Albania" });
-  assert.match(albania, /<a href="https:\/\/www\.cargopedia\.net\/europe-fuel-prices"[^>]*>cargopedia\.net<\/a>/);
-  const kosovo = renderCountryPriceSection(context(), { dataCountryName: "Kosovo", label: "Kosovo" });
-  assert.ok(!kosovo.includes("cargopedia"));
-  assert.match(kosovo, /source unverified/);
-});

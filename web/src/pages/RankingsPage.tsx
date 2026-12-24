@@ -1,4 +1,6 @@
 import { RANKINGS_EXPLAINERS } from "../config/explainers";
+import { COUNTRY_EDITORIAL } from "../config/countryContent";
+import { countryPath, homePath } from "../config/localizedPaths";
 import ExplainerSections from "../components/content/ExplainerSections";
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -43,9 +45,18 @@ export default function RankingsPage({
   const [mapElement, setMapElement] = useState<HTMLDivElement | null>(null);
   const mapNear = useNearViewport(mapElement, "250px");
 
+  const countryHref = (name: string) => {
+    const editorial = COUNTRY_EDITORIAL.find((item) => item.dataCountryName === name);
+    return editorial ? countryPath(editorial.slug, lang) : null;
+  };
+  // Rows with a country page link there; the others select the country on the dashboard.
   const openCountry = (c: string) => {
     onOpen(c);
-    navigate("/");
+    if (!countryHref(c)) navigate(homePath(lang));
+  };
+  const openFromMap = (c: string) => {
+    onOpen(c);
+    navigate(countryHref(c) ?? homePath(lang));
   };
 
   return (
@@ -61,10 +72,11 @@ export default function RankingsPage({
         trends={trends}
         currentCountry={country}
         onOpen={openCountry}
+        countryHref={countryHref}
       />
 
       <div ref={setMapElement} className="deferredMap">
-        {mapNear ? <Suspense fallback={null}><EuropeChoroplethMap t={t} lang={lang} data={data} fuelType={fuelType} currentCountry={country} onOpen={openCountry} /></Suspense> : null}
+        {mapNear ? <Suspense fallback={null}><EuropeChoroplethMap t={t} lang={lang} data={data} fuelType={fuelType} currentCountry={country} onOpen={openFromMap} /></Suspense> : null}
       </div>
       <AdsterraNativeAd location="rankings-after-map" />
 

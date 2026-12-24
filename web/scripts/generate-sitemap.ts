@@ -21,6 +21,8 @@ import { loadPriceContext } from "./priceData";
 import { ROAD_ROUTES } from "../src/data/roadRoutes";
 import { pageLastmod } from "./pageLastmod";
 import { regionalUpdate } from "../src/config/regionalNotices";
+import { SQ_LOCALIZED_PUBLISHED, SQ_ROADS_PATH } from "../src/config/sqPaths";
+import { EU_COUNTRIES, sqCountryPath } from "../src/config/euCountries";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, "../dist");
@@ -61,11 +63,15 @@ async function main() {
       changefreq: "monthly" as const,
       lastmod: a.dateModified ?? a.datePublished,
     })),
-    ...ROAD_ROUTES.filter((route) => route.indexable).map((route) => ({
-      path: `/road-status/${route.slug}`,
+    ...ROAD_ROUTES.filter((route) => route.indexable).flatMap((route) => [
+      { path: `/road-status/${route.slug}`, priority: 0.7, changefreq: "weekly" as const, lastmod: route.lastCheckedAt.slice(0, 10) },
+      { path: `${SQ_ROADS_PATH}/${route.slug}`, priority: 0.6, changefreq: "weekly" as const, lastmod: [route.lastCheckedAt.slice(0, 10), SQ_LOCALIZED_PUBLISHED].sort().at(-1)! },
+    ]),
+    ...EU_COUNTRIES.filter((country) => isCountryIndexable(country.slug)).map((country) => ({
+      path: sqCountryPath(country),
       priority: 0.7,
-      changefreq: "weekly" as const,
-      lastmod: route.lastCheckedAt.slice(0, 10),
+      changefreq: "daily",
+      lastmod: [dataLastmod, SQ_LOCALIZED_PUBLISHED].sort().at(-1)!,
     })),
   ];
 

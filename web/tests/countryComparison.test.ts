@@ -1,12 +1,9 @@
-import roadScan from "../../data/road-scan.json";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { LatestEurope } from "../src/models/fuel";
 import { compareCountries, comparisonSentence } from "../src/models/countryComparison";
 import { countryPageContent } from "../src/config/countryPageContent";
 import { getCountryEditorial } from "../src/config/countryContent";
-import { ROAD_ROUTES, ROAD_DATA_CHECKED_AT } from "../src/data/roadRoutes";
-import { renderRoadRealityStatic } from "../scripts/roadRealityPrerender";
 
 const now = new Date("2026-10-20T12:00:00Z");
 const fixture: LatestEurope = {
@@ -54,19 +51,14 @@ test("source dates, staleness and Kosovo fallback provenance remain visible in s
   assert.equal(result.stale, true);
   assert.equal(result.provisional, true);
   assert.equal(result.sourceDateA, null);
+  stale.countries.push({ country: "Italy", gasoline95_eur: 2.0, diesel_eur: 1.95, lpg_eur: null });
   const greece = countryPageContent(getCountryEditorial("greece")!, stale, "en");
-  assert.match(greece.borderAdvice, /Diesel costs €0.279\/L less in Greece/);
-  assert.match(greece.borderAdvice, /Petrol 95 costs €0.052\/L more in Greece/);
+  assert.match(greece.borderAdvice, /Diesel in Greece: €0.279\/L less than Albania, €0.165\/L more than Italy\./);
+  assert.match(greece.borderAdvice, /Petrol 95 in Greece: €0.052\/L more than Albania, €0.195\/L more than Italy\./);
+  assert.match(greece.borderAdvice, /below the average of the 3 European markets in the bulletin/);
+  assert.match(greece.borderAdvice, /Source date: 12 Oct 2026\./);
   assert.equal(greece.faqs[1].answer, comparisonSentence(compareCountries(stale, "Greece", "Albania", "diesel"), "Greece", "Albania", "diesel"));
   assert.match(countryPageContent(getCountryEditorial("kosovo")!, stale, "sq").sourceTransparency, /datë e paverifikuar/);
-});
-
-test("rendering a stored road review cannot advance its review timestamp", () => {
-  const route = ROAD_ROUTES[0];
-  const before = route.lastCheckedAt;
-  renderRoadRealityStatic(route);
-  assert.equal(route.lastCheckedAt, before);
-  assert.ok([ROAD_DATA_CHECKED_AT, roadScan.checkedAt].includes(before));
 });
 
 test("an unverified market date is named in words, never shown as a bare question mark", () => {

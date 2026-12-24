@@ -4,6 +4,7 @@ import type { Lang } from "../../models/i18n";
 import { adsterraAllowed, isAdsterraRoute, isProductionHost, monetization } from "../../config/monetization";
 import { readPrivacyPreferences, writePrivacyPreferences, type AdvertisingPreference } from "../../services/privacyPreferences";
 import { AdContext } from "./AdContext";
+import { useHydrated } from "../../utils/hydration";
 
 const privacyCopy = {
   en: {
@@ -63,7 +64,9 @@ export function MonetizationProvider({ lang, locale, children }: { lang: Lang; l
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const enabled = typeof window !== "undefined" && isAdsterraRoute(pathname) &&
+  // Prerendered HTML carries neither the consent bar nor ads; both depend on this browser's stored choice.
+  const hydrated = useHydrated();
+  const enabled = hydrated && isAdsterraRoute(pathname) &&
     adsterraAllowed(monetization, window.location.hostname, advertising === true);
 
   const closePrivacy = () => {
@@ -118,7 +121,7 @@ export function MonetizationProvider({ lang, locale, children }: { lang: Lang; l
   return (
     <AdContext.Provider value={value}>
       {children}
-      {advertising === null && !privacyOpen ? (
+      {hydrated && advertising === null && !privacyOpen ? (
         <section className="privacyBar" aria-label={c.title}>
           <p>{c.short} <button type="button" className="privacyBarDetails" onClick={openPrivacy}>{c.details}</button></p>
           <div className="privacyActions">

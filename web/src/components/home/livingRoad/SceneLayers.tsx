@@ -2,7 +2,8 @@ import { useEffect, useRef, type RefObject } from "react";
 import { roadPathData, type Road } from "./roadPath";
 import { RoadMotion } from "./roadMotion";
 import { CAR_ART, type SceneArt } from "./scenes";
-import type { SceneTheme } from "./useSceneEnvironment";
+import { useHydrated } from "../../../utils/hydration";
+import { WIDE_QUERY, type SceneTheme } from "./useSceneEnvironment";
 
 type PlateProps = {
   art: SceneArt;
@@ -12,12 +13,28 @@ type PlateProps = {
   className?: string;
 };
 
+type PlateChoice = { art: SceneArt; sizes: string };
+
+/** Before hydration, starts the hero plate download that matches the visitor's theme and screen. */
+export function PlatePreload({ wide, tall }: { wide: PlateChoice; tall: PlateChoice }) {
+  const hydrated = useHydrated();
+  if (hydrated) return null;
+  const pick = (choice: PlateChoice) => ({ day: choice.art.day.avif, dusk: choice.art.dusk.avif, sizes: choice.sizes });
+  const config = JSON.stringify({ query: WIDE_QUERY, wide: pick(wide), tall: pick(tall) }).replace(/</g, "\\u003c");
+  const code = `(function(){try{var c=${config},p=matchMedia(c.query).matches?c.wide:c.tall,l=document.createElement("link");`
+    + `l.rel="preload";l.as="image";l.type="image/avif";l.fetchPriority="high";l.imageSizes=p.sizes;`
+    + `l.imageSrcset=document.documentElement.dataset.theme==="light"?p.day:p.dusk;document.head.appendChild(l)}catch(e){}})()`;
+  return <script dangerouslySetInnerHTML={{ __html: code }} />;
+}
+
 /** The photographic plate, painted over its own blurred placeholder so the scene is never blank. */
 export function ScenePlate({ art, theme, sizes, priority = false, className = "" }: PlateProps) {
   const pic = art[theme];
+  // Prerendered HTML cannot know the theme, so it shows only the placeholder, which CSS matches to the theme.
+  const hydrated = useHydrated();
   return (
-    <div className={`lrPlate ${className}`} style={{ ["--lr-ph" as string]: `url("${art.placeholder[theme]}")` }} aria-hidden="true">
-      <picture key={pic.fallback}>
+    <div className={`lrPlate ${className}`} style={{ ["--lr-ph-day" as string]: `url("${art.placeholder.day}")`, ["--lr-ph-dusk" as string]: `url("${art.placeholder.dusk}")` }} aria-hidden="true">
+      {hydrated ? <picture key={pic.fallback}>
         <source type="image/avif" srcSet={pic.avif} sizes={sizes} />
         <img
           srcSet={pic.webp}
@@ -28,7 +45,7 @@ export function ScenePlate({ art, theme, sizes, priority = false, className = ""
           fetchPriority={priority ? "high" : "auto"}
           loading={priority ? "eager" : "lazy"}
         />
-      </picture>
+      </picture> : null}
     </div>
   );
 }
@@ -78,18 +95,21 @@ export function RoadCar({ road, carBase, progress, theme, trailRef }: CarProps) 
   }, [progress]);
 
   const art = CAR_ART[theme];
+  const hydrated = useHydrated();
   return (
     <div ref={carRef} className="lrCar" data-facing="left" style={{ ["--car-base" as string]: carBase }} aria-hidden="true">
       <div className="lrCarBody">
         <span className="lrCarShadow" />
-        <picture>
-          <source type="image/avif" srcSet={art.avif} />
-          <img className="lrCarImg" src={art.webp} alt="" decoding="async" draggable={false} />
-        </picture>
-        <picture>
-          <source type="image/avif" srcSet={art.avif} />
-          <img className="lrCarImg is-mirrored" src={art.webp} alt="" decoding="async" draggable={false} />
-        </picture>
+        {hydrated ? <>
+          <picture>
+            <source type="image/avif" srcSet={art.avif} />
+            <img className="lrCarImg" src={art.webp} alt="" decoding="async" draggable={false} />
+          </picture>
+          <picture>
+            <source type="image/avif" srcSet={art.avif} />
+            <img className="lrCarImg is-mirrored" src={art.webp} alt="" decoding="async" draggable={false} />
+          </picture>
+        </> : null}
       </div>
     </div>
   );

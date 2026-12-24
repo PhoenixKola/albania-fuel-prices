@@ -240,7 +240,7 @@
   font-weight: 680;
   line-height: 1.35;
 }
-.editorialTocLinks a span { color: var(--ed-faint); font-size: 11px; letter-spacing: 0.08em; }
+.editorialTocLinks a span { color: var(--ed-faint); font-size: 12px; letter-spacing: 0.08em; }
 .editorialTocLinks a:hover,
 .editorialTocLinks a.isActive { color: var(--ed-ink); background: color-mix(in srgb, var(--ed-accent) 10%, transparent); }
 .editorialTocLinks a.isActive span { color: var(--ed-accent); }
@@ -319,7 +319,7 @@
 
 .editorialMetricGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .editorialMetric { min-width: 0; padding: 16px; border: 1px solid var(--ed-line); border-radius: 12px; background: var(--ed-surface-2); }
-.editorialMetric span { display: block; color: var(--ed-faint); font-size: 11px; font-weight: 850; letter-spacing: 0.06em; text-transform: uppercase; }
+.editorialMetric span { display: block; color: var(--ed-faint); font-size: 12px; font-weight: 850; letter-spacing: 0.06em; text-transform: uppercase; }
 .editorialMetric strong { display: block; margin-top: 9px; color: var(--ed-ink); font-size: clamp(19px, 2vw, 27px); line-height: 1.05; letter-spacing: -0.045em; white-space: nowrap; overflow-wrap: normal; }
 .editorialMetric small { display: block; margin-top: 7px; color: var(--ed-muted); font-size: 12px; line-height: 1.4; }
 
@@ -422,7 +422,7 @@
 }
 .countryPriceTile > span { font-size: 12px; font-weight: 800; }
 .countryPriceTile > strong { color: var(--ed-ink); font-size: clamp(25px, 3vw, 36px); letter-spacing: -0.045em; }
-.countryPriceTile > small { color: var(--ed-faint); font-size: 11px; font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase; }
+.countryPriceTile > small { color: var(--ed-faint); font-size: 12px; font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase; }
 .countryPriceTile.isSelected { color: var(--ed-accent-ink); border-color: var(--ed-accent); background: var(--ed-accent); box-shadow: 0 15px 35px color-mix(in srgb, var(--ed-accent) 18%, transparent); }
 .countryPriceTile.isSelected > strong,
 .countryPriceTile.isSelected > small { color: inherit; }
@@ -884,7 +884,7 @@
   border-radius: 50%;
   color: var(--ed-accent);
   background: var(--ed-surface-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.08em;
 }

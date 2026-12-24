@@ -6,7 +6,7 @@ import { ROAD_ROUTES, getRoadRoute } from "../src/data/roadRoutes";
 import { ROAD_STATUSES } from "../src/models/road";
 import { countRouteStatuses, formatRoadMetricTimestamp, roadFreshness, roadSourceAgeLabel, routeShareText } from "../src/utils/roadReality";
 import { roadRouteDescription, roadRouteTitle } from "../src/utils/roadSeo";
-import { buildRoadRealityPrerenderRoutes, renderRoadRealityStatic } from "../scripts/roadRealityPrerender";
+import { buildRoadRealityPrerenderRoutes } from "../scripts/roadRealityPrerender";
 import { readMonetizationConfig } from "../src/config/monetization";
 
 test("Road Reality seeds a bounded, unique, conservatively sourced route set", () => {
@@ -53,25 +53,16 @@ test("freshness labels today, yesterday, recent, stale and invalid records centr
   assert.deepEqual(formatRoadMetricTimestamp("2026-09-10T08:43:00+02:00"), { date: "10 Sept 2026", time: "08:43 CEST" });
 });
 
-test("route-specific static pages contain useful provenance, safe wording, metadata and stable links", () => {
+test("route-specific pages carry useful metadata, safe share wording and stable links", () => {
   const route = getRoadRoute("tirana-korce");
   assert.ok(route);
-  const html = renderRoadRealityStatic(route);
-  assert.match(html, /Albania Road Conditions &amp; Route Status/);
-  assert.match(html, /Tirana → Korçë/);
-  assert.match(html, /Albanian State Police/);
-  assert.match(html, /Calculate fuel cost/);
-  assert.match(html, /View source/);
-  assert.match(html, /does not query road authorities in real time/);
-  assert.doesNotMatch(html, /safe to drive|definitely open|safe road/i);
   assert.equal(countRouteStatuses(route).RESTRICTED, 1);
   assert.match(routeShareText(route, "https://karburantisot.com/road-status/tirana-korce"), /RESTRICTED/);
   assert.match(roadRouteTitle(route), /Tirana to Korçë Road Conditions/);
   assert.ok(roadRouteDescription(route).length >= 80 && roadRouteDescription(route).length <= 160);
 
   const pages = buildRoadRealityPrerenderRoutes();
-  assert.equal(pages.length, ROAD_ROUTES.length + 1);
-  assert.ok(pages.some((page) => page.path === "/road-status"));
+  assert.equal(pages.length, ROAD_ROUTES.length * 2);
   for (const item of ROAD_ROUTES) {
     const page = pages.find((candidate) => candidate.path === `/road-status/${item.slug}`);
     assert.ok(page);

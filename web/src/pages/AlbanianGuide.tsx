@@ -6,6 +6,7 @@ import RegionalBrief from "../components/fuel/RegionalBrief";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 import { formatNumber } from "../utils/localeFormat";
 import NoticeShare from "../components/content/NoticeShare";
+import { AL_BOARD_CLOSURE } from "../../../shared/albaniaBoard";
 
 function FuelReading({ page }: { page: typeof fuelPages[number] }) {
   const [litres, setLitres] = useState(String(page.litres));
@@ -61,13 +62,18 @@ export default function AlbanianGuide({ path }: {path:string}) {
       {row && <NoticeShare row={row} lang="sq" />}
     </>}
     {path === SQ_BOARD && <>
-      <section><h2>Si lexohet vendimi?</h2>
-        <ol><li>Gjej datën dhe orën e hyrjes në fuqi. Data e shkrimit të një lajmi mund të jetë tjetër.</li>
-        <li>Zgjidh kolonën e shitjes me pakicë për furnizim në stacion. Shitja me shumicë i referohet një transaksioni tjetër.</li>
-        <li>Kontrollo njësinë dhe specifikimin e karburantit. Çmimi tavan është kufiri i përcaktuar në vendim, jo mesatarja që paguajnë drejtuesit.</li></ol>
-        <p><a href="https://www.dogana.gov.al/c/172/njoftime">Njoftimet e Doganës Shqiptare ↗︎</a> · <a href="https://financa.gov.al/">Ministria e Financave ↗︎</a></p>
+      <section><h2>Bordi u mbyll më 18 dhjetor 2026</h2>
+        <p>Këshilli i Ministrave i dha fund situatës së veçantë në tregun e hidrokarbureve. Bordi i Transparencës nuk cakton më çmime tavan, ndaj kompanitë i vendosin vetë çmimet në pompë. Vendimi i fundit i Bordit mbeti në fuqi deri më 17 dhjetor.</p>
+        <p>Çmimi mund të ndryshojë nga një stacion në tjetrin. Kontrollo tabelën e pompës para furnizimit dhe krahaso të njëjtin karburant. Kur dy media të pavarura raportojnë çmimet në pompë, i shtojmë këtu me datë dhe burim.</p>
+        <p><a href={AL_BOARD_CLOSURE.source}>Vendimi i Këshillit të Ministrave, 18 dhjetor 2026 ↗︎</a></p>
       </section>
       <RegionalBrief market="AL" lang="sq" compact />
+      <section><h2>Si lexoheshin vendimet e Bordit</h2>
+        <ol><li>Data dhe ora e hyrjes në fuqi shënohej në vendim. Data e një lajmi mund të ishte tjetër.</li>
+        <li>Për furnizim në stacion vlente kolona e shitjes me pakicë. Shitja me shumicë i referohej një transaksioni tjetër.</li>
+        <li>Çmimi tavan ishte kufiri i lejuar, jo mesatarja që paguanin drejtuesit.</li></ol>
+        <p><a href="https://www.dogana.gov.al/c/172/njoftime">Njoftimet e Doganës Shqiptare ↗︎</a> · <a href="https://financa.gov.al/">Ministria e Financave ↗︎</a></p>
+      </section>
       <section><h2>Dokumenti zyrtar në arkiv</h2><p>Kur një raportim është më i ri se dokumenti i verifikuar, të dy paraqiten veçmas. Nuk supozojmë se dokumenti i arkivit është ende në fuqi.</p>
       <OfficialRegulationCard market="AL" lang="sq" /></section>
     </>}

@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run generate && tsc -b && vite build && npm run prerender && npm run sitemap && npm run validate:seo",
+    "build": "npm run generate && tsc -b && vite build && npm run build:ssr && npm run prerender && npm run sitemap && npm run validate:seo",
     "build:vite": "tsc -b && vite build",
+    "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist-ssr",
     "generate": "tsx scripts/generateAnalysis.ts",
     "prerender": "tsx --tsconfig tsconfig.app.json scripts/prerender.ts",
     "sitemap": "tsx scripts/generate-sitemap.ts",

@@ -3,6 +3,7 @@ import { ALBANIAN_ENABLED } from "../../config/features";
 import { travelLabels } from "../../config/travelLabels";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { homePath, rankingsPath, roadPath } from "../../config/localizedPaths";
 import type { Lang } from "../../models/i18n";
 import type { Theme } from "../../models/theme";
 import type { Currency } from "../../models/currency";
@@ -196,8 +197,8 @@ export default function Navbar({
   // Direct destinations come first; expandable planning and discovery menus
   // form a separate group beside them.
   const navLinks = [
-    { to: "/", label: c.prices, icon: "prices" },
-    { to: "/road-status", label: c.roads, icon: "roads" },
+    { to: homePath(lang), label: c.prices, icon: "prices" },
+    { to: roadPath(lang), label: c.roads, icon: "roads" },
   ] satisfies NavItem[];
 
   const planLinks = [
@@ -210,7 +211,7 @@ export default function Navbar({
   const exploreGroups = [
     { label: c.market, links: [
       { to: "/compare", label: t.navCompare, icon: "compare" },
-      { to: "/rankings", label: t.navRankings, icon: "ranking" },
+      { to: rankingsPath(lang), label: t.navRankings, icon: "ranking" },
       { to: "/market-report", label: c.marketReport, icon: "report" },
       { to: "/insights", label: c.insights, icon: "insights" },
     ] },
@@ -287,7 +288,7 @@ export default function Navbar({
   return (
     <nav className={`navbar${lang === "sq" ? " navbarSq" : ""}`} ref={menuRef}>
       <div className="navbarInner">
-        <Link to="/" className="brand">
+        <Link to={homePath(lang)} className="brand">
           <img className="logoImg" src={logoSrc} alt="" aria-hidden="true" width="44" height="44" decoding="async" />
           <div className="hgroup">
             <span className="h1">{t.title}</span>

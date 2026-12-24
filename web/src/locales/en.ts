@@ -1,5 +1,5 @@
 export const en = {
-  title: "Fuel Today",
+  title: "Karburanti Sot",
   subtitleAsOf: (d: string) => `EU prices ${d}`,
   subtitleLoading: "Loading latest data…",
   region: (r: string) => `Region: ${r}`,

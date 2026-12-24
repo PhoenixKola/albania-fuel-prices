@@ -444,6 +444,7 @@ test("public language picker restores and persists Albanian on desktop and mobil
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "sq");
   await page.goto(`${origin}/road-status/shkoder-theth`);
+  await expect(page).toHaveURL(`${origin}/sq/gjendja-e-rrugeve/shkoder-theth`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kushtet dhe statusi i rrugëve në Shqipëri");
   await expect(page.getByRole("button", { name: "Kontrollo itinerarin", exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Shiko burimin", exact: false }).first()).toBeVisible();
@@ -451,6 +452,7 @@ test("public language picker restores and persists Albanian on desktop and mobil
   await page.locator(".hamburgerBtn").click();
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveURL(`${origin}/road-status/shkoder-theth`);
   expect(counters.errors).toEqual([]);
 });
 
@@ -569,7 +571,7 @@ test("built pages work without JavaScript and expose canonical, schema, sitemap 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}${path}`);
     await expect(page.locator("body")).toContainText(formatDate(latest.as_of, "en"));
     const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() ?? "{}");
-    expect(schema.url).toBe(`${origin}${path}`);
+    expect(schema["@graph"][0].url).toBe(`${origin}${path}`);
     expect(sitemap).toContain(`${origin}${path}`);
     if (await page.locator(".rentalReferral").count()) {
       await expect(page.locator(".rentalReferral a")).toHaveAttribute("rel", "sponsored noopener");
@@ -587,7 +589,7 @@ test("built pages work without JavaScript and expose canonical, schema, sitemap 
   await expect(page.locator("body")).toContainText("Albanian State Police");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}${roadPath}`);
   const roadSchema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() ?? "{}");
-  expect(roadSchema.url).toBe(`${origin}${roadPath}`);
+  expect(roadSchema["@graph"][0].url).toBe(`${origin}${roadPath}`);
   expect(sitemap).toContain(`${origin}${roadPath}`);
 
   await page.goto(`${origin}/road-status/tirana-durres`);

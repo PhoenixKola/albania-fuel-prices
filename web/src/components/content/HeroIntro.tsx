@@ -5,14 +5,17 @@ import type { CountryPrices, FuelType, LatestEurope } from "../../models/fuel";
 import type { TDict } from "../../locales";
 import type { Currency } from "../../models/currency";
 import type { FxRates } from "../../utils/currency";
-import { RoadCar, RouteTrail, ScenePlate } from "../home/livingRoad/SceneLayers";
+import { PlatePreload, RoadCar, RouteTrail, ScenePlate } from "../home/livingRoad/SceneLayers";
 import { StationBoard, StationSignals } from "../home/livingRoad/StationBoard";
 import { boardDating } from "../home/livingRoad/boardModel";
 import { TALL_SCENE, WIDE_SCENE, pct, type Rect, type StationScene } from "../home/livingRoad/scenes";
 import { useSceneLayout, useSceneTheme } from "../home/livingRoad/useSceneEnvironment";
+import { useHydrated } from "../../utils/hydration";
 import { prefersReducedMotion } from "../home/livingRoad/roadMotion";
 
 // Dev-only scene lab (?lab). The DEV constant lets the production build drop the chunk entirely.
+const WIDE_PLATE_SIZES = "max(100vw, 1100px)";
+const TALL_PLATE_SIZES = "100vw";
 const LivingRoadLab = import.meta.env.DEV ? lazy(() => import("../home/livingRoad/LivingRoadLab")) : null;
 const labRequested = () => LivingRoadLab != null && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("lab");
 
@@ -102,20 +105,20 @@ export default function HeroIntro(props: HeroIntroProps) {
   const layout = useSceneLayout();
   const scene = layout === "wide" ? WIDE_SCENE : TALL_SCENE;
   const trailRef = useRef<SVGPathElement>(null);
-  const [opening] = useState(claimOpening);
+  const hydrated = useHydrated();
+  // The opening plays only when the hero mounts in the browser, not when React adopts prerendered HTML.
+  const [opening] = useState(() => hydrated && claimOpening());
   const [ready, setReady] = useState(false);
-  const [lab] = useState(labRequested);
+  const lab = hydrated && labRequested();
   const [labProgress, setLabProgress] = useState<number | null>(null);
   const { shown } = boardDating({ data, selected, lang, freshness });
 
   useEffect(() => {
-    // The boot guard in index.html waits for this flag; the plate's own blurred
-    // placeholder means the first exposed frame already shows the scene.
     const frame = window.requestAnimationFrame(() => setReady(true));
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const plateSizes = layout === "wide" ? "max(100vw, 1100px)" : "100vw";
+  const plateSizes = layout === "wide" ? WIDE_PLATE_SIZES : TALL_PLATE_SIZES;
   const pumpCode = PUMP_CODE[model.fuelType];
 
   const head = (
@@ -155,6 +158,7 @@ export default function HeroIntro(props: HeroIntroProps) {
     >
       {layout === "wide" ? <div className="lrHeroCopy">{head}{body}</div> : head}
 
+      <PlatePreload wide={{ art: WIDE_SCENE.art, sizes: WIDE_PLATE_SIZES }} tall={{ art: TALL_SCENE.art, sizes: TALL_PLATE_SIZES }} />
       <div className="lrScene">
         <div className="lrBand">
           <div className="lrStage">

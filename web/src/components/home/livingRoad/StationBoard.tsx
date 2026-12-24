@@ -84,7 +84,7 @@ export function StationBoard(props: StationBoardProps) {
             <TripSelect label={c.market} value={model.country} options={countries.map((country) => ({ value: country, label: countryLabel(country, lang) }))} onChange={onSelectCountry} />
           </div>
         </div>
-        <span className={`lrBoardBadge lrBoardBadge-${busy || market ? "unknown" : shown.state}`}>{notice ? regionalDateRange(notice, lang) : market ? "—" : busy ? "…" : shown.shortLabel}</span>
+        <span className={`lrBoardBadge lrBoardBadge-${busy || market ? "unknown" : shown.state}`}>{notice ? <time dateTime={notice.date}>{regionalDateRange(notice, lang)}</time> : market ? "—" : busy ? "…" : shown.shortLabel}</span>
       </div>
 
       <div className="lrBoardRows">

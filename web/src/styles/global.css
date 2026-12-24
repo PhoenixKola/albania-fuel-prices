@@ -317,7 +317,7 @@ input {
   display: block;
   margin: 0 8px 7px;
   color: var(--primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.3;
@@ -497,7 +497,7 @@ input {
 .mobileMenuSubgroupTitle {
   padding: 0 12px 3px;
   color: var(--primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4533,6 +4533,8 @@ input {
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 
+a.rankingTableRow { text-decoration: none; font: inherit; }
+
 .rankingTableRow:hover {
   border-color: rgba(20, 184, 166, 0.45);
   transform: translateY(-1px);
@@ -4841,3 +4843,10 @@ input {
 .compareExample .shareButton { margin-top: 0; }
 .rankingTitle, .contentPageTitle { text-wrap: balance; }
 .rankingSub { line-height: 1.55; }
+
+/* Standalone text links get a 24px-plus hit area; inline padding does not change line layout. */
+.lrHeroLinks a, .roadSourceCard > a, .ksReading a, .roadEntry > a, .inlineLink, .contactPanelLinks a, .editorialCallout > div > a, .prerenderBrand {
+  padding-block: 5px;
+}
+.tripCheckbox input { width: 22px; height: 22px; }
+.tripSelectTrigger { min-height: 28px; }

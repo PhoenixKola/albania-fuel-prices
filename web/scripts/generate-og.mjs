@@ -29,7 +29,7 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
     KARBURANTI SOT
   </text>
   <text x="132" y="270" fill="#f8fafc" font-family="Inter, Arial, sans-serif" font-size="82" font-weight="800">
-    Fuel Today
+    Karburanti Sot
   </text>
   <text x="132" y="332" fill="#cbd5e1" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="600">
     Live fuel prices, trends, rankings and nearby stations

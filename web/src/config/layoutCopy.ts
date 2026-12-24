@@ -1,7 +1,7 @@
 export const layoutCopy = {
   en: {
     prices: "Prices", plan: "Plan", roads: "Roads", tools: "Tools", tripCalculator: "Trip Calculator", roadStatus: "Road Status", marketReport: "Market report", insights: "Insights", explore: "Explore", market: "Market", games: "Games", guides: "Guides & data", company: "About", countries: "Countries", more: "More", allCountries: "All countries →",
-    planMenu: "Journey planning menu", exploreMenu: "Explore Fuel Today", toolsMenu: "Tools menu", gamesMenu: "Games menu", guidesMenu: "Guides menu", aboutMenu: "About menu", toggleTheme: "Toggle theme", toggleMenu: "Toggle menu", light: "Light mode", dark: "Dark mode",
+    planMenu: "Journey planning menu", exploreMenu: "Explore Karburanti Sot", toolsMenu: "Tools menu", gamesMenu: "Games menu", guidesMenu: "Guides menu", aboutMenu: "About menu", toggleTheme: "Toggle theme", toggleMenu: "Toggle menu", light: "Light mode", dark: "Dark mode",
     delayed: "EU bulletin delayed · week of", updated: "EU reference week", markets: "EU member states", history: "weekly bulletins", data: "How we collect data", android: "Android app", legal: "Legal", methodology: "methodology",
     finePrint: "Prices are country-level reference values compiled from public sources and are not guaranteed pump prices. Historical ranges, volatility and percentile figures are calculated from the European Commission's weekly series. See our",
   },

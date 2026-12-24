@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import latest from "../../data/latest.json";
 import type { LatestEurope } from "../src/models/fuel";
-import { albaniaSqModel, albaniaAlternates, pairedAlbaniaPath, SQ_ALBANIA_PATH, EN_ALBANIA_PATH, sqAlbaniaSchema, sqDate } from "../src/config/localizedAlbania";
+import { languageAlternates, pairedPath } from "../src/config/localizedPaths";
+import { albaniaSqModel, SQ_ALBANIA_PATH, EN_ALBANIA_PATH, sqAlbaniaSchema, sqDate } from "../src/config/localizedAlbania";
 import AlbaniaSqPage from "../src/pages/AlbaniaSqPage";
 
 const now = new Date("2026-11-15T12:00:00Z");
@@ -45,11 +46,13 @@ test("lek estimates require a plausible rate and recent valid rate date", () => 
 });
 
 test("only the genuine paired URLs advertise reciprocal languages", () => {
-  assert.equal(pairedAlbaniaPath(SQ_ALBANIA_PATH), EN_ALBANIA_PATH);
-  assert.equal(pairedAlbaniaPath(EN_ALBANIA_PATH), SQ_ALBANIA_PATH);
-  assert.deepEqual(albaniaAlternates(SQ_ALBANIA_PATH), albaniaAlternates(EN_ALBANIA_PATH));
-  assert.equal(pairedAlbaniaPath("/fuel-prices/kosovo"), "/sq/cmimet-e-karburanteve-kosove");
-  assert.deepEqual(albaniaAlternates("/"), []);
+  assert.equal(pairedPath(SQ_ALBANIA_PATH), EN_ALBANIA_PATH);
+  assert.equal(pairedPath(EN_ALBANIA_PATH), SQ_ALBANIA_PATH);
+  assert.deepEqual(languageAlternates(SQ_ALBANIA_PATH), languageAlternates(EN_ALBANIA_PATH));
+  assert.equal(pairedPath("/fuel-prices/kosovo"), "/sq/cmimet-e-karburanteve-kosove");
+  assert.deepEqual(languageAlternates("/"), [{ lang: "en", path: "/" }, { lang: "sq", path: "/sq" }, { lang: "x-default", path: "/" }]);
+  assert.equal(pairedPath("/fuel-prices/germany"), "/sq/cmimet-e-karburanteve-ne-gjermani");
+  assert.deepEqual(languageAlternates("/fuel-prices/montenegro"), []);
 });
 
 test("border comparisons name the fuel and reject Kosovo's collection-only date", () => {

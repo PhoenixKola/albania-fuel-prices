@@ -82,10 +82,6 @@ type EditorialCopy = {
     compareCta: string;
     notFoundTitle: string;
     notFoundText: string;
-    higher: (fuel: string, value: string) => string;
-    lower: (fuel: string, value: string) => string;
-    close: (fuel: string) => string;
-    comparisonMissing: (fuel: string) => string;
     fresh: string;
     stale: string;
     dataUpdated: (date: string) => string;
@@ -246,7 +242,7 @@ const en: EditorialCopy = {
     trend: (country) => `${country} price movement`,
     trendIntro: (country) => `Switch fuel type to read the latest available trend for ${country}. The chart uses the same weekly Commission series as the market report.`,
     market: (country) => `How the ${country} market works`,
-    comparison: (country) => `How ${country} compares with Albania`,
+    comparison: (country) => `How ${country} compares with nearby countries`,
     albaniaReference: "Albania as the reference market",
     travel: "Routes and driving relevance",
     fuels: (country) => `Reading petrol, diesel, and LPG in ${country}`,
@@ -260,10 +256,6 @@ const en: EditorialCopy = {
     compareCta: "Compare countries",
     notFoundTitle: "Country briefing not found",
     notFoundText: "This country address does not match a supported market briefing.",
-    higher: (fuel, value) => `${fuel} is ${value} EUR/L higher than Albania.`,
-    lower: (fuel, value) => `${fuel} is ${value} EUR/L lower than Albania.`,
-    close: (fuel) => `${fuel} matches Albania at the published EUR/L precision.`,
-    comparisonMissing: (fuel) => `${fuel}: comparison unavailable because one reading is missing.`,
     fresh: "Weekly EU reference",
     stale: "Older source date",
     dataUpdated: (date) => `Source date ${date}`,
@@ -400,7 +392,7 @@ const sq: EditorialCopy = {
     trend: (country) => `Lëvizja e çmimeve në ${country}`,
     trendIntro: (country) => `Ndrysho llojin e karburantit për të parë trendin e fundit në ${country}. Grafiku përdor të njëjtën seri javore të Komisionit si raporti i tregut.`,
     market: (country) => `Si funksionon tregu në ${country}`,
-    comparison: (country) => `Si krahasohet ${country} me Shqipërinë`,
+    comparison: () => "Krahasimi me vendet fqinje",
     albaniaReference: "Shqipëria si treg reference",
     travel: "Rrugët dhe rëndësia për drejtimin",
     fuels: (country) => `Si të lexosh benzinën, naftën dhe LPG-në në ${country}`,
@@ -414,10 +406,6 @@ const sq: EditorialCopy = {
     compareCta: "Krahaso shtetet",
     notFoundTitle: "Raporti i shtetit nuk u gjet",
     notFoundText: "Kjo adresë nuk përputhet me një treg të mbështetur.",
-    higher: (fuel, value) => `${fuel} është ${value} EUR/L më shtrenjtë se në Shqipëri.`,
-    lower: (fuel, value) => `${fuel} është ${value} EUR/L më lirë se në Shqipëri.`,
-    close: (fuel) => `${fuel} ka të njëjtën vlerë me Shqipërinë sipas saktësisë së publikuar EUR/L.`,
-    comparisonMissing: (fuel) => `${fuel}: krahasimi nuk disponohet sepse mungon një vlerë.`,
     fresh: "Referencë javore e BE-së",
     stale: "Datë burimi më e vjetër",
     dataUpdated: (date) => `Data e burimit ${date}`,

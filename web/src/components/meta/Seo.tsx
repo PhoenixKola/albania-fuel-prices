@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { albaniaAlternates } from "../../config/localizedAlbania";
+import { languageAlternates } from "../../config/localizedPaths";
 import { jsonLdAction } from "../../utils/jsonLdPlan";
 
 const SITE_URL = "https://karburantisot.com";
@@ -53,7 +53,7 @@ export default function Seo({
     document.title = title;
     setCanonical(canonical);
     document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
-    for (const alternate of albaniaAlternates(cleanPath)) {
+    for (const alternate of languageAlternates(cleanPath)) {
       const link = document.createElement("link");
       link.rel = "alternate";
       link.hreflang = alternate.lang;

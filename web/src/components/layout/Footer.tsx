@@ -4,6 +4,7 @@ import { travelLabels } from "../../config/travelLabels";
 import type { Lang } from "../../models/i18n";
 import { PrivacyChoices } from "../ads/MonetizationProvider";
 import { Link } from "react-router-dom";
+import { countryPath, homePath, rankingsPath, roadPath } from "../../config/localizedPaths";
 import type { TDict } from "../../locales";
 import { COUNTRY_EDITORIAL } from "../../config/countryContent";
 import { isCountryIndexable } from "../../generated/indexableCountries";
@@ -11,6 +12,8 @@ import { ANALYSIS_META } from "../../generated/analysisMeta";
 import { PLAY_STORE_URL } from "../../config/constants";
 import logo from "../../assets/Logo.webp";
 import { sqDate } from "../../config/localizedAlbania";
+
+const FOOTER_COUNTRIES = ["albania", "kosovo", "greece", "italy", "croatia", "germany"];
 
 type Props = {
   t: TDict;
@@ -60,7 +63,7 @@ export default function Footer({ t, lang, dataAsOf }: Props) {
 
   // Only surface countries we can actually show prices for; the others are
   // noindexed and would be dead weight in the footer.
-  const countryLinks = COUNTRY_EDITORIAL.filter((c) => isCountryIndexable(c.slug)).slice(0, 6);
+  const countryLinks = FOOTER_COUNTRIES.map((slug) => COUNTRY_EDITORIAL.find((c) => c.slug === slug)!).filter((c) => isCountryIndexable(c.slug));
 
   const updatedLabel = (() => {
     if (!asOf) return null;
@@ -79,13 +82,13 @@ export default function Footer({ t, lang, dataAsOf }: Props) {
     {
       heading: c.explore,
       links: [
-        { to: "/", label: t.navHome },
+        { to: homePath(lang), label: t.navHome },
         { to: "/market-report", label: c.marketReport },
-        { to: "/rankings", label: t.navRankings },
+        { to: rankingsPath(lang), label: t.navRankings },
         { to: "/compare", label: t.navCompare },
         { to: lang === "sq" ? "/sq/pikat-e-karburantit" : "/stations", label: t.navStations },
         { to: lang === "sq" ? "/sq/buxheti-i-karburantit" : "/fuel-planner", label: lang === "sq" ? "Buxheti dhe njoftimet" : "Budget & price alerts" },
-        { to: "/road-status", label: c.roadStatus },
+        { to: roadPath(lang), label: c.roadStatus },
       ],
     },
     {
@@ -104,10 +107,10 @@ export default function Footer({ t, lang, dataAsOf }: Props) {
       heading: c.countries,
       links: [
         ...countryLinks.map((c) => ({
-          to: `/fuel-prices/${c.slug}`,
+          to: countryPath(c.slug, lang),
           label: countryLabel(c.label, lang),
         })),
-        { to: "/rankings", label: c.allCountries },
+        { to: rankingsPath(lang), label: c.allCountries },
       ],
     },
     {

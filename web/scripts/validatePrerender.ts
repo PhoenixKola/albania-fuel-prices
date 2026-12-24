@@ -15,7 +15,9 @@ import { loadEnv } from "vite";
 import { validateStationAssets } from "./validateStationAssets";
 import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
 import { fuelDetourCopy } from "../src/config/fuelDetourCopy";
-import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, albaniaAlternates, albaniaSqModel, sqAlbaniaSchema } from "../src/config/localizedAlbania";
+import { DEFAULT_ALL_PER_EUR } from "../src/config/constants";
+import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, albaniaSqModel, sqAlbaniaSchema } from "../src/config/localizedAlbania";
+import { languageAlternates } from "../src/config/localizedPaths";
 
 const dist = resolve(import.meta.dirname, "../dist");
 const stationTiles = validateStationAssets(dist, { ...loadEnv("production", resolve(dist, ".."), "VITE_"), ...process.env });
@@ -55,6 +57,7 @@ for (const [route, lastmod] of indexed) {
   assert.ok(head.includes(`<meta name="eu-reference-as-of" content="${data.as_of}"`), `${route}: EU reference marker`);
   assert.ok(head.includes(`<meta name="data-as-of" content="${legacy.as_of}"`), `${route}: legacy data marker`);
   assert.doesNotMatch(html, /cargopedia/i, `${route}: no unlicensed source`);
+  assert.doesNotMatch(html, /<!--\$\?-->|<template id="B:|hidden id="S:/, `${route}: content hidden until JavaScript runs`);
   const visible = html.slice(html.indexOf("<body")).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
   assert.doesNotMatch(visible, /\b(undefined|NaN|Infinity|Invalid Date)\b|\[object Object\]/, `${route}: unfilled value in the visible text`);
   assert.doesNotMatch(visible, /aggregator|agregator|daily (?:price )?(?:record|history)|historik(?:un|u)? ditor|regjistri i vet ditor/i, `${route}: outdated source wording`);
@@ -80,7 +83,7 @@ for (const [route, lastmod] of indexed) {
   assert.equal(count(/<meta name="description"/g), 1, `${route}: description`);
   assert.equal(count(/<link rel="canonical"/g), 1, `${route}: canonical`);
   assert.equal([...html.matchAll(/<h1\b/g)].length, 1, `${route}: H1`);
-  assert.match(html, route === FRANCE_TOOL_PATH ? /<html[^>]+lang="fr"/ : route.startsWith("/sq/") ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
+  assert.match(html, route === FRANCE_TOOL_PATH ? /<html[^>]+lang="fr"/ : route === "/sq" || route.startsWith("/sq/") ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
   if (route === FRANCE_TOOL_PATH) {
     assert.match(html, /<h1[^>]*>Prix des carburants en France par station/);
     assert.match(html, /Licence Ouverte 2\.0/);
@@ -97,7 +100,7 @@ for (const [route, lastmod] of indexed) {
   const canonical = `https://karburantisot.com${route === "/" ? "" : route}`;
   assert.ok(html.includes(`<link rel="canonical" href="${canonical}"`), `${route}: canonical destination`);
   assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), `${route}: sitemap`);
-  for (const alternate of albaniaAlternates(route)) assert.ok(head.includes(`<link rel="alternate" hreflang="${alternate.lang}" href="https://karburantisot.com${alternate.path}"`), `${route}: reciprocal ${alternate.lang}`);
+  for (const alternate of languageAlternates(route)) assert.ok(head.includes(`<link rel="alternate" hreflang="${alternate.lang}" href="https://karburantisot.com${alternate.path}"`), `${route}: reciprocal ${alternate.lang}`);
   if (route === EN_ALBANIA_PATH) assert.ok(html.includes(`href="${SQ_ALBANIA_PATH}"`), "English page links to its Albanian counterpart");
   if (route === SQ_ALBANIA_PATH) {
     const model = albaniaSqModel(data);
@@ -107,13 +110,15 @@ for (const [route, lastmod] of indexed) {
     for (const target of [EN_ALBANIA_PATH, "/methodology", "/sq/pikat-e-karburantit", "/sq/llogaritesi-i-karburantit", "/sq/cmimet-e-karburanteve-kosove", "/fuel-prices/greece"]) assert.ok(html.includes(`href="${target}"`), `Albanian crawlable link: ${target}`);
     const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert.ok(json);
-    assert.deepEqual(JSON.parse(json[1]), sqAlbaniaSchema(data));
+    const expected = sqAlbaniaSchema(data) as Record<string, unknown>;
+    const pageNode = (JSON.parse(json[1]) as { "@graph": Record<string, unknown>[] })["@graph"][0];
+    for (const key of ["@type", "name", "description", "inLanguage", "dateModified", "mainEntity"]) assert.deepEqual(pageNode[key], expected[key], `Albanian schema ${key}`);
     for (const faq of model.faqs.filter((_, i) => i !== 3)) assert.ok(html.includes(escapeHtml(faq.answer)), "Albanian visible/schema FAQ parity");
     assert.ok(!html.includes("Country market briefing"), "Albanian page has no English editorial shell");
   }
   if (route === "/fuel-detour-calculator") {
     const copy = fuelDetourCopy.en;
-    const fx = Number(html.match(/data-detour-fx="([^"]*)"/)?.[1]) || null;
+    const fx = DEFAULT_ALL_PER_EUR;
     const result = calculateFuelDetour(DEFAULT_DETOUR, data, new Date(), fx);
     for (const phrase of [copy.title, copy.lede, copy.method, copy.limits,
       ...(result ? [

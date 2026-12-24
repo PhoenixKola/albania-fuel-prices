@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { roadPath } from "../../config/localizedPaths";
 import type { TDict } from "../../locales";
 import { ALBANIA_PLACE_LIST_RETRIEVED, ALBANIA_STATION_SNAPSHOT_DATE } from "../../config/stationSnapshot";
 import { FR_STATION_PILOT } from "../../config/features";
@@ -30,7 +31,7 @@ export default function StationNotes({ t, sq }: { t: TDict; sq: boolean }) {
           <ul className="contentList">
             <li><Link className="inlineLink" to={sq ? "/sq/cmimet-e-karburanteve-ne-shqiperi" : "/fuel-prices/albania"}>{sq ? "Çmimet orientuese në Shqipëri" : "Albania reference prices"}</Link></li>
             <li><Link className="inlineLink" to={sq ? "/sq/llogaritesi-i-karburantit" : "/trip-cost-calculator"}>{sq ? "Llogaritësi i udhëtimit" : "Trip cost calculator"}</Link></li>
-            <li><Link className="inlineLink" to="/road-status">{sq ? "Gjendja e rrugëve" : "Road status"}</Link></li>
+            <li><Link className="inlineLink" to={roadPath(sq ? "sq" : "en")}>{sq ? "Gjendja e rrugëve" : "Road status"}</Link></li>
             <li><Link className="inlineLink" to="/methodology">{sq ? "Metodologjia e të dhënave" : "Data methodology"}</Link></li>
           </ul>
         </section>

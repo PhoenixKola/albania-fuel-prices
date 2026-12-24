@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
+import { rankingsPath, roadPath } from "../config/localizedPaths";
 import type { Lang } from "../models/i18n";
 import type { Currency } from "../models/currency";
 import type { CountryPrices, FuelType, LatestEurope } from "../models/fuel";
@@ -89,8 +90,8 @@ function DriverDecisionRail({ t, lang }: { t: TDict; lang: Lang }) {
     : { title: "Check the road", text: "Review restrictions, closures, and the latest verification date.", cta: "Road conditions" };
   const links: DecisionLink[] = [
     { to: "/compare", eyebrow: "01", title: t.homeRouteCompareTitle, text: t.homeRouteCompareText, cta: t.homeRouteCta, icon: "compare" },
-    { to: "/rankings", eyebrow: "02", title: t.homeRouteRankingsTitle, text: t.homeRouteRankingsText, cta: t.homeRouteCta, icon: "rankings" },
-    { to: "/road-status", eyebrow: "03", title: road.title, text: road.text, cta: road.cta, icon: "roads" },
+    { to: rankingsPath(lang), eyebrow: "02", title: t.homeRouteRankingsTitle, text: t.homeRouteRankingsText, cta: t.homeRouteCta, icon: "rankings" },
+    { to: roadPath(lang), eyebrow: "03", title: road.title, text: road.text, cta: road.cta, icon: "roads" },
     { to: "/stations", eyebrow: "04", title: t.homeRouteStationsTitle, text: t.homeRouteStationsText, cta: t.homeRouteCta, icon: "stations" },
   ];
 

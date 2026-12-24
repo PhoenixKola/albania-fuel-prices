@@ -74,6 +74,7 @@ const labels = {
   en: { gasoline95: "petrol 95", diesel: "diesel", lpg: "LPG" },
   sq: { gasoline95: "benzinën 95", diesel: "naftën", lpg: "LPG-në" },
 } as const;
+const sqSubjects = { gasoline95: "benzina 95", diesel: "nafta", lpg: "LPG-ja" } as const;
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -92,7 +93,7 @@ export function comparisonSentence(result: Comparison | null, countryA: string, 
     : `${nameA} ${result.sourceDateA ? formatDate(result.sourceDateA, lang) : unverified} / ${nameB} ${result.sourceDateB ? formatDate(result.sourceDateB, lang) : unverified}`;
   if (lang === "sq") {
     const direction = result.direction === "equal" ? `${nameA} dhe ${nameB} kanë të njëjtin çmim orientues` :
-      result.direction === "a-higher" ? `${fuelName} kushton ${gap} më shumë në ${nameA} sesa në ${nameB}` : `${fuelName} kushton ${gap} më pak në ${nameA} sesa në ${nameB}`;
+      result.direction === "a-higher" ? `${sqSubjects[fuel]} kushton ${gap} më shumë në ${nameA} sesa në ${nameB}` : `${sqSubjects[fuel]} kushton ${gap} më pak në ${nameA} sesa në ${nameB}`;
     return `${capital(direction)}${result.direction === "equal" ? "" : ` (rreth ${tank} për ${result.litres} L)`}. Data e burimit: ${dates}.${result.provisional ? " Datat e dy tregjeve nuk janë verifikuar si të njëjta." : ""} Këto janë vlera kombëtare orientuese; çmimet në pompa, rruga dhe devijimet mund të ndryshojnë koston reale.`;
   }
   const direction = result.direction === "equal" ? `${countryA} and ${countryB} have the same reference price` :

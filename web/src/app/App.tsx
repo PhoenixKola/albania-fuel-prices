@@ -1,4 +1,4 @@
-import { growthPages, languagePairs, PLANNER, SQ_PLANNER, SQ_TRIP, SQ_STATIONS, isGrowthPage } from "../config/growth";
+import { growthPages, PLANNER, SQ_PLANNER, SQ_TRIP, SQ_STATIONS, isGrowthPage } from "../config/growth";
 import PriceWatch from "../components/content/PriceWatch";
 import { countAction, linkAction } from "../services/events";
 import { ALBANIAN_ENABLED } from "../config/features";
@@ -6,9 +6,14 @@ import { useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { Routes, Route, useLocation, useParams, useNavigate } from "react-router-dom";
 import { EU_REFERENCE_PATH, WEB_REFERENCE, WEB_TRENDS, resolveFetchedReference } from "../config/webReference";
 import { formatDate } from "../utils/localeFormat";
-import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, pairedAlbaniaPath } from "../config/localizedAlbania";
+import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH } from "../config/localizedAlbania";
+import { isPairedEnglishPath, pairedPath } from "../config/localizedPaths";
+import { SQ_EUROPE_PATH, SQ_HOME_PATH, SQ_ROADS_PATH } from "../config/sqPaths";
+import { EU_COUNTRIES, sqCountryPath } from "../config/euCountries";
+import { useHydrated } from "../utils/hydration";
 import "../styles/sq-fuel.css";
 import { normalizeCanonicalPath } from "../utils/canonical";
+import { FRANCE_TOOL_PATH } from "../config/franceTool";
 import type { Lang } from "../models/i18n";
 import type { FuelType } from "../models/fuel";
 import type { LatestEurope } from "../models/fuel";
@@ -64,6 +69,7 @@ const TripCostCalculatorPage = lazy(() => import("../pages/TripCostCalculatorPag
 const FuelDetourCalculatorPage = lazy(() => import("../pages/FuelDetourCalculatorPage"));
 const AlbaniaCarRentalGuidePage = lazy(() => import("../pages/AlbaniaCarRentalGuidePage"));
 const RoadStatusPage = lazy(() => import("../pages/RoadStatusPage"));
+const FranceStationsPage = lazy(() => import("../pages/FranceStationsPage"));
 import "../styles/travel.css";
 import "../styles/fuel-detour.css";
 import "../styles/editorial.css";
@@ -71,6 +77,7 @@ import "../styles/editorial.css";
 import logo from "../assets/Logo.webp";
 
 type CountryFuelRouteProps = {
+  slug?: string;
   t: TDict;
   lang: Lang;
   data: LatestEurope | null;
@@ -83,12 +90,12 @@ type CountryFuelRouteProps = {
   fxRates: ReturnType<typeof useFxRates>["rates"];
 };
 
-function CountryFuelRoute({ t, lang, data, trends, fuelType, setFuelType, loading, setCountry, currency, fxRates }: CountryFuelRouteProps) {
+function CountryFuelRoute({ slug, t, lang, data, trends, fuelType, setFuelType, loading, setCountry, currency, fxRates }: CountryFuelRouteProps) {
   const { countrySlug } = useParams<{ countrySlug: string }>();
 
   return (
     <CountryFuelPricesPage
-      slug={countrySlug ?? ""}
+      slug={slug ?? countrySlug ?? ""}
       t={t}
       lang={lang}
       data={data}
@@ -131,9 +138,16 @@ export default function App() {
     deserialize: (raw) => (raw === "sq" ? "sq" : "en"),
   });
 
-  const lang: Lang = localePath.startsWith("/sq/") ? "sq"
-    : localePath === EN_ALBANIA_PATH || languagePairs.some(([en]) => localePath === en) ? "en"
+  const lang: Lang = localePath === SQ_HOME_PATH || localePath.startsWith("/sq/") ? "sq"
+    : localePath === EN_ALBANIA_PATH || isPairedEnglishPath(localePath) ? "en"
     : ALBANIAN_ENABLED ? preferredLang : "en";
+
+  // English URLs stay English for search; visitors who chose Albanian move to the Albanian counterpart.
+  const hydrated = useHydrated();
+  useEffect(() => {
+    const counterpart = pairedPath(localePath);
+    if (hydrated && ALBANIAN_ENABLED && preferredLang === "sq" && counterpart && isPairedEnglishPath(localePath)) navigate(counterpart + search + hash, { replace: true });
+  }, [hydrated, localePath, preferredLang, navigate, search, hash]);
 
   useEffect(() => {
     document.addEventListener("click", linkAction);
@@ -141,14 +155,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang === "sq" ? "sq" : "en";
-  }, [lang]);
+    document.documentElement.lang = localePath === FRANCE_TOOL_PATH ? "fr" : lang;
+  }, [lang, localePath]);
 
   const t = i18n[lang];
 
   const toggleLang = () => {
     setLang(lang === "en" ? "sq" : "en");
-    const counterpart = pairedAlbaniaPath(localePath);
+    const counterpart = pairedPath(localePath);
     countAction(lang === "en" ? "albanian" : "english");
     if (counterpart) navigate(counterpart + search + hash);
     else if (isGrowthPage(localePath)) navigate(EN_ALBANIA_PATH);
@@ -195,8 +209,60 @@ export default function App() {
     refresh();
   }, [refresh]);
 
+  const homeElement = (
+    <HomePage
+      t={t}
+      lang={lang}
+      data={data}
+      error={error}
+      loading={loading}
+      countries={countries}
+      country={country}
+      selected={selected}
+      fuelType={fuelType}
+      setFuelType={setFuelType}
+      setCountry={setCountry}
+      currency={currency}
+      setCurrency={setCurrency}
+      fxRates={fx.rates}
+      trends={trends}
+      toast={toast}
+      show={show}
+      refresh={refresh}
+    />
+  );
+  const rankingsElement = (
+    <RankingsPage
+      t={t}
+      lang={lang}
+      data={data}
+      fuelType={fuelType}
+      setFuelType={setFuelType}
+      currency={currency}
+      fxRates={fx.rates}
+      trends={trends}
+      country={country}
+      onOpen={setCountry}
+    />
+  );
+  const countryElement = (slug?: string) => (
+    <CountryFuelRoute
+      slug={slug}
+      t={t}
+      lang={lang}
+      data={data}
+      trends={trends}
+      fuelType={fuelType}
+      setFuelType={setFuelType}
+      loading={loading}
+      setCountry={setCountry}
+      currency={currency}
+      fxRates={fx.rates}
+    />
+  );
+
   return (
-    <MonetizationProvider lang={lang}><div className="page">
+    <MonetizationProvider lang={lang} locale={localePath === FRANCE_TOOL_PATH ? "fr" : undefined}><div className="page">
       <div className="container">
         <Navbar
           t={t}
@@ -232,31 +298,8 @@ export default function App() {
             : <AlbanianGuide path={path} />
           } />)}
           <Route path={SQ_ALBANIA_PATH} element={<AlbaniaSqPage data={data} fx={fx.rates?.ALL && fx.date ? { rate: fx.rates.ALL, date: fx.date } : null} />} />
-          <Route
-            path="/"
-            element={
-              <HomePage
-                t={t}
-                lang={lang}
-                data={data}
-                error={error}
-                loading={loading}
-                countries={countries}
-                country={country}
-                selected={selected}
-                fuelType={fuelType}
-                setFuelType={setFuelType}
-                setCountry={setCountry}
-                currency={currency}
-                setCurrency={setCurrency}
-                fxRates={fx.rates}
-                trends={trends}
-                toast={toast}
-                show={show}
-                refresh={refresh}
-              />
-            }
-          />
+          <Route path="/" element={homeElement} />
+          <Route path={SQ_HOME_PATH} element={homeElement} />
           <Route
             path="/stations"
             element={<StationsPage t={t} lang={lang} radiusM={radiusM} setRadiusM={setRadiusM} />}
@@ -287,23 +330,8 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="/rankings"
-            element={
-              <RankingsPage
-                t={t}
-                lang={lang}
-                data={data}
-                fuelType={fuelType}
-                setFuelType={setFuelType}
-                currency={currency}
-                fxRates={fx.rates}
-                trends={trends}
-                country={country}
-                onOpen={setCountry}
-              />
-            }
-          />
+          <Route path="/rankings" element={rankingsElement} />
+          <Route path={SQ_EUROPE_PATH} element={rankingsElement} />
           <Route path="/about" element={<AboutPage lang={lang} />} />
           <Route path="/contact" element={<ContactPage lang={lang} />} />
           <Route path="/privacy" element={<PrivacyPage lang={lang} />} />
@@ -330,23 +358,11 @@ export default function App() {
           <Route path="/road-trip-fuel-guide" element={<RoadTripFuelGuidePage t={t} lang={lang} />} />
           <Route path="/road-status" element={<RoadStatusRoute lang={lang} />} />
           <Route path="/road-status/:routeSlug" element={<RoadStatusRoute lang={lang} />} />
-          <Route
-            path="/fuel-prices/:countrySlug"
-            element={
-              <CountryFuelRoute
-                t={t}
-                lang={lang}
-                data={data}
-                trends={trends}
-                fuelType={fuelType}
-                setFuelType={setFuelType}
-                loading={loading}
-                setCountry={setCountry}
-                currency={currency}
-                fxRates={fx.rates}
-              />
-            }
-          />
+          <Route path={SQ_ROADS_PATH} element={<RoadStatusRoute lang={lang} />} />
+          <Route path={`${SQ_ROADS_PATH}/:routeSlug`} element={<RoadStatusRoute lang={lang} />} />
+          <Route path="/fuel-prices/:countrySlug" element={countryElement()} />
+          {EU_COUNTRIES.map((country) => <Route key={country.slug} path={sqCountryPath(country)} element={countryElement(country.slug)} />)}
+          <Route path={FRANCE_TOOL_PATH} element={<FranceStationsPage />} />
           <Route path="*" element={<NotFoundPage t={t} />} />
         </Routes>
         <Footer t={t} lang={lang} dataAsOf={data?.as_of ?? null} />

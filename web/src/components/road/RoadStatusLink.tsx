@@ -1,3 +1,4 @@
+import { roadPath } from "../../config/localizedPaths";
 import type { Lang } from "../../models/i18n";
 
 const copy = {
@@ -11,7 +12,7 @@ export default function RoadStatusLink({ lang }: { lang: Lang }) {
     <aside className="roadEntry">
       <span className="roadEntryIcon" aria-hidden="true"><i /><i /><i /></span>
       <div><span className="roadEntryEyebrow">{c.eyebrow}</span><strong>{c.title}</strong></div>
-      <a href="/road-status">{c.cta}<span aria-hidden="true">→</span></a>
+      <a href={roadPath(lang)}>{c.cta}<span aria-hidden="true">→</span></a>
     </aside>
   );
 }

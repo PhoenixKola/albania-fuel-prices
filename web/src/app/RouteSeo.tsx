@@ -9,10 +9,13 @@ import { getArticle } from "../config/articles";
 import type { LatestEurope } from "../models/fuel";
 import { normalizeCanonicalPath } from "../utils/canonical";
 import { getRoadRoute } from "../data/roadRoutes";
-import { roadRouteDescription, roadRouteTitle } from "../utils/roadSeo";
+import { roadRouteDescription, roadRouteDescriptionSq, roadRouteTitle, roadRouteTitleSq } from "../utils/roadSeo";
+import { SQ_COUNTRY_PREFIX, SQ_ROADS_PATH } from "../config/sqPaths";
+import { euCountryBySqSlug, sqCountryDescription, sqCountryTitle } from "../config/euCountries";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, sqAlbaniaSchema } from "../config/localizedAlbania";
 import { WEB_REFERENCE } from "../config/webReference";
 import { countryPageContent } from "../config/countryPageContent";
+import { FRANCE_TOOL_DESCRIPTION, FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE } from "../config/franceTool";
 
 export default function RouteSeo({ data }: { data: LatestEurope | null }) {
   const { pathname } = useLocation();
@@ -31,9 +34,18 @@ export default function RouteSeo({ data }: { data: LatestEurope | null }) {
   const meta = useMemo(() => {
     const configured = getRouteConfig(canonicalPath);
     if (configured) return { title: configured.title, description: configured.description, path: canonicalPath, noindex: configured.noindex };
+    if (canonicalPath === FRANCE_TOOL_PATH) return { title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, path: canonicalPath };
     if (canonicalPath.startsWith("/road-status/")) {
       const route = getRoadRoute(canonicalPath.replace("/road-status/", ""));
       if (route) return { title: roadRouteTitle(route), description: roadRouteDescription(route), path: canonicalPath, noindex: !route.indexable };
+    }
+    if (canonicalPath.startsWith(`${SQ_ROADS_PATH}/`)) {
+      const route = getRoadRoute(canonicalPath.slice(SQ_ROADS_PATH.length + 1));
+      if (route) return { title: roadRouteTitleSq(route), description: roadRouteDescriptionSq(route), path: canonicalPath, noindex: !route.indexable };
+    }
+    if (canonicalPath.startsWith(SQ_COUNTRY_PREFIX)) {
+      const country = euCountryBySqSlug(canonicalPath.slice(SQ_COUNTRY_PREFIX.length));
+      if (country) return { title: sqCountryTitle(country), description: sqCountryDescription(country), path: canonicalPath, noindex: !isCountryIndexable(country.slug) };
     }
     if (canonicalPath.startsWith("/insights/")) {
       const slug = canonicalPath.replace("/insights/", "");
@@ -41,7 +53,7 @@ export default function RouteSeo({ data }: { data: LatestEurope | null }) {
 
       if (article) {
         return {
-          title: `${article.seoTitle ?? article.text.en.title} | Fuel Today`,
+          title: `${article.seoTitle ?? article.text.en.title} | Karburanti Sot`,
           description: article.text.en.description,
           path: canonicalPath,
         };
@@ -63,7 +75,7 @@ export default function RouteSeo({ data }: { data: LatestEurope | null }) {
     }
 
     return {
-      title: "Page Not Found | Fuel Today",
+      title: "Page Not Found | Karburanti Sot",
       description:
         "The requested page could not be found. Explore Albania and Europe fuel price tools, methodology, and comparison guides from the homepage.",
       path: "/404",

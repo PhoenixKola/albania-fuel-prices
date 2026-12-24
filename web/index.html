@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fuel Today (Karburanti Sot) | Fuel Prices in Albania & Europe</title>
+    <title>Karburanti Sot | Fuel Prices in Albania & Europe</title>
     <meta
       name="description"
       content="Compare public fuel prices across Albania and Europe, view country rankings, check nearby stations, and understand what the latest petrol and diesel price differences mean."
@@ -16,8 +16,8 @@
     <link rel="alternate" hreflang="x-default" href="https://karburantisot.com/" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Fuel Today" />
-    <meta property="og:title" content="Fuel Today | Compare Fuel Prices in Albania and Europe" />
+    <meta property="og:site_name" content="Karburanti Sot" />
+    <meta property="og:title" content="Karburanti Sot | Compare Fuel Prices in Albania and Europe" />
     <meta
       property="og:description"
       content="Compare public fuel prices across Albania and Europe, view country rankings, check nearby stations, and understand current petrol and diesel price differences."
@@ -28,7 +28,7 @@
     <meta property="og:image:height" content="630" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Fuel Today | Compare Fuel Prices in Albania and Europe" />
+    <meta name="twitter:title" content="Karburanti Sot | Compare Fuel Prices in Albania and Europe" />
     <meta
       name="twitter:description"
       content="Compare public fuel prices across Albania and Europe, view rankings, check nearby stations, and understand current fuel price differences."
@@ -39,6 +39,7 @@
     <meta name="color-scheme" content="light dark" />
 
     <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -80,22 +81,6 @@
           }
           document.documentElement.dataset.theme = t;
         } catch (e) {}
-      })();
-    </script>
-
-    <style>
-      /* The homepage prerender is crawlable/no-JS content, but its editorial
-         layout does not match the cinematic React hero. Hide that handoff only
-         when JavaScript is active so it cannot flash before the real UI mounts. */
-      html.home-app-booting #root { opacity: 0; }
-    </style>
-    <script>
-      (function () {
-        if (window.location.pathname !== "/") return;
-        document.documentElement.classList.add("home-app-booting");
-        window.setTimeout(function () {
-          document.documentElement.classList.remove("home-app-booting");
-        }, 4000);
       })();
     </script>
 

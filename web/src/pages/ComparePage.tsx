@@ -12,6 +12,7 @@ import type { Trends } from "../models/trends";
 import { compareCountries, comparisonSentence } from "../models/countryComparison";
 import WatchlistCard from "../components/fuel/WatchlistCard";
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
+import { COMPARE_EXAMPLES } from "../config/compareExamples";
 
 type Props = {
   t: TDict;
@@ -33,17 +34,17 @@ export default function ComparePage({
   t, lang, data, watchlist, has, current, onAdd, onRemove, onOpen,
   fuelType, currency, fxRates, trends,
 }: Props) {
-  const baseline = data ? verifiedReference(data, "Greece", fuelType) : null;
-  const examples = ["Italy", "Croatia", "France", "Spain"].map(country => {
+  const examples = COMPARE_EXAMPLES.map(([country, other]) => {
     const reading = data ? verifiedReference(data, country, fuelType) : null;
-    const result = compareCountries(data, country, "Greece", fuelType);
-    const sentence = comparisonSentence(result, country, "Greece", fuelType, lang);
+    const baseline = data ? verifiedReference(data, other, fuelType) : null;
+    const result = compareCountries(data, country, other, fuelType);
+    const sentence = comparisonSentence(result, country, other, fuelType, lang);
     const old = lang === "sq" ? "Lexime orientuese të mëparshme." : "Older national reference readings.";
     const share = reading && baseline && result ? [
-      sentence, `${countryLabel(country, lang)}: ${reading.source} · ${formatDate(reading.date, lang)}`, `${countryLabel("Greece", lang)}: ${baseline.source} · ${formatDate(baseline.date, lang)}`,
+      sentence, `${countryLabel(country, lang)}: ${reading.source} · ${formatDate(reading.date, lang)}`, `${countryLabel(other, lang)}: ${baseline.source} · ${formatDate(baseline.date, lang)}`,
       result.stale ? old : "", `${publicSite}/compare`,
     ].filter(Boolean).join("\n") : null;
-    return { country, sentence, share };
+    return { country, other, sentence, share };
   });
   return (
     <>
@@ -65,9 +66,9 @@ export default function ComparePage({
           <p className="contentBody">{lang === "sq"
             ? "Krahasimet më poshtë përdorin leximet orientuese të datuara. Ndryshoni karburantin për të parë se si mund të ndryshojë drejtimi i diferencës."
             : "These examples use the dated national reference readings. Switch fuel type to see how the direction of a gap can change."}</p>
-          {examples.map(({ country, sentence, share }) => (
-            <div key={country} className="compareExample">
-              <h3 className="contentHeading">{countryLabel(country, lang)} / {countryLabel("Greece", lang)}</h3>
+          {examples.map(({ country, other, sentence, share }) => (
+            <div key={country + other} className="compareExample">
+              <h3 className="contentHeading">{countryLabel(country, lang)} / {countryLabel(other, lang)}</h3>
               <p className="contentBody">{sentence}</p>
               <SharePriceButton lang={lang} text={share} />
             </div>

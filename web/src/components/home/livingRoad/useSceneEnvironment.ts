@@ -1,38 +1,33 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
 export type SceneTheme = "day" | "dusk";
 export type SceneLayout = "wide" | "tall";
 
 export const WIDE_QUERY = "(min-width: 1200px), (min-width: 960px) and (min-aspect-ratio: 5/4)";
 
-function readTheme(): SceneTheme {
-  return typeof document !== "undefined" && document.documentElement.dataset.theme === "light" ? "day" : "dusk";
-}
+const readTheme = (): SceneTheme => document.documentElement.dataset.theme === "light" ? "day" : "dusk";
+const readLayout = (): SceneLayout => window.matchMedia(WIDE_QUERY).matches ? "wide" : "tall";
 
-function readLayout(): SceneLayout {
-  return typeof window !== "undefined" && window.matchMedia(WIDE_QUERY).matches ? "wide" : "tall";
-}
+const subscribeTheme = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+};
 
-/** Light theme shows the golden-hour plates, dark theme the twilight plates. */
+const subscribeLayout = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
+/** Light theme shows the golden-hour plates, dark theme the twilight plates. Prerendered HTML uses dusk. */
 export function useSceneTheme(): SceneTheme {
-  const [theme, setTheme] = useState<SceneTheme>(readTheme);
-  useEffect(() => {
-    const observer = new MutationObserver(() => setTheme(readTheme()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
+  return useSyncExternalStore(subscribeTheme, readTheme, () => "dusk");
 }
 
+/** Prerendered HTML uses the tall (mobile) scene; wide screens switch once hydrated. */
 export function useSceneLayout(): SceneLayout {
-  const [layout, setLayout] = useState<SceneLayout>(readLayout);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE_QUERY);
-    const update = () => setLayout(query.matches ? "wide" : "tall");
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return layout;
+  return useSyncExternalStore(subscribeLayout, readLayout, () => "tall");
 }
 
 /** Becomes true once the element has been meaningfully visible, then stops observing. */

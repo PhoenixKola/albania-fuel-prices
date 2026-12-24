@@ -1,54 +1,35 @@
 import { PLANNER, SQ_PLANNER, SQ_TRIP, SQ_STATIONS, SQ_KOSOVO, SQ_BOARD, fuelPages } from "./config/growth";
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { BrowserRouter, useLocation } from "react-router-dom";
+import { StrictMode } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 import App from "./app/App";
 import { SQ_ALBANIA_PATH } from "./config/localizedAlbania";
 import { normalizeCanonicalPath } from "./utils/canonical";
 import { FRANCE_TOOL_PATH } from "./config/franceTool";
+import { SQ_COUNTRY_PREFIX, SQ_EUROPE_PATH, SQ_HOME_PATH, SQ_ROADS_PATH } from "./config/sqPaths";
 import "./styles/global.css";
 import "./styles/growth.css";
 import "./styles/road.css";
 import "./styles/station-pilot.css";
 
-function revealMountedHomepage() {
-  if (window.location.pathname !== "/") return;
-  let attempts = 0;
-  const revealWhenReady = () => {
-    if (document.querySelector(".lrHero[data-ready]")) {
-      // The hero paints its scene placeholder on mount, so expose it on the next frame.
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => document.documentElement.classList.remove("home-app-booting"));
-      });
-      return;
-    }
-    if (attempts >= 240) {
-      document.documentElement.classList.remove("home-app-booting");
-      return;
-    }
-    attempts += 1;
-    window.requestAnimationFrame(revealWhenReady);
-  };
-  window.requestAnimationFrame(revealWhenReady);
-}
-
-// Directly loaded content routes already have useful prerendered HTML in #root.
-// Keep those visible until their route chunk is ready. The homepage alone uses
-// the boot guard above because its static editorial shell and cinematic hero
-// intentionally have different layouts.
+// Loading the route chunk before hydrating lets React adopt the prerendered HTML in one pass.
 function preloadInitialRoute(path: string): Promise<unknown> {
   if (path.startsWith("/fuel-prices/")) return import("./pages/CountryFuelPricesPage");
-  if (path.startsWith("/road-status")) return import("./pages/RoadStatusPage");
+  if (path.startsWith("/road-status") || path.startsWith(SQ_ROADS_PATH)) return import("./pages/RoadStatusPage");
+  if (path.startsWith(SQ_COUNTRY_PREFIX) && path !== SQ_ALBANIA_PATH) return import("./pages/CountryFuelPricesPage");
   if (path.startsWith("/insights/")) return import("./pages/InsightArticlePage");
   if (path === PLANNER || path === SQ_PLANNER) return import("./pages/FuelPlanner");
   if (path === SQ_BOARD || path === SQ_KOSOVO || fuelPages.some(page => page.path === path)) return import("./pages/AlbanianGuide");
   switch (path) {
-    case "/": return Promise.resolve();
+    case "/":
+    case SQ_HOME_PATH: return Promise.resolve();
+    case FRANCE_TOOL_PATH: return import("./pages/FranceStationsPage");
     case SQ_ALBANIA_PATH: return import("./pages/AlbaniaSqPage");
     case SQ_STATIONS:
     case "/stations": return import("./pages/StationsPage");
     case "/compare": return import("./pages/ComparePage");
-    case "/rankings": return import("./pages/RankingsPage");
+    case "/rankings":
+    case SQ_EUROPE_PATH: return import("./pages/RankingsPage");
     case "/about": return import("./pages/AboutPage");
     case "/contact": return import("./pages/ContactPage");
     case "/privacy": return import("./pages/PrivacyPage");
@@ -72,20 +53,11 @@ function preloadInitialRoute(path: string): Promise<unknown> {
 }
 
 const initialPath = normalizeCanonicalPath(window.location.pathname);
-const loadFrance = () => import("./pages/FranceStationsPage");
-const FranceStations = React.lazy(loadFrance);
-export function Entry() {
-  const { pathname } = useLocation();
-  if (normalizeCanonicalPath(pathname) !== FRANCE_TOOL_PATH) return <App />;
-  return <React.Suspense fallback={<p lang="fr" role="status">Chargement de l’outil…</p>}><FranceStations /></React.Suspense>;
-}
-void (initialPath === FRANCE_TOOL_PATH ? loadFrance() : preloadInitialRoute(initialPath)).catch(() => undefined).then(() => {
-  ReactDOM.createRoot(document.getElementById("root")!).render(
-    <React.StrictMode>
-      <BrowserRouter>
-        <Entry />
-      </BrowserRouter>
-    </React.StrictMode>
-  );
-  revealMountedHomepage();
+const rootElement = document.getElementById("root")!;
+const app = <StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>;
+// The SPA fallback serves the homepage HTML for unknown paths; only adopt HTML rendered for this path.
+const prerendered = rootElement.dataset.ssr === initialPath;
+void preloadInitialRoute(initialPath).catch(() => undefined).then(() => {
+  if (prerendered) hydrateRoot(rootElement, app);
+  else createRoot(rootElement).render(app);
 });

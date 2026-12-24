@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { LatestEurope, FuelType } from "../../models/fuel";
 import type { TDict } from "../../locales";
 import type { Lang } from "../../models/i18n";
@@ -23,6 +24,8 @@ type Props = {
   setFuelType: (v: FuelType) => void;
   currency: Currency;
   onOpen: (country: string) => void;
+  /** The country page for a row, when one exists; rows with a page render as crawlable links. */
+  countryHref: (country: string) => string | null;
   fxRates: FxRates | null;
   trends: Trends | null;
   currentCountry?: string;
@@ -30,7 +33,7 @@ type Props = {
 
 const COLLAPSED_ROWS = 12;
 
-export default function RankingCard({ t, lang, data, fuelType, setFuelType, currency, fxRates, trends, onOpen, currentCountry }: Props) {
+export default function RankingCard({ t, lang, data, fuelType, setFuelType, currency, fxRates, trends, onOpen, countryHref, currentCountry }: Props) {
   const [expanded, setExpanded] = useState(false);
 
   const { europe, global, excluded, average } = useMemo(() => {
@@ -60,13 +63,10 @@ export default function RankingCard({ t, lang, data, fuelType, setFuelType, curr
     const tone = weeklyDelta == null || Math.abs(weeklyDelta) < 0.0005 ? "flat" : weeklyDelta > 0 ? "up" : "down";
     const barPct = Math.max(4, Math.round((r.eur / maxEur) * 100));
 
-    return (
-      <button
-        key={r.country}
-        className={`rankingTableRow ${isCurrent ? "rankingTableRowCurrent" : ""}`}
-        type="button"
-        onClick={() => onOpen(r.country)}
-      >
+    const href = countryHref(r.country);
+    const rowProps = { className: `rankingTableRow ${isCurrent ? "rankingTableRowCurrent" : ""}`, onClick: () => onOpen(r.country) };
+    const cells = (
+      <>
         <span className="rankingTableRank">{rank}</span>
         <span className="rankingTableName">
           <CountryFlag country={r.country} />
@@ -81,8 +81,11 @@ export default function RankingCard({ t, lang, data, fuelType, setFuelType, curr
           {weeklyDelta == null ? "—" : Math.abs(weeklyDelta) < 0.0005 ? digits(0) : `${weeklyDelta > 0 ? "+" : "−"}${digits(Math.abs(weeklyDelta))}`}
         </span>
         <span className="rankingTablePrice">{fmt(r.country, r.eur)}</span>
-      </button>
+      </>
     );
+    return href
+      ? <Link key={r.country} to={href} {...rowProps}>{cells}</Link>
+      : <button key={r.country} type="button" {...rowProps}>{cells}</button>;
   };
 
   return (

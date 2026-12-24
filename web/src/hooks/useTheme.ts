@@ -3,19 +3,21 @@ import type { Theme } from "../models/theme";
 import { STORAGE_THEME_KEY } from "../config/constants";
 import { useLocalStorageState } from "./useLocalStorageState";
 
-function preferredTheme(): Theme {
-  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+const systemTheme = (): Theme =>
+  window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
 export function useTheme() {
-  const [theme, setTheme] = useLocalStorageState<Theme>(STORAGE_THEME_KEY, preferredTheme(), {
+  const [stored, setTheme, ready] = useLocalStorageState<Theme | null>(STORAGE_THEME_KEY, null, {
     deserialize: (raw) => (raw === "dark" ? "dark" : "light"),
-    serialize: (v) => v,
   });
 
+  // Without a stored choice the system preference wins, as in the head script.
+  const theme: Theme = !ready ? "light" : stored ?? systemTheme();
+
+  // The head script already applied the theme before paint; only take over once hydrated.
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (ready) document.documentElement.dataset.theme = theme;
+  }, [theme, ready]);
 
   const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");

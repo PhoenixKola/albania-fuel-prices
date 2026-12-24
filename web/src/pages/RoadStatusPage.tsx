@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { roadPath } from "../config/localizedPaths";
 import type { Lang } from "../models/i18n";
 import type { RoadStatus, VehicleAssessment } from "../models/road";
 import { ROAD_ROUTES, getRoadRoute } from "../data/roadRoutes";
@@ -56,7 +57,7 @@ function RoadSelector({ currentSlug, lang }: { currentSlug: string; lang: Lang }
   const toOptions = matches.map((route) => ({ value: route.to, label: route.to }));
 
   return (
-    <form className="roadSelector" onSubmit={(event) => { event.preventDefault(); if (selected) navigate(`/road-status/${selected.slug}`); }}>
+    <form className="roadSelector" onSubmit={(event) => { event.preventDefault(); if (selected) navigate(roadPath(lang, selected.slug)); }}>
       <div className="roadSelectorFields">
         <TripSelect label={roadCopy[lang].from} value={from} options={fromOptions} onChange={(value) => { setFrom(value); const first = ROAD_ROUTES.find((route) => route.from === value); setTo(first?.to ?? ""); }} />
         <span className="roadSelectorArrow" aria-hidden="true">→</span>
@@ -78,7 +79,7 @@ export default function RoadStatusPage({ lang, initialSlug }: { lang: Lang; init
   const [shareState, setShareState] = useState<"idle" | "copied" | "failed">("idle");
 
   async function shareRoute() {
-    const url = `${window.location.origin}/road-status/${route.slug}`;
+    const url = `${window.location.origin}${roadPath(lang, route.slug)}`;
     const text = lang === "sq" ? `${route.title}: ${ROAD_STATUS_SQ[route.overallStatus]}. Burimet u rishikuan më ${formatRoadTimestamp(route.lastCheckedAt, lang)}. ${url}` : routeShareText(route, url);
     try {
       if (navigator.share) await navigator.share({ title: `${route.title} road status`, text, url });

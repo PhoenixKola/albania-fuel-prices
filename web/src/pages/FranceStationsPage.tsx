@@ -1,20 +1,16 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import { FR_STATION_PILOT } from "../config/features";
-import { FRANCE_TOOL_DESCRIPTION, FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE } from "../config/franceTool";
+import { FRANCE_TOOL_DESCRIPTION } from "../config/franceTool";
 import { stationLicence, stationSource } from "../../../shared/stationPrices";
-import { MonetizationProvider, PrivacyChoices } from "../components/ads/MonetizationProvider";
-import Seo from "../components/meta/Seo";
 import StationPricePilot from "../components/meta/StationPricePilot";
 import TripSelect from "../components/content/TripSelect";
-import { useTheme } from "../hooks/useTheme";
 
 type Status = { state: string; checkedAt: string | null; latestObservedAt: string | null };
 const stamp = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(value));
 
 export function FranceStationsContent({ interactive, status }: { interactive: boolean; status?: Status | null }) {
   const [radius, setRadius] = useState(10_000);
-  return <main className="contentPage" id="fr-station-tool">
+  return <main className="contentPage" id="fr-station-tool" lang="fr">
     <header className="contentHero contentHeroSimple">
       <p className="contentHeroBadge">France métropolitaine · Prix déclarés en EUR/L</p>
       <h1 className="contentHeroTitle">Prix des carburants en France par station</h1>
@@ -45,18 +41,5 @@ export function FranceStationsContent({ interactive, status }: { interactive: bo
 }
 
 export default function FranceStationsPage() {
-  const { toggleTheme } = useTheme();
-  useEffect(() => { document.documentElement.lang = "fr"; }, []);
-  return <MonetizationProvider lang="en" locale="fr">
-    <div className="page"><div className="container">
-      <Seo path={FRANCE_TOOL_PATH} title={FRANCE_TOOL_TITLE} description={FRANCE_TOOL_DESCRIPTION}
-        jsonLd={{ "@context": "https://schema.org", "@type": "WebPage", inLanguage: "fr", name: FRANCE_TOOL_TITLE, url: `https://karburantisot.com${FRANCE_TOOL_PATH}` }} />
-      <nav className="prerenderNav" aria-label="Navigation principale">
-        <Link to="/" className="prerenderBrand">Karburanti Sot</Link>
-        <button className="btn btn-ghost" type="button" onClick={toggleTheme}>Changer de thème</button>
-      </nav>
-      <FranceStationsContent interactive />
-      <footer className="sqPrerenderFooter"><a href="/privacy">Politique de confidentialité</a><PrivacyChoices locale="fr" /></footer>
-    </div></div>
-  </MonetizationProvider>;
+  return <FranceStationsContent interactive />;
 }

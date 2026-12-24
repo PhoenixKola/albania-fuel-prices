@@ -6,8 +6,11 @@ function uniq(arr: string[]) {
   return Array.from(new Set(arr));
 }
 
+/** EU neighbours most Albanian drivers cross into; shown until a visitor edits the list. */
+export const DEFAULT_COMPARE = ["Greece", "Italy", "Croatia", "Bulgaria"];
+
 export function useWatchlist() {
-  const [watchlist, setWatchlist] = useLocalStorageState<string[]>(STORAGE_WATCHLIST_KEY, [], {
+  const [watchlist, setWatchlist] = useLocalStorageState<string[]>(STORAGE_WATCHLIST_KEY, DEFAULT_COMPARE, {
     deserialize: (raw) => {
       try {
         const v = JSON.parse(raw);

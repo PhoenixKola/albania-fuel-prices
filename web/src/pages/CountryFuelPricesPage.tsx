@@ -1,5 +1,5 @@
 import { holidayBulletinNote } from "../models/webReference";
-import { formatDate, formatNumber } from "../utils/localeFormat";
+import { formatDate } from "../utils/localeFormat";
 import NoticeShare from "../components/content/NoticeShare";
 import AndroidDiscovery from "../components/content/AndroidDiscovery";
 import SharePriceButton from "../components/content/SharePriceButton";
@@ -17,7 +17,10 @@ import type { FuelType, LatestEurope, CountryPrices } from "../models/fuel";
 import type { Trends } from "../models/trends";
 import type { TDict } from "../locales";
 import type { FxRates } from "../utils/currency";
-import { getCountryEditorial } from "../config/countryContent";
+import { COUNTRY_EDITORIAL, getCountryEditorial } from "../config/countryContent";
+import { euCountryByName } from "../config/euCountries";
+import { countryPath, homePath, rankingsPath } from "../config/localizedPaths";
+import { SQ_STATIONS, SQ_TRIP } from "../config/growth";
 import { countryPageContent } from "../config/countryPageContent";
 import { editorialCopy } from "../config/editorialCopy";
 import { getCountryAnalysis } from "../generated/countryAnalysis";
@@ -82,7 +85,7 @@ export default function CountryFuelPricesPage({
 
   if (!editorial) {
     return (
-      <EditorialShell variant="newsroom" eyebrow={c.eyebrow} title={c.notFoundTitle} lede={c.notFoundText} sections={[]} contentsLabel={copy.contents} actions={<Link className="editorialAction editorialActionPrimary" to="/">{c.dashboardCta}</Link>}>
+      <EditorialShell variant="newsroom" eyebrow={c.eyebrow} title={c.notFoundTitle} lede={c.notFoundText} sections={[]} contentsLabel={copy.contents} actions={<Link className="editorialAction editorialActionPrimary" to={homePath(lang)}>{c.dashboardCta}</Link>}>
         <div />
       </EditorialShell>
     );
@@ -127,16 +130,18 @@ export default function CountryFuelPricesPage({
     const value = eurPrice(data?.countries.find(item => item.country === name) ?? null, fuelType);
     return value == null ? null : `${litrePrice(value, lang)}/L · ${lang === "sq" ? "referencë BE" : "EU reference"}`;
   };
+  const neighbours = countryName === "Albania" ? ["Kosovo", "Greece"] : euCountryByName(countryName)?.nearby ?? [];
+  const tripPath = lang === "sq" ? SQ_TRIP : "/trip-cost-calculator";
   const decisionCopy = lang === "sq" ? {
     fillTitle: "Kostoja e një furnizimi prej 50 L",
-    fillText: (fuel: string) => `Me çmimin orientues të datuar të ${fuel.toLowerCase()}, 50 litra kushtojnë:`,
+    fillText: (fuel: string) => `Me çmimin orientues të datuar (${fuel.toLowerCase()}), 50 litra kushtojnë:`,
     neighborTitle: "Krahasimi i furnizimit me shtetet fqinje",
-    cheaper: (country: string, amount: string) => `${country} kushton ${amount} më pak për 50 L.`,
-    dearer: (country: string, amount: string) => `${country} kushton ${amount} më shumë për 50 L.`,
-    level: (country: string) => `${country} është pothuajse në të njëjtin nivel për 50 L.`,
-    unavailable: (country: string) => `Krahasimi me ${country} nuk disponohet për këtë karburant.`,
+    cheaper: (country: string, amount: string) => `Në ${country}, 50 L kushtojnë ${amount} më pak.`,
+    dearer: (country: string, amount: string) => `Në ${country}, 50 L kushtojnë ${amount} më shumë.`,
+    level: (country: string) => `Në ${country}, 50 L kushtojnë pothuajse njësoj.`,
+    unavailable: (country: string) => `Krahasimi nuk disponohet për këtë karburant (${country}).`,
     calculator: "Llogarit koston për rrugën tënde",
-    related: "Planifiko me çmimet aktuale të Shqipërisë",
+    related: "Planifiko me çmimet e Shqipërisë",
     relatedText: "Përdor vlerat orientuese të datuara për një distancë dhe konsum konkret, ose kontrollo çmimet e Shqipërisë para se të krahasosh kufirin.",
     albaniaPrices: "Shiko çmimet e Shqipërisë",
   } : {
@@ -145,7 +150,7 @@ export default function CountryFuelPricesPage({
     neighborTitle: "Fill-up comparison with nearby countries",
     cheaper: (country: string, amount: string) => `${country} costs ${amount} less per 50 L.`,
     dearer: (country: string, amount: string) => `${country} costs ${amount} more per 50 L.`,
-    level: (country: string) => `${country} matches Albania at published precision per 50 L.`,
+    level: (country: string) => `${country} matches ${displayName} at published precision per 50 L.`,
     unavailable: (country: string) => `The ${country} comparison is unavailable for this fuel.`,
     calculator: "Calculate your route cost",
     related: "Plan with dated Albania prices",
@@ -164,16 +169,6 @@ export default function CountryFuelPricesPage({
     { id: "country-faq", label: c.faq(displayName) },
   ];
 
-  const compareLine = (fuel: FuelType) => {
-    const label = fuelLabel(t, fuel);
-    const comparison = compareCountries(data, countryName, "Albania", fuel);
-    if (!comparison) return c.comparisonMissing(label);
-    const diff = comparison.differencePerLitre;
-    if (Math.abs(diff) < 0.001) return c.close(label);
-    return diff > 0 ? c.higher(label, formatNumber(Math.abs(diff), lang, { min: 3, max: 3 })) : c.lower(label, formatNumber(Math.abs(diff), lang, { min: 3, max: 3 }));
-  };
-
-  const comparableFuels = FUELS.filter((fuel) => compareCountries(data, countryName, "Albania", fuel));
   const albaniaNotice = noticeAnswer("Albania", lang);
 
   return (
@@ -198,7 +193,7 @@ export default function CountryFuelPricesPage({
           ]} />
         </div>
       }
-      actions={<><Link className="editorialAction editorialActionPrimary" to="/" onClick={() => setCountry(countryName)}>{c.openDashboard(displayName)}</Link><Link className="editorialAction" to="/compare">{c.compareCta}</Link></>}
+      actions={<><Link className="editorialAction editorialActionPrimary" to={homePath(lang)} onClick={() => setCountry(countryName)}>{c.openDashboard(displayName)}</Link><Link className="editorialAction" to="/compare">{c.compareCta}</Link></>}
     >
       {slug === "albania" ? <p className="contentBody"><Link to={SQ_ALBANIA_PATH} lang="sq" hrefLang="sq">Në shqip: çmimet e karburanteve në Shqipëri →</Link></p> : null}
       {slug === "france" && <p className="contentBody"><Link to="/fr/prix-carburants" lang="fr">Prix des carburants par station en France →</Link></p>}
@@ -206,7 +201,7 @@ export default function CountryFuelPricesPage({
 
       <EditorialSection id="country-prices" index="01" title={noticeTitle ?? c.currentPrices(displayName)} intro={latestNotice ? regionalScope(latestNotice, lang) : c.currentIntro} tone="accent">
         {latestNotice && <NoticeShare row={latestNotice} lang={lang} />}
-        <SharePriceButton lang={lang} text={shareValue ? referenceShare(shareValue, countryName, fuelLabel(t, fuelType), lang, `/fuel-prices/${slug}`) : null} />
+        <SharePriceButton lang={lang} text={shareValue ? referenceShare(shareValue, countryName, fuelLabel(t, fuelType), lang, countryPath(slug, lang)) : null} />
         {slug === "albania" && <AndroidDiscovery lang={lang} />}
         {loading ? <p role="status">{c.loading}</p> : null}
         {!loading && !hasAnyPrice && !latestNotice ? <EditorialCallout label={copy.unavailable} warning>{c.missing(displayName)}</EditorialCallout> : null}
@@ -237,7 +232,7 @@ export default function CountryFuelPricesPage({
       <EditorialSection id="country-market" index={analysisHtml ? "04" : "03"} title={c.market(displayName)}><p>{safe.marketOverview}</p></EditorialSection>
 
       <EditorialSection id="country-comparison" index={analysisHtml ? "05" : "04"} title={countryName === "Albania" ? c.albaniaReference : c.comparison(displayName)}>
-        {countryName === "Albania" ? (
+        {neighbours.length ? (
           <div className="countryDecisionGrid">
             <div className="editorialCard countryFillCard">
               <b>{decisionCopy.fillTitle}</b>
@@ -245,35 +240,36 @@ export default function CountryFuelPricesPage({
                 ? (lang === "sq" ? `Me çmimin e ${regionalDate(latestNotice.date, lang)} (${noticeName.toLowerCase()}), 50 litra kushtojnë:` : `At the ${regionalDate(latestNotice.date, lang)} price for ${noticeName.toLowerCase()}, 50 litres cost:`)
                 : decisionCopy.fillText(fuelLabel(t, fuelType))}</p>
               <strong className="countryDecisionValue">{selectedPrice != null ? formatMoney(selectedPrice * 50, "EUR", lang) : noticeAmount && latestNotice ? regionalAmount(noticeAmount, latestNotice.currency, lang, 50) : copy.unavailable}</strong>
-              {localValue == null ? null : <small>{formatMoney(localValue * 50, localCurrency, lang)}</small>}
-              <Link className="editorialAction editorialActionPrimary" to="/trip-cost-calculator">{decisionCopy.calculator}</Link>
+              {localValue == null || localCurrency === "EUR" ? null : <small>{formatMoney(localValue * 50, localCurrency, lang)}</small>}
+              <Link className="editorialAction editorialActionPrimary" to={tripPath}>{decisionCopy.calculator}</Link>
             </div>
             <div className="editorialCard countryNeighborCard">
               <b>{decisionCopy.neighborTitle}</b>
               <div className="countryNeighborLinks">
-                {[{ name: "Kosovo", slug: "kosovo" }, { name: "Greece", slug: "greece" }].map((neighbor) => {
-                  const comparisonResult = compareCountries(data, neighbor.name, "Albania", fuelType);
-                  const difference = comparisonResult?.differenceForTank ?? null;
-                  const figure = difference == null ? neighborFigure(neighbor.name) : null;
+                {neighbours.map((neighbor) => {
+                  const neighborName = countryLabel(neighbor, lang);
+                  const difference = compareCountries(data, neighbor, countryName, fuelType)?.differenceForTank ?? null;
+                  const figure = difference == null ? neighborFigure(neighbor) : null;
                   const comparison = difference == null
-                    ? figure ?? decisionCopy.unavailable(countryLabel(neighbor.name, lang))
+                    ? figure ?? decisionCopy.unavailable(neighborName)
                     : Math.abs(difference) < 0.05
-                      ? decisionCopy.level(countryLabel(neighbor.name, lang))
+                      ? decisionCopy.level(neighborName)
                       : difference < 0
-                        ? decisionCopy.cheaper(countryLabel(neighbor.name, lang), formatMoney(Math.abs(difference), "EUR", lang))
-                        : decisionCopy.dearer(countryLabel(neighbor.name, lang), formatMoney(difference, "EUR", lang));
-                  return <Link key={neighbor.slug} to={`/fuel-prices/${neighbor.slug}`}><span>{countryLabel(neighbor.name, lang)}</span><small>{comparison}</small></Link>;
+                        ? decisionCopy.cheaper(neighborName, formatMoney(Math.abs(difference), "EUR", lang))
+                        : decisionCopy.dearer(neighborName, formatMoney(difference, "EUR", lang));
+                  const slugFor = COUNTRY_EDITORIAL.find((item) => item.dataCountryName === neighbor)?.slug;
+                  return slugFor
+                    ? <Link key={neighbor} to={countryPath(slugFor, lang)}><span>{neighborName}</span><small>{comparison}</small></Link>
+                    : <span key={neighbor}><span>{neighborName}</span><small>{comparison}</small></span>;
                 })}
               </div>
             </div>
           </div>
-        ) : !comparableFuels.length ? (
-          <><p>{hasAnyPrice ? c.albaniaOutside : c.noReferenceText}</p>{albaniaNotice ? <p>{countryLabel("Albania", lang)}: {albaniaNotice}</p> : null}</>
         ) : (
-          <div className="countryComparisonGrid">{comparableFuels.map((fuel) => <div className="editorialCard" key={fuel}><b>{fuelLabel(t, fuel)}</b><p>{compareLine(fuel)}</p></div>)}</div>
+          <><p>{hasAnyPrice ? c.albaniaOutside : c.noReferenceText}</p>{albaniaNotice ? <p>{countryLabel("Albania", lang)}: {albaniaNotice}</p> : null}</>
         )}
         <p>{safe.albaniaContext}</p>
-        {countryName === "Albania" ? null : <EditorialCallout label={decisionCopy.related}><p>{decisionCopy.relatedText}</p><div className="editorialHeroActions"><Link className="editorialAction editorialActionPrimary" to="/fuel-prices/albania">{decisionCopy.albaniaPrices}</Link><Link className="editorialAction" to="/trip-cost-calculator">{decisionCopy.calculator}</Link></div></EditorialCallout>}
+        {countryName === "Albania" ? null : <EditorialCallout label={decisionCopy.related}><p>{decisionCopy.relatedText}</p><div className="editorialHeroActions"><Link className="editorialAction editorialActionPrimary" to={countryPath("albania", lang)}>{decisionCopy.albaniaPrices}</Link><Link className="editorialAction" to={tripPath}>{decisionCopy.calculator}</Link></div></EditorialCallout>}
       </EditorialSection>
 
       <EditorialSection id="country-travel" index={analysisHtml ? "06" : "05"} title={c.travel}>
@@ -293,8 +289,8 @@ export default function CountryFuelPricesPage({
       </EditorialSection>
 
       <EditorialSection id="country-explore" title={c.explore} tone="accent">
-        <p className="contentBody"><Link to="/fuel-detour-calculator">{lang === "sq" ? "Krahaso devijimin për furnizim" : "Compare a refuelling detour"}</Link>{" \u00b7 "}<Link to="/stations">{lang === "sq" ? "Gjej stacione" : "Find listed stations"}</Link></p>
-        <div className="editorialHeroActions"><Link className="editorialAction editorialActionPrimary" to="/" onClick={() => setCountry(countryName)}>{c.dashboardCta}</Link><Link className="editorialAction" to="/rankings">{c.rankingsCta}</Link><Link className="editorialAction" to="/compare">{c.compareCta}</Link></div>
+        <p className="contentBody"><Link to="/fuel-detour-calculator">{lang === "sq" ? "Krahaso devijimin për furnizim" : "Compare a refuelling detour"}</Link>{" \u00b7 "}<Link to={lang === "sq" ? SQ_STATIONS : "/stations"}>{lang === "sq" ? "Gjej stacione" : "Find listed stations"}</Link></p>
+        <div className="editorialHeroActions"><Link className="editorialAction editorialActionPrimary" to={homePath(lang)} onClick={() => setCountry(countryName)}>{c.dashboardCta}</Link><Link className="editorialAction" to={rankingsPath(lang)}>{c.rankingsCta}</Link><Link className="editorialAction" to="/compare">{c.compareCta}</Link></div>
       </EditorialSection>
     </EditorialShell>
   );

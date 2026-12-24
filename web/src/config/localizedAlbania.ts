@@ -1,5 +1,4 @@
 import { formatDate } from "../utils/localeFormat";
-import { languagePairs } from "./growth";
 import { noticeAnswer, regionalUpdate, regionalAmount, regionalNotices, regionalDateRange } from "./regionalNotices";
 import type { LatestEurope } from "../models/fuel";
 import { isValidSourceDate, compareCountries } from "../models/countryComparison";
@@ -10,17 +9,6 @@ export const SQ_ALBANIA_PUBLISHED = "2026-11-15";
 export const SQ_ALBANIA_UPDATED = "2026-12-21";
 export const SQ_ALBANIA_TITLE = "Çmimet e karburanteve në Shqipëri | Naftë, benzinë, gaz";
 export const SQ_ALBANIA_DESCRIPTION = "Çmimi i fundit i njohur për naftën, benzinën dhe gazin në Shqipëri, me datë dhe burim, referencat e BE-së për fqinjët, llogaritësi i udhëtimit dhe pikat afër.";
-
-const pairs = [[EN_ALBANIA_PATH, SQ_ALBANIA_PATH], ...languagePairs];
-export function pairedAlbaniaPath(path: string) {
-  return pairs.find(pair => pair.includes(path))?.find(other => other !== path) ?? null;
-}
-
-export function albaniaAlternates(path: string) {
-  const pair = pairs.find(pair => pair.includes(path));
-  return pair ? [{ lang: "en", path: pair[0] }, { lang: "sq", path: pair[1] }] : [];
-}
-
 
 export function sqDate(date: string | null) {
   if (!date || !isValidSourceDate(date)) return "datë e paverifikuar";

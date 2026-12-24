@@ -177,7 +177,7 @@
   color: #06130f;
   border-radius: 50%;
   background: var(--home-emerald);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 850;
   letter-spacing: 0.05em;
@@ -550,7 +550,7 @@
   position: absolute;
   right: 15px;
   bottom: -2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
   white-space: nowrap;

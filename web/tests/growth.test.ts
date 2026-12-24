@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { matchWatch, validWatch, monthlyBudget, type Watch } from "../src/utils/growth";
 import { languagePairs } from "../src/config/growth";
-import { albaniaAlternates, pairedAlbaniaPath } from "../src/config/localizedAlbania";
+import { languageAlternates, pairedPath } from "../src/config/localizedPaths";
 import type { RegionalNotice } from "../../ingest/v2/regional";
 import { onRequest } from "../functions/api/count/[event].js";
 
@@ -30,9 +30,9 @@ test("watches respect effective local time, exact grade, market and expiry", () 
 });
 test("translated routes have reciprocal alternates", () => {
   for (const [en,sq] of languagePairs) {
-    assert.equal(pairedAlbaniaPath(en),sq);
-    assert.equal(pairedAlbaniaPath(sq),en);
-    assert.deepEqual(albaniaAlternates(en),albaniaAlternates(sq));
+    assert.equal(pairedPath(en),sq);
+    assert.equal(pairedPath(sq),en);
+    assert.deepEqual(languageAlternates(en),languageAlternates(sq));
   }
 });
 test("action endpoint only counts allowlisted same-origin actions and respects opt-outs", () => {

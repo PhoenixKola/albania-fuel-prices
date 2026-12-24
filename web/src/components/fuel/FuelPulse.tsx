@@ -137,7 +137,7 @@ export default function FuelPulse({
   const format = (value: number | null) => notice && value != null ? regionalAmount(value.toFixed(3), notice.currency, lang) + "/L" : formatFuelPrice(country, value, currency, fxRates, lang);
   const dated = useMemo(() => describeMarketDate(marketDate(selected, data?.as_of), lang), [data?.as_of, lang, selected]);
   const source = useMemo(() => marketSource(selected, data, lang), [data, lang, selected]);
-  const shareText = ["Fuel Today | Karburanti Sot", `${countryLabel(country, lang)} · ${market ? regionLabel : c.national} · ${market ? notice ? regionalDate(notice.date, lang) : t.notAvailable : data ? dated.plain : t.notAvailable}`,
+  const shareText = ["Karburanti Sot", `${countryLabel(country, lang)} · ${market ? regionLabel : c.national} · ${market ? notice ? regionalDate(notice.date, lang) : t.notAvailable : data ? dated.plain : t.notAvailable}`,
     ...FUEL_TYPES.map(fuel => `${label(fuel)}: ${priceText(fuel) ?? t.notAvailable}`),
     ...(market ? notice ? [regionalScope(notice, lang), ...notice.sources.map(item => `${item.publisher}: ${item.url}`), ...(newer ? [newer.url] : [])] : [] : [`${c.source}: ${source.name ?? t.notAvailable}`]),
     "https://karburantisot.com"].join("\n");
