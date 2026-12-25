@@ -3,7 +3,7 @@
   "as_of": "2026-12-21",
   "source": "European Commission Weekly Oil Bulletin",
   "source_url": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-  "fetched_at_utc": "2026-12-24T16:34:00.198Z",
+  "fetched_at_utc": "2026-12-25T13:36:01.318Z",
   "unit": "EUR_per_liter",
   "countries": [
     {
@@ -120,23 +120,22 @@
     {
       "country": "Kosovo",
       "gasoline95_eur": null,
-      "diesel_eur": 1.54,
+      "diesel_eur": 1.56,
       "lpg_eur": null,
       "source": "MINTI",
-      "source_url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-copy-12-1024x960.jpg",
-      "source_as_of": "2026-12-22",
+      "source_url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-3-1024x960.jpg",
+      "source_as_of": "2026-12-25",
       "regional_notice": {
         "currency": "EUR",
         "tier": "authority-announcement",
-        "through": "2026-12-22",
+        "through": "2026-12-25",
         "localStart": "10:00",
         "prices": {
-          "gasoline": 1.35,
-          "diesel": 1.54,
+          "gasoline": 1.37,
+          "diesel": 1.56,
           "gas": 0.79
         }
-      },
-      "provenance": "historical-fallback"
+      }
     },
     {
       "country": "Latvia",
