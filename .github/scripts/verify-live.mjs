@@ -116,13 +116,18 @@ export function assessRegional(html, regional, official, now = new Date()) {
   return lines;
 }
 
-async function fetchLive() {
-  const response = await fetch(`https://karburantisot.com/?verification=${Date.now()}`, {
+async function getPage(path) {
+  const response = await fetch(`https://karburantisot.com${path}?verification=${Date.now()}`, {
     headers: { "Cache-Control": "no-cache", Pragma: "no-cache" }, signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`Homepage HTTP ${response.status}`);
-  const html = await response.text();
-  return { ...parseLiveMarkers(html), html };
+  if (!response.ok) throw new Error(`${path} HTTP ${response.status}`);
+  return response.text();
+}
+
+/** The dated regional markers are on the Albania and Kosovo pages, not the homepage. */
+async function fetchLive() {
+  const [home, ...regional] = await Promise.all(["/", "/fuel-prices/albania", "/fuel-prices/kosovo"].map(getPage));
+  return { ...parseLiveMarkers(home), regionalHtml: regional.join("\n") };
 }
 
 function buildCoverage(live) {
@@ -175,7 +180,7 @@ export async function main() {
       if (euState && ["unavailable", "quarantined"].includes(euState.status)) {
         lines.push(`::error::EU import ${euState.status}: ${euState.detail}`);
       }
-      lines.push(...assessRegional(live.html, regional, official));
+      lines.push(...assessRegional(live.regionalHtml, regional, official));
       if (result.legacy) lines.push("Legacy build marker: publication matches and build date covers latest web/data change; commit-level verification begins after next deploy.");
       const euAgeDays = Math.floor((Date.now() - Date.parse(`${live.euAsOf}T00:00:00Z`)) / 86_400_000);
       const day = new Date();

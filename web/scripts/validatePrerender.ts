@@ -152,6 +152,10 @@ const marketReport = readFileSync(resolve(dist, "market-report.html"), "utf8");
 assert.match(marketReport, /id="eu-weekly"/);
 if (report.asOf) assert.ok(marketReport.includes(`dateTime="${report.asOf}"`));
 assert.ok(!sitemap.includes("/embed/"));
+// The daily live-site check reads these markers.
+for (const [slug, market] of [["albania", "AL"], ["kosovo", "XK"]]) {
+  assert.match(readFileSync(resolve(dist, `fuel-prices/${slug}.html`), "utf8"), new RegExp(`<section\\b[^>]*data-regional-market="${market}"[^>]*data-regional-prices="\\d+"`), `${slug}: regional availability marker`);
+}
 const headers = readFileSync(resolve(dist, "_headers"), "utf8");
 assert.match(headers, /^\/\*\r?\n {2}X-Frame-Options: SAMEORIGIN/m);
 for (const market of markets) for (const fuel of fuels) for (const lang of locales) for (const theme of themes) {
