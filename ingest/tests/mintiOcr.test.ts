@@ -22,6 +22,21 @@ test("OCR accepts agreeing dated, aligned per-litre values and rejects uncertain
   const mixed={...a,prices:{...a.prices,tsv:a.prices.tsv.replaceAll("\u20ac/liter","USD/liter")}};
   assert.throws(()=>validateMintiReadings(lead,mixed,mixed),/currency/);
 });
+test("OCR recovers a garbled time line and a borderline date only when the other readings back them up",()=>{
+  const garbled=(crop?:string):MintiReading=>{const p=page();return {...p,layout:{...p.layout,text:p.layout.text.replace("10:00","1 00")},...(crop&&{time:{text:crop,tsv:""}})};};
+  const line="\u00c7mimet hyjn\u00eb n\u00eb fuqi n\u00eb ora 10:00\n";
+  assert.equal(validateMintiReadings(lead,garbled(line),garbled(line)).time,"10:00");
+  assert.throws(()=>validateMintiReadings(lead,garbled(),garbled()),/time is unreadable/);
+  assert.throws(()=>validateMintiReadings(lead,garbled(line),garbled()),/time is unreadable/);
+  assert.throws(()=>validateMintiReadings(lead,garbled(line),garbled(line.replace("10:00","16:00"))),/disagree/);
+  assert.throws(()=>validateMintiReadings(lead,{...page(),time:{text:line.replace("10:00","16:00"),tsv:""}},page()),/time readings disagree/);
+  const dated=(text:string,confidence:number):MintiReading=>({...page(),date:{text,tsv:word(text,486,404,confidence)}});
+  assert.equal(validateMintiReadings(lead,dated("19/12/2026",74),dated("1911212026",96)).time,"10:00");
+  assert.throws(()=>validateMintiReadings(lead,dated("19/12/2026",74),dated("1811212026",96)),/date/);
+  assert.throws(()=>validateMintiReadings(lead,dated("19/12/2026",74),dated("1911212026",70)),/date/);
+  assert.throws(()=>validateMintiReadings(lead,dated("19/12/2026",50),dated("1911212026",96)),/date/);
+  assert.throws(()=>validateMintiReadings(lead,dated("1911212026",96),dated("1911212026",96)),/date/);
+});
 test("accepted OCR rows persist across refreshes, manual entries take precedence and mismatched official dates fail",async()=>{
   const getText=async()=>'<h1>19.12.2026</h1><meta property="og:image" content="'+url+'" />';
   const getBuffer=async()=>Buffer.from("image");

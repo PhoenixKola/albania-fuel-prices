@@ -6,7 +6,7 @@ import { mintiDailyLinks, mintiNoticeImage, validateRegional, type RegionalLead,
 const require = createRequire(import.meta.url);
 type Word = { text: string; confidence: number; x: number; y: number; width: number; height: number };
 type Reading = { text: string; tsv: string };
-export type MintiReading = { layout: Reading; prices: Reading; date?: Reading; unitChecks?: Reading[] };
+export type MintiReading = { layout: Reading; prices: Reading; date?: Reading; time?: Reading; unitChecks?: Reading[] };
 
 function words(reading: Reading): Word[] {
   return reading.tsv.split("\n").flatMap(line => {
@@ -20,11 +20,15 @@ function normalized(text: string) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
+const timeLine = /cmimet hyjne ne fuqi ne ora ([0-2]\d:[0-5]\d)(?!\d)/;
 const fuelLabels = [/^nafta$/, /^benzina$/, /^ga[sz]i$/];
 function extract(reading: MintiReading) {
   const text = normalized(reading.layout.text).replace(/\s+/g, " ");
   if (!text.includes("republika e kosoves") || !text.includes("njoftim") || !text.includes("minti") || !/cmimet maksimale/.test(text)) throw new Error("Unknown MINTI notice template");
-  const time = text.match(/(?:cmimet hyjne ne fuqi ne ora) ([0-2]\d:[0-5]\d)\b/)?.[1];
+  // The whole-page pass can drop a digit, so the time line is also read on its own. Two readable values must agree.
+  const times = new Set([text, normalized(reading.time?.text ?? "").replace(/\s+/g, " ")].flatMap(source => source.match(timeLine)?.[1] ?? []));
+  if (times.size > 1) throw new Error("MINTI effective time readings disagree");
+  const [time] = times;
   if (!time || Number(time.slice(0, 2)) > 23) throw new Error("MINTI effective time is unreadable");
   const labels = fuelLabels.map(pattern => {
     const hits = words(reading.layout).filter(word => word.confidence >= 80 && pattern.test(normalized(word.text)));
@@ -51,8 +55,13 @@ function extract(reading: MintiReading) {
 export function validateMintiReadings(lead: RegionalLead, first: MintiReading, second: MintiReading) {
   const [year,month,day] = lead.date.split("-");
   const expected = (lead.through ? day + "-" + lead.through.slice(-2) : day) + "/" + month + "/" + year;
-  const dateWords = first.date && words(first.date);
-  if (!dateWords || dateWords.length !== 1 || dateWords[0].text !== expected || dateWords[0].confidence < 75) throw new Error("MINTI image date does not match announcement");
+  const matches = (reading: Reading | undefined, texts: string[], confidence: number) => {
+    const found = reading ? words(reading) : [];
+    return found.length === 1 && texts.includes(found[0].text) && found[0].confidence >= confidence;
+  };
+  // A slightly weaker date needs the second model to read the same digits; that model reads the slashes as 1.
+  if (!matches(first.date, [expected], 75) &&
+    !(matches(first.date, [expected], 60) && matches(second.date, [expected, expected.replaceAll("/", "1")], 80))) throw new Error("MINTI image date does not match announcement");
   const a = extract(first), b = extract(second);
   if (a.time !== b.time || a.amounts.some((value,i) => value !== b.amounts[i]) || a.units.some((value,i) => !value && !b.units[i])) throw new Error("MINTI OCR passes disagree on prices, currency or time");
   return { time: a.time, prices: { diesel: a.amounts[0], gasoline: a.amounts[1], gas: a.amounts[2] } };
@@ -70,17 +79,17 @@ async function readImage(bytes: Buffer, lang: "eng" | "sqi"): Promise<MintiReadi
     const rect = (x: number, y: number, w: number, h: number) => ({ left: Math.floor(width*x), top: Math.floor(height*y), width: Math.floor(width*w), height: Math.floor(height*h) });
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
     const prices = (await worker.recognize(bytes, { rectangle: rect(.60,.47,.30,.28) }, { text: true, tsv: true })).data;
-    let date;
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
+    const date = (await worker.recognize(bytes, { rectangle: rect(.442,.412,.25,.046) }, { text: true, tsv: true })).data;
+    const time = (await worker.recognize(bytes, { rectangle: rect(.30,.79,.43,.045) }, { text: true, tsv: true })).data;
     const unitChecks: Reading[] = [];
     if (lang === "eng") {
-      await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
-      date = (await worker.recognize(bytes, { rectangle: rect(.442,.412,.25,.046) }, { text: true, tsv: true })).data;
       for (const y of [.491,.585,.678]) {
         const unit = (await worker.recognize(bytes, { rectangle: rect(.665,y,.21,.061) }, { text: true, tsv: true })).data;
         unitChecks.push({ text: unit.text, tsv: unit.tsv ?? "" });
       }
     }
-    return { layout: { text: layout.text, tsv: layout.tsv ?? "" }, prices: { text: prices.text, tsv: prices.tsv ?? "" }, unitChecks, ...(date && { date: { text: date.text, tsv: date.tsv ?? "" } }) };
+    return { layout: { text: layout.text, tsv: layout.tsv ?? "" }, prices: { text: prices.text, tsv: prices.tsv ?? "" }, date: { text: date.text, tsv: date.tsv ?? "" }, time: { text: time.text, tsv: time.tsv ?? "" }, unitChecks };
   } finally {
     await worker.terminate();
   }
