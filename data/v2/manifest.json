@@ -13,8 +13,8 @@
     },
     "regional": {
       "path": "data/v2/regional.json",
-      "bytes": 10250,
-      "sha256": "889e264c759715754188577214912ebd1e6474a87adfe97333d463e2dca0ca51"
+      "bytes": 11732,
+      "sha256": "a566eb002f68f07579c2b818170b1e6f0a426819c02ce182dde9077413d6b01b"
     },
     "sources": {
       "path": "data/v2/sources.json",
