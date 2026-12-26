@@ -3,13 +3,13 @@
   "as_of": "2026-12-21",
   "source": "European Commission Weekly Oil Bulletin",
   "source_url": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-  "fetched_at_utc": "2026-12-25T15:03:06.189Z",
+  "fetched_at_utc": "2026-12-26T12:52:50.548Z",
   "unit": "EUR_per_liter",
   "countries": [
     {
       "country": "Albania",
       "gasoline95_eur": null,
-      "diesel_eur": 2.022,
+      "diesel_eur": 2.017,
       "lpg_eur": null,
       "source": "RTSH",
       "source_url": "https://rtsh.al/bordi-i-transparences-vendos-cmimet-e-reja-te-karburanteve-ja-sa-do-te-shitet-nafta-benzina-dhe-gazi/",
@@ -123,12 +123,12 @@
       "diesel_eur": 1.56,
       "lpg_eur": null,
       "source": "MINTI",
-      "source_url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-3-1024x960.jpg",
-      "source_as_of": "2026-12-25",
+      "source_url": "https://minti.rks-gov.net/wp-content/uploads/2026/12/Shqip-1-2-1024x960.jpg",
+      "source_as_of": "2026-12-26",
       "regional_notice": {
         "currency": "EUR",
         "tier": "authority-announcement",
-        "through": "2026-12-25",
+        "through": "2026-12-26",
         "localStart": "10:00",
         "prices": {
           "gasoline": 1.37,
