@@ -671,15 +671,11 @@ input {
 .logoImg {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
-  object-fit: cover;
-  border: 1px solid var(--border);
-  background: #07111f;
+  border-radius: 11px;
   box-shadow: 0 10px 26px rgba(20, 184, 166, 0.18);
 }
 
 :root[data-theme="light"] .logoImg {
-  background: #ffffff;
   box-shadow: 0 10px 24px rgba(15, 118, 110, 0.14);
 }
 
@@ -3322,12 +3318,9 @@ input {
 }
 
 .footerLogo {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 1px solid var(--border);
 }
 
 .footerSiteName {

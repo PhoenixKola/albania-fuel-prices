@@ -10,7 +10,7 @@ import { COUNTRY_EDITORIAL } from "../../config/countryContent";
 import { isCountryIndexable } from "../../generated/indexableCountries";
 import { ANALYSIS_META } from "../../generated/analysisMeta";
 import { PLAY_STORE_URL } from "../../config/constants";
-import logo from "../../assets/Logo.webp";
+import { BRAND_LOGO } from "../../config/brandLogo";
 import { sqDate } from "../../config/localizedAlbania";
 
 const FOOTER_COUNTRIES = ["albania", "kosovo", "greece", "italy", "croatia", "germany"];
@@ -137,7 +137,7 @@ export default function Footer({ t, lang, dataAsOf }: Props) {
         <div className="footerGrid">
           <div className="footerBrand">
             <div className="footerBrandRow">
-              <img className="footerLogo" src={logo} alt="" aria-hidden="true" width="34" height="34" loading="lazy" decoding="async" />
+              <img className="footerLogo" {...BRAND_LOGO} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <span className="footerSiteName">{t.title}</span>
             </div>
 

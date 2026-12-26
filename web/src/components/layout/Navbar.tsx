@@ -8,10 +8,10 @@ import type { Lang } from "../../models/i18n";
 import type { Theme } from "../../models/theme";
 import type { Currency } from "../../models/currency";
 import type { TDict } from "../../locales";
+import { BRAND_LOGO } from "../../config/brandLogo";
 
 type Props = {
   t: TDict;
-  logoSrc: string;
   subtitle: string;
   lang: Lang;
   theme: Theme;
@@ -107,7 +107,6 @@ export default function Navbar({
   t,
   lang,
   onToggleLang,
-  logoSrc,
   subtitle,
   theme,
   currency,
@@ -289,7 +288,7 @@ export default function Navbar({
     <nav className={`navbar${lang === "sq" ? " navbarSq" : ""}`} ref={menuRef}>
       <div className="navbarInner">
         <Link to={homePath(lang)} className="brand">
-          <img className="logoImg" src={logoSrc} alt="" aria-hidden="true" width="44" height="44" decoding="async" />
+          <img className="logoImg" {...BRAND_LOGO} alt="" aria-hidden="true" decoding="async" />
           <div className="hgroup">
             <span className="h1">{t.title}</span>
             <p className="sub">

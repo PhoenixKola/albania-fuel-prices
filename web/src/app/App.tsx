@@ -74,7 +74,6 @@ import "../styles/travel.css";
 import "../styles/fuel-detour.css";
 import "../styles/editorial.css";
 
-import logo from "../assets/Logo.webp";
 
 type CountryFuelRouteProps = {
   slug?: string;
@@ -266,7 +265,6 @@ export default function App() {
       <div className="container">
         <Navbar
           t={t}
-          logoSrc={logo}
           subtitle={subtitle}
           lang={lang}
           theme={theme}
