@@ -23,6 +23,9 @@ import { isTwoPaneCompare, makeCompareTabStyles } from "./CompareTab.styles";
 const UNDO_MS = 6000;
 const FREE_MAX_COMPARE = 3;
 
+/** Android can draw bold text a hair wider than it measured and wrap the last word out of view; a trailing space absorbs that. */
+const WRAP_SLACK = " ";
+
 export default function CompareTab() {
   const ctx = useApp();
   const { theme, t } = ctx;
@@ -242,7 +245,7 @@ export default function CompareTab() {
             <View style={s.picks}>
               {quickPicks.map((c) => (
                 <AnimatedPressable key={c} onPress={() => ctx.addCompare(c)} contentStyle={s.pick} reduceMotion={reduce} accessibilityLabel={`${t.addMarket}: ${t.countryName(c)}`}>
-                  <Text style={s.pickText}>{`${getFlagForCountry(c)} ${t.countryName(c)}`.trim()}</Text>
+                  <Text style={s.pickText} textBreakStrategy="simple">{`${getFlagForCountry(c)} ${t.countryName(c)}`.trim() + WRAP_SLACK}</Text>
                   <Ionicons name="add" size={18} color={p.accent} />
                 </AnimatedPressable>
               ))}
@@ -251,7 +254,7 @@ export default function CompareTab() {
         ) : null}
         <AnimatedPressable onPress={() => setPickerOpen(true)} contentStyle={s.primaryButton} reduceMotion={reduce} accessibilityLabel={t.addMarket}>
           <Ionicons name="add" size={20} color={p.onAccent} />
-          <Text style={s.primaryText}>{t.addMarket}</Text>
+          <Text style={s.primaryText} textBreakStrategy="simple">{t.addMarket + WRAP_SLACK}</Text>
         </AnimatedPressable>
         {notices}
       </View>
@@ -293,6 +296,7 @@ export default function CompareTab() {
         pricedCount={model.pricedCount}
         noticeCount={model.noticeCount}
         fmt={model.fmt}
+        fmtTotal={model.fmtTotal}
       />
     ) : null;
 

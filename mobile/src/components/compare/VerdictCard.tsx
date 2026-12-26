@@ -21,8 +21,9 @@ export default function VerdictCard(props: {
   pricedCount: number;
   noticeCount: number;
   fmt: (eur: number | null) => string;
+  fmtTotal: (eur: number) => string;
 }) {
-  const { s, p, t, cheapest, dearest, spreadEur, fmt } = props;
+  const { s, p, t, cheapest, dearest, spreadEur, fmt, fmtTotal } = props;
   const kicker = t.compareKicker(props.fuelName, props.selectedCount);
 
   let body: React.ReactNode;
@@ -59,7 +60,7 @@ export default function VerdictCard(props: {
     );
   } else if (cheapest && dearest && spreadEur != null) {
     const gap = fmt(spreadEur);
-    const tank = t.tankEstimate(fmt(spreadEur * TANK_LITRES));
+    const tank = t.tankEstimate(fmtTotal(spreadEur * TANK_LITRES));
     label = `${t.cheapestIn(t.countryName(cheapest.country))}, ${cheapest.primary}. ${t.costsMore(t.countryName(dearest.country), gap)}. ${tank}`;
     body = (
       <>

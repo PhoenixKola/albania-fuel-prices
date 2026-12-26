@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react";
 import { useApp } from "../context/AppContext";
 import { getFuelPrice } from "../utils/fuel";
 import { getCurrencyForCountry } from "../utils/currency";
+import { formatTripCost } from "../utils/journey";
 import { hasRate } from "../utils/money";
 import { laneNotice, rankableEurope, separateReference, type LaneNotice } from "../utils/ranking";
 export type { LaneNotice } from "../utils/ranking";
@@ -40,6 +41,7 @@ export function useCompareModel() {
   const primaryCurrency = mode === "local" ? currency : "EUR";
 
   const fmt = useCallback((eur: number | null) => formatAmount(eur, mode, currency, fxRates), [mode, currency, fxRates]);
+  const fmtTotal = useCallback((eur: number) => formatTripCost(eur, mode, currency, fxRates), [mode, currency, fxRates]);
   const fmtSigned = useCallback((eur: number) => formatSignedAmount(eur, mode, currency, fxRates), [mode, currency, fxRates]);
 
   // Saved selections beyond the current allowance (an unlock that expired) stay stored but hidden.
@@ -101,5 +103,5 @@ export function useCompareModel() {
   const spreadEur = cheapest && dearest ? (dearest.eur as number) - (cheapest.eur as number) : null;
 
   const noticeCount = lanes.filter(l => !l.comparable && l.eur != null).length;
-  return { lanes, visible, hidden, cheapest, dearest, spreadEur, pricedCount: priced.length, noticeCount, europeTotal: europe.total, fmt, fmtSigned };
+  return { lanes, visible, hidden, cheapest, dearest, spreadEur, pricedCount: priced.length, noticeCount, europeTotal: europe.total, fmt, fmtTotal, fmtSigned };
 }

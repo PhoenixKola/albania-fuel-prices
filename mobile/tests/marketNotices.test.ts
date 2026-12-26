@@ -16,7 +16,8 @@ const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
 test("regional notices are labelled by their own state, never as unverified history", () => {
   assert.deepEqual(laneNotice(row("Albania"), at("2026-12-16")), { kind: "reported", date: "2026-12-15" });
   assert.deepEqual(laneNotice(row("Albania"), at("2026-12-21")), { kind: "expired", date: "2026-12-15" });
-  assert.deepEqual(laneNotice(row("Kosovo"), at("2026-12-20")), { kind: "announcement", date: "2026-12-20" });
+  const kosovoDate = row("Kosovo").source_as_of!;
+  assert.deepEqual(laneNotice(row("Kosovo"), at(kosovoDate)), { kind: "announcement", date: kosovoDate });
   assert.equal(laneNotice(row("Germany")), null);
   const fallback = { ...row("Germany"), provenance: "historical-fallback" } as CountryPrices;
   assert.equal(laneNotice(fallback)?.kind, "unverified");
