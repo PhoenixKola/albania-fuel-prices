@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-26T20:13:42.636Z",
+  "checkedAt": "2026-12-27T13:04:11.162Z",
   "manualReviewAt": "2026-12-11T22:29:00+01:00",
   "sources": [
     {
@@ -11,8 +11,8 @@
     {
       "id": "state-police",
       "url": "https://asp.gov.al/feed/?paged=1",
-      "ok": true,
-      "items": 30
+      "ok": false,
+      "items": 10
     }
   ],
   "pending": []

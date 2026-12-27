@@ -13,8 +13,8 @@
     },
     "regional": {
       "path": "data/v2/regional.json",
-      "bytes": 12509,
-      "sha256": "2bdbd12d056a0703a5f6e939b88dd66c3bd7c6dccedb0507c318b37f2389476a"
+      "bytes": 12541,
+      "sha256": "a9734732a2c1c15f86fde30aaec358897df2923dd20f0b135f0db53fa1e0136e"
     },
     "sources": {
       "path": "data/v2/sources.json",
@@ -23,8 +23,8 @@
     },
     "status": {
       "path": "data/v2/status.json",
-      "bytes": 1699,
-      "sha256": "f9b7da18978c3f641b9edd5aec6aaf742a126bd138247f0e3d3f63198c2a7555"
+      "bytes": 1755,
+      "sha256": "31c5e2ced0ccaab1948ff007f9a842e712cd936f8d9f5ebaf2c540dba6edc9e1"
     }
   },
   "legacy": [

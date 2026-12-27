@@ -3,7 +3,7 @@
   "as_of": "2026-12-21",
   "source": "European Commission Weekly Oil Bulletin",
   "source_url": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-  "fetched_at_utc": "2026-12-26T19:32:25.847Z",
+  "fetched_at_utc": "2026-12-27T13:02:49.668Z",
   "unit": "EUR_per_liter",
   "countries": [
     {
@@ -135,7 +135,8 @@
           "diesel": 1.56,
           "gas": 0.79
         }
-      }
+      },
+      "provenance": "historical-fallback"
     },
     {
       "country": "Latvia",
