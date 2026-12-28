@@ -23,8 +23,8 @@
     },
     "status": {
       "path": "data/v2/status.json",
-      "bytes": 1749,
-      "sha256": "7d93c086df73523ba3478f815c97bca315afaae69ebc9d7f6b5b10e2b4d1322d"
+      "bytes": 1755,
+      "sha256": "2b82569cb9820a0364c6de292ec2e4a01a2c9dade41917ef41f7d7c6d8f384e1"
     }
   },
   "legacy": [
