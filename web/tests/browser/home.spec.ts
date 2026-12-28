@@ -126,3 +126,15 @@ test("production build ships no scene lab and keeps the price tool anchor", asyn
   await expect(page.locator("#price-tool")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test("fuel answers lead their pages and are linked from the home and Albania pages", async ({ page }) => {
+  const errors = await isolate(page);
+  for (const path of ["/", "/sq", "/fuel-prices/albania"]) {
+    await page.goto(origin + path);
+    for (const fuel of ["naftes", "benzines", "gazit"]) await expect(page.locator(`#root a[href="/sq/cmimi-i-${fuel}-sot"]`)).toHaveCount(1);
+  }
+  await page.goto(`${origin}/sq/cmimi-i-naftes-sot`);
+  await expect(page.locator("main header")).toContainText("Sa është nafta sot në Shqipëri?");
+  await expect(page.locator("main header")).toContainText(`${diesel} lekë për litër`);
+  expect(errors).toEqual([]);
+});

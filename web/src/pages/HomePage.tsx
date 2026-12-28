@@ -19,6 +19,7 @@ import { DEFAULT_ALL_PER_EUR, STORAGE_ALL_RATE_KEY } from "../config/constants";
 import { useLocalStorageState } from "../hooks/useLocalStorageState";
 
 import AdsterraNativeAd from "../components/ads/AdsterraNativeAd";
+import AlbanianFuelLinks from "../components/content/AlbanianFuelLinks";
 import { TravelLinks } from "../components/content/TravelLinks";
 import FuelPulse from "../components/fuel/FuelPulse";
 import QuickCalcCard from "../components/fuel/QuickCalcCard";
@@ -327,6 +328,15 @@ export default function HomePage({
       />
 
       <AdsterraNativeAd location="home-after-primary-prices" enabled={canShowAds} />
+      <section className="homeDashboardSection" aria-labelledby="home-albania-title">
+        <SectionIntro
+          kicker={lang === "sq" ? "Shqipëri" : "Albania"}
+          title={lang === "sq" ? "Sa është nafta, benzina dhe gazi" : "Albania prices by fuel"}
+          text={lang === "sq" ? "Çmimi i fundit i raportuar për çdo karburant, me datë dhe burim." : "The last reported price for each fuel, with its date and source. These pages are in Albanian."}
+          id="home-albania-title"
+        />
+        <AlbanianFuelLinks />
+      </section>
       <TravelLinks lang={lang} featured />
       <DriverDecisionRail t={t} lang={lang} />
 

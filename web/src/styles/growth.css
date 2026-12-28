@@ -23,6 +23,8 @@
 
 .ksTopics { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); margin:24px 0; }
 .ksTopics a { padding:18px; border-radius:14px; border:1px solid var(--border); color:var(--text); font-weight:700; }
+.ksInline a { color:var(--primary); text-decoration:underline; text-underline-offset:.23em; }
+.ksTopics small { display:block; margin-top:8px; color:var(--muted); font-size:.9rem; font-weight:500; line-height:1.5; }
 .ksTopics a:hover,.ksTopics a:focus-visible { border-color:var(--primary); color:var(--primary); }
 .ksWatch { position:fixed; z-index:1100; bottom:16px; left:50%; transform:translateX(-50%); width:min(560px,94vw); background:var(--card); border:1px solid var(--primary); padding:14px; box-shadow:0 10px 36px #0003; }
 .ksWatch button { margin-inline-start:8px; }

@@ -2,18 +2,27 @@ import { useState } from "react";
 import { fuelPages, growthPages, SQ_BOARD, SQ_KOSOVO, SQ_PLANNER, SQ_STATIONS, SQ_TRIP } from "../config/growth";
 import { regionalAmount, regionalDateRange, regionalFuelForSlot, regionalLabel, regionalNames, regionalNotices, regionalScope } from "../config/regionalNotices";
 import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
+import AlbanianFuelLinks from "../components/content/AlbanianFuelLinks";
 import RegionalBrief from "../components/fuel/RegionalBrief";
 import OfficialRegulationCard from "../components/fuel/OfficialRegulationCard";
 import { formatNumber } from "../utils/localeFormat";
 import NoticeShare from "../components/content/NoticeShare";
-import { AL_BOARD_CLOSURE } from "../../../shared/albaniaBoard";
+import { AL_BOARD_CLOSURE, closedAlbaniaNotice } from "../../../shared/albaniaBoard";
+
+function fuelAnswer(page: typeof fuelPages[number]) {
+  const row = regionalNotices("AL")[0];
+  const fuel = regionalFuelForSlot(row, page.slot);
+  const amount = fuel && row.prices[fuel];
+  if (!amount) return "Njoftimi i fundit nuk jep çmim për këtë karburant. Kontrollo çmimin në stacion.";
+  const closed = closedAlbaniaNotice(row.date, new Date().toISOString().slice(0, 10));
+  return `Çmimi i fundit ${page.subject} që kemi për Shqipërinë është ${regionalAmount(amount, row.currency, "sq")} për litër (${regionalLabel(row, "sq").toLowerCase()}, ${regionalDateRange(row, "sq")}). ${closed ? "Bordi i Transparencës u mbyll më 18 dhjetor 2026, ndaj sot çdo pikë e vendos vetë çmimin." : "Çmimi në pompë mund të ndryshojë sipas pikës."}`;
+}
 
 function FuelReading({ page }: { page: typeof fuelPages[number] }) {
   const [litres, setLitres] = useState(String(page.litres));
-  const slot = page.fuel === "gas" ? "lpg" : page.fuel === "gasoline" ? "gasoline95" : "diesel";
   const notices = regionalNotices("AL");
   const row = notices[0];
-  const fuel = regionalFuelForSlot(row,slot);
+  const fuel = regionalFuelForSlot(row,page.slot);
   const amount = fuel && row?.prices[fuel];
   if (!row || !amount || !fuel) return <p>Njoftimi i fundit nuk jep çmim për këtë karburant. Kontrollo çmimin në stacion.</p>;
   const history = notices.filter(item => item.tier === row.tier && item.prices[fuel] && item.currency === row.currency).slice(0,12);
@@ -50,7 +59,7 @@ export default function AlbanianGuide({ path }: {path:string}) {
   const row = regionalNotices(market)[0];
   return <main className="ksGuide" lang="sq">
     <header><span className="travelEyebrow">{market === "XK" ? "Kosovë" : "Shqipëri"}</span><h1>{page.title}</h1>
-      <p>{fuel ? "Publikimi më i fundit që kemi verifikuar mund të jetë i një date të mëparshme. Kontrollo datën para furnizimit." : page.description}</p>
+      {fuel ? <><h2>{fuel.question}</h2><p>{fuelAnswer(fuel)}</p></> : <p>{page.description}</p>}
     </header>
     {fuel && <FuelReading page={fuel} />}
     {path === SQ_KOSOVO && <>
@@ -77,6 +86,7 @@ export default function AlbanianGuide({ path }: {path:string}) {
       <section><h2>Dokumenti zyrtar në arkiv</h2><p>Kur një raportim është më i ri se dokumenti i verifikuar, të dy paraqiten veçmas. Nuk supozojmë se dokumenti i arkivit është ende në fuqi.</p>
       <OfficialRegulationCard market="AL" lang="sq" /></section>
     </>}
+    {fuel && <section><h2>Karburantet e tjera</h2><AlbanianFuelLinks current={path} /></section>}
     <nav className="ksShare" aria-label="Planifiko udhëtimin">
       <a className="editorialAction editorialActionPrimary" href={SQ_PLANNER}>Buxheti dhe njoftimet →</a>
       <a className="editorialAction" href={SQ_TRIP}>Llogarit udhëtimin</a>
