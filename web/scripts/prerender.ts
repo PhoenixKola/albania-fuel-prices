@@ -15,9 +15,10 @@ import { loadPriceContext, type PriceContext } from "./priceData";
 import { writeFuelEmbeds } from "./fuelEmbeds";
 import { pageLastmod } from "./pageLastmod";
 import { regionalUpdate, regionalNotices } from "../src/config/regionalNotices";
+import { SR_KOSOVO_PATH } from "../src/config/srKosovo";
 import { FRANCE_TOOL_PATH } from "../src/config/franceTool";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_PUBLISHED, sqAlbaniaSchema } from "../src/config/localizedAlbania";
-import { languageAlternates } from "../src/config/localizedPaths";
+import { languageAlternates, pageLocale } from "../src/config/localizedPaths";
 import { COUNTRY_EDITORIAL } from "../src/config/countryContent";
 import { countryPageContent } from "../src/config/countryPageContent";
 import { countryMetaDescription } from "../src/config/countryMetaDescription";
@@ -36,7 +37,7 @@ const SITE_URL = "https://karburantisot.com";
 
 // ─── Routes ─────────────────────────────────────────────────────────────────
 
-const routeLang = (path: string) => path === FRANCE_TOOL_PATH ? "fr" : path === SQ_HOME_PATH || path.startsWith("/sq/") ? "sq" : "en";
+const routeLang = (path: string) => pageLocale(path) ?? (path === SQ_HOME_PATH || path.startsWith("/sq/") ? "sq" : "en");
 
 type RouteEntry = {
   path: string;
@@ -201,6 +202,7 @@ function generateJsonLd(route: RouteEntry, description: string, ctx: PriceContex
     ...commonDates,
   };
 
+  if (route.path === SR_KOSOVO_PATH) base.isBasedOn = regionalNotices("XK")[0]?.sources.map(source => source.url);
   if (growthPages.some(page => page.path === route.path)) {
     const latest = regionalNotices(route.path === SQ_KOSOVO ? "XK" : "AL")[0];
     if (route.path === SQ_STATIONS) base.isBasedOn = ["https://www.openstreetmap.org/copyright", "https://www.geonames.org/"];

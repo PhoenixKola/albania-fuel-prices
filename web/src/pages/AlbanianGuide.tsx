@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { fuelPages, growthPages, SQ_BOARD, SQ_KOSOVO, SQ_PLANNER, SQ_STATIONS, SQ_TRIP } from "../config/growth";
 import { regionalAmount, regionalDateRange, regionalFuelForSlot, regionalLabel, regionalNames, regionalNotices, regionalScope } from "../config/regionalNotices";
+import { SR_KOSOVO_PATH } from "../config/srKosovo";
 import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
 import AlbanianFuelLinks from "../components/content/AlbanianFuelLinks";
 import RegionalBrief from "../components/fuel/RegionalBrief";
@@ -69,6 +70,7 @@ export default function AlbanianGuide({ path }: {path:string}) {
         <p>Për 20 km shtesë me konsum 7 L/100 km duhen 1,4 litra. Zbrit koston e tyre nga diferenca e furnizimit. Nëse njoftimi ka skaduar, vendos çmimet e pompave në <a href="/fuel-detour-calculator">llogaritësin e devijimit</a>.</p>
       </section>
       {row && <NoticeShare row={row} lang="sq" />}
+      <p lang="sr-Latn">Na srpskom: <a href={SR_KOSOVO_PATH} hrefLang="sr">cene goriva na Kosovu</a></p>
     </>}
     {path === SQ_BOARD && <>
       <section><h2>Bordi u mbyll më 18 dhjetor 2026</h2>

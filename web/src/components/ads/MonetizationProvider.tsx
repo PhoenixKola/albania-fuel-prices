@@ -52,9 +52,24 @@ const privacyCopy = {
     close: "Fermer les choix de confidentialité",
     footer: "Confidentialité et cookies",
   },
+  sr: {
+    title: "Izbor privatnosti",
+    short: "Podešavanja sajta čuvamo u ovom pregledaču. Oglasi se učitavaju samo ako ih dozvolite.",
+    details: "Detalji",
+    body: "Karburanti Sot koristi neophodno skladištenje u pregledaču za podešavanja sajta. Opcioni oglasi mogu učitati tehnologije trećih strana tek nakon vaše dozvole. Sajt u potpunosti radi i bez oglasa.",
+    necessary: "Neophodno skladištenje",
+    necessaryDetail: "Uvek aktivno za jezik, temu, gorivo i druga podešavanja koja izaberete.",
+    advertising: "Opcioni oglasi",
+    advertisingOn: "Dozvoljeni na odgovarajućim stranicama kada su oglasi na sajtu uključeni.",
+    advertisingOff: "Nisu dozvoljeni. Nijedan zahtev za oglase neće biti poslat mreži Adsterra.",
+    allow: "Dozvoli oglase",
+    decline: "Nastavi bez oglasa",
+    close: "Zatvori izbor privatnosti",
+    footer: "Privatnost i kolačići",
+  },
 } as const;
 
-export function MonetizationProvider({ lang, locale, children }: { lang: Lang; locale?: "fr"; children: ReactNode }) {
+export function MonetizationProvider({ lang, locale, children }: { lang: Lang; locale?: "fr" | "sr"; children: ReactNode }) {
   const { pathname } = useLocation();
   const [advertising, setAdvertisingState] = useState<AdvertisingPreference>(() =>
     typeof window === "undefined" ? null : readPrivacyPreferences(window.localStorage).advertising,
@@ -152,7 +167,7 @@ export function MonetizationProvider({ lang, locale, children }: { lang: Lang; l
   );
 }
 
-export function PrivacyChoices({ locale }: { locale?: "fr" } = {}) {
+export function PrivacyChoices({ locale }: { locale?: "fr" | "sr" } = {}) {
   const { lang, openPrivacy } = useContext(AdContext);
   return <button type="button" className="footerLegalLink privacyChoicesButton" onClick={openPrivacy}>{privacyCopy[locale ?? lang].footer}</button>;
 }

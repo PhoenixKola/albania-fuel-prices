@@ -7,12 +7,13 @@ import { Routes, Route, useLocation, useParams, useNavigate } from "react-router
 import { EU_REFERENCE_PATH, WEB_REFERENCE, WEB_TRENDS, resolveFetchedReference } from "../config/webReference";
 import { formatDate } from "../utils/localeFormat";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH } from "../config/localizedAlbania";
-import { isPairedEnglishPath, pairedPath } from "../config/localizedPaths";
+import { isPairedEnglishPath, pageLocale, pairedPath } from "../config/localizedPaths";
 import { SQ_EUROPE_PATH, SQ_HOME_PATH, SQ_ROADS_PATH } from "../config/sqPaths";
 import { EU_COUNTRIES, sqCountryPath } from "../config/euCountries";
 import { useHydrated } from "../utils/hydration";
 import "../styles/sq-fuel.css";
 import { normalizeCanonicalPath } from "../utils/canonical";
+import { SR_KOSOVO_PATH } from "../config/srKosovo";
 import { FRANCE_TOOL_PATH } from "../config/franceTool";
 import type { Lang } from "../models/i18n";
 import type { FuelType } from "../models/fuel";
@@ -69,6 +70,7 @@ const TripCostCalculatorPage = lazy(() => import("../pages/TripCostCalculatorPag
 const FuelDetourCalculatorPage = lazy(() => import("../pages/FuelDetourCalculatorPage"));
 const AlbaniaCarRentalGuidePage = lazy(() => import("../pages/AlbaniaCarRentalGuidePage"));
 const RoadStatusPage = lazy(() => import("../pages/RoadStatusPage"));
+const KosovoSrPage = lazy(() => import("../pages/KosovoSrPage"));
 const FranceStationsPage = lazy(() => import("../pages/FranceStationsPage"));
 import "../styles/travel.css";
 import "../styles/fuel-detour.css";
@@ -154,7 +156,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = localePath === FRANCE_TOOL_PATH ? "fr" : lang;
+    document.documentElement.lang = pageLocale(localePath) ?? lang;
   }, [lang, localePath]);
 
   const t = i18n[lang];
@@ -261,7 +263,7 @@ export default function App() {
   );
 
   return (
-    <MonetizationProvider lang={lang} locale={localePath === FRANCE_TOOL_PATH ? "fr" : undefined}><div className="page">
+    <MonetizationProvider lang={lang} locale={pageLocale(localePath)}><div className="page">
       <div className="container">
         <Navbar
           t={t}
@@ -360,6 +362,7 @@ export default function App() {
           <Route path={`${SQ_ROADS_PATH}/:routeSlug`} element={<RoadStatusRoute lang={lang} />} />
           <Route path="/fuel-prices/:countrySlug" element={countryElement()} />
           {EU_COUNTRIES.map((country) => <Route key={country.slug} path={sqCountryPath(country)} element={countryElement(country.slug)} />)}
+          <Route path={SR_KOSOVO_PATH} element={<KosovoSrPage />} />
           <Route path={FRANCE_TOOL_PATH} element={<FranceStationsPage />} />
           <Route path="*" element={<NotFoundPage t={t} />} />
         </Routes>

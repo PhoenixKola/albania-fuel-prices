@@ -3,6 +3,8 @@ import { EN_ALBANIA_PATH, SQ_ALBANIA_PATH } from "./localizedAlbania";
 import { SQ_EUROPE_PATH, SQ_HOME_PATH, SQ_ROADS_PATH } from "./sqPaths";
 import { EU_COUNTRIES, euCountryBySlug, sqCountryPath } from "./euCountries";
 import { ROAD_ROUTES } from "../data/roadRoutes";
+import { FRANCE_TOOL_PATH } from "./franceTool";
+import { SR_KOSOVO_PATH } from "./srKosovo";
 import type { Lang } from "../models/i18n";
 
 /** English and Albanian versions of the same page, [en, sq]. */
@@ -20,10 +22,13 @@ export function pairedPath(path: string) {
   return pairs.find(pair => pair.includes(path))?.find(other => other !== path) ?? null;
 }
 
-/** hreflang alternates for a page that exists in both languages; English is the default. */
+/** Language of the standalone pages that exist outside the English and Albanian site. */
+export const pageLocale = (path: string) => path === FRANCE_TOOL_PATH ? "fr" : path === SR_KOSOVO_PATH ? "sr" : undefined;
+
+/** hreflang alternates for a page that exists in several languages; English is the default. */
 export function languageAlternates(path: string) {
-  const pair = pairs.find(item => item.includes(path));
-  return pair ? [{ lang: "en", path: pair[0] }, { lang: "sq", path: pair[1] }, { lang: "x-default", path: pair[0] }] : [];
+  const pair = pairs.find(item => item.includes(path === SR_KOSOVO_PATH ? SQ_KOSOVO : path));
+  return pair ? [{ lang: "en", path: pair[0] }, { lang: "sq", path: pair[1] }, ...(pair[1] === SQ_KOSOVO ? [{ lang: "sr", path: SR_KOSOVO_PATH }] : []), { lang: "x-default", path: pair[0] }] : [];
 }
 
 export const isPairedEnglishPath = (path: string) => pairs.some(([en]) => en === path);

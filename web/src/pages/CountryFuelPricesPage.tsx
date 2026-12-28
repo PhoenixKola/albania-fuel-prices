@@ -10,6 +10,7 @@ import RentalReferral from "../components/ads/RentalReferral";
 import RoadStatusLink from "../components/road/RoadStatusLink";
 import { TravelLinks } from "../components/content/TravelLinks";
 import { Link } from "react-router-dom";
+import { SR_KOSOVO_PATH } from "../config/srKosovo";
 import { SQ_ALBANIA_PATH } from "../config/localizedAlbania";
 import type { Lang } from "../models/i18n";
 import type { Currency } from "../models/currency";
@@ -196,6 +197,7 @@ export default function CountryFuelPricesPage({
       actions={<><Link className="editorialAction editorialActionPrimary" to={homePath(lang)} onClick={() => setCountry(countryName)}>{c.openDashboard(displayName)}</Link><Link className="editorialAction" to="/compare">{c.compareCta}</Link></>}
     >
       {slug === "albania" ? <p className="contentBody ksInline" lang="sq">Në shqip: <Link to={SQ_ALBANIA_PATH} hrefLang="sq">çmimet e karburanteve në Shqipëri</Link>{fuelPages.map(page => <span key={page.path}> · <Link to={page.path} hrefLang="sq">{page.title.replace(" në Shqipëri", "")}</Link></span>)}</p> : null}
+      {slug === "kosovo" && <p className="contentBody ksInline" lang="sr-Latn">Na srpskom: <Link to={SR_KOSOVO_PATH} hrefLang="sr">cene goriva na Kosovu</Link></p>}
       {slug === "france" && <p className="contentBody"><Link to="/fr/prix-carburants" lang="fr">Prix des carburants par station en France →</Link></p>}
       {!regional && hasAnyPrice && sourceStale ? <p className="editorialStaleNotice" role="status">{lang === "sq" ? `Leximi burimor është i datës ${updated}; kontrollo çmimet në pompë para udhëtimit. ${holidayBulletinNote(lang)}` : `The source reading is dated ${updated}; check pump prices before travelling. ${holidayBulletinNote(lang)}`}</p> : null}
 

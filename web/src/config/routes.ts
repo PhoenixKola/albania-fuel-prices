@@ -1,6 +1,7 @@
 import { fuelPages, growthPages, SQ_TRIP } from "./growth";
 import { FR_STATION_PILOT } from "./features";
 import { FRANCE_TOOL_DESCRIPTION, FRANCE_TOOL_PATH, FRANCE_TOOL_TITLE } from "./franceTool";
+import { SR_KOSOVO_DESCRIPTION, SR_KOSOVO_PATH, SR_KOSOVO_PUBLISHED, SR_KOSOVO_TITLE } from "./srKosovo";
 import { SQ_EUROPE_PATH, SQ_HOME_PATH, SQ_ROADS_PATH } from "./sqPaths";
 import { SQ_ALBANIA_PATH, SQ_ALBANIA_TITLE, SQ_ALBANIA_DESCRIPTION, SQ_ALBANIA_UPDATED } from "./localizedAlbania";
 /**
@@ -31,6 +32,7 @@ export const STATIC_ROUTES: RouteConfig[] = [
     priceBearing: path === SQ_TRIP, lastmod: fuelPages.some(page => page.path === path) ? "2026-12-28" : "2026-12-17",
   })),
   { path: FRANCE_TOOL_PATH, title: FRANCE_TOOL_TITLE, description: FRANCE_TOOL_DESCRIPTION, priority: 0.8, changefreq: "daily", jsonLdType: "WebPage", lastmod: "2026-12-11" },
+  { path: SR_KOSOVO_PATH, title: SR_KOSOVO_TITLE, description: SR_KOSOVO_DESCRIPTION, priority: 0.8, changefreq: "daily", jsonLdType: "WebPage", lastmod: SR_KOSOVO_PUBLISHED },
   { path: SQ_ALBANIA_PATH, title: SQ_ALBANIA_TITLE, description: SQ_ALBANIA_DESCRIPTION, priority: 0.9, changefreq: "weekly", jsonLdType: "WebPage", priceBearing: true, lastmod: SQ_ALBANIA_UPDATED },
   {
     path: "/road-status",

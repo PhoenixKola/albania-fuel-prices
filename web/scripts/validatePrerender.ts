@@ -9,6 +9,7 @@ import { countryMetaDescription } from "../src/config/countryMetaDescription";
 import { isCountryIndexable } from "../src/generated/indexableCountries";
 import type { LatestEurope } from "../src/models/fuel";
 import { embedPath, euro, fuels, locales, markets, regionalFuelReport, themes } from "../src/config/regionalFuel";
+import { SR_KOSOVO_PATH, srKosovoAnswer } from "../src/config/srKosovo";
 import { FRANCE_TOOL_PATH } from "../src/config/franceTool";
 import { calculatorNotice, regionalNotices } from "../src/config/regionalNotices";
 import { loadEnv } from "vite";
@@ -17,7 +18,7 @@ import { calculateFuelDetour, DEFAULT_DETOUR } from "../src/models/fuelDetour";
 import { fuelDetourCopy } from "../src/config/fuelDetourCopy";
 import { DEFAULT_ALL_PER_EUR } from "../src/config/constants";
 import { SQ_ALBANIA_PATH, EN_ALBANIA_PATH, albaniaSqModel, sqAlbaniaSchema } from "../src/config/localizedAlbania";
-import { languageAlternates } from "../src/config/localizedPaths";
+import { languageAlternates, pageLocale } from "../src/config/localizedPaths";
 
 const dist = resolve(import.meta.dirname, "../dist");
 const stationTiles = validateStationAssets(dist, { ...loadEnv("production", resolve(dist, ".."), "VITE_"), ...process.env });
@@ -28,7 +29,7 @@ const data: LatestEurope = WEB_REFERENCE;
 const legacy = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../data/latest.json"), "utf8")) as LatestEurope;
 const sitemap = readFileSync(resolve(dist, "sitemap.xml"), "utf8");
 const required = [
-  SQ_ALBANIA_PATH, FRANCE_TOOL_PATH, ...growthPages.map(page => page.path),
+  SQ_ALBANIA_PATH, FRANCE_TOOL_PATH, SR_KOSOVO_PATH, ...growthPages.map(page => page.path),
   "/", "/fuel-prices/albania", "/fuel-prices/kosovo", "/fuel-prices/greece",
   "/fuel-prices/italy", "/fuel-prices/croatia", "/fuel-prices/portugal",
   "/compare", "/trip-cost-calculator", "/fuel-detour-calculator", "/stations", "/road-status", "/market-report",
@@ -83,7 +84,9 @@ for (const [route, lastmod] of indexed) {
   assert.equal(count(/<meta name="description"/g), 1, `${route}: description`);
   assert.equal(count(/<link rel="canonical"/g), 1, `${route}: canonical`);
   assert.equal([...html.matchAll(/<h1\b/g)].length, 1, `${route}: H1`);
-  assert.match(html, route === FRANCE_TOOL_PATH ? /<html[^>]+lang="fr"/ : route === "/sq" || route.startsWith("/sq/") ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
+  assert.match(html, pageLocale(route) ? new RegExp(`<html[^>]+lang="${pageLocale(route)}"`) : route === "/sq" || route.startsWith("/sq/") ? /<html[^>]+lang="sq"/ : /<html[^>]+lang="en"/, `${route}: language`);
+  if (route === SR_KOSOVO_PATH) assert.ok(html.includes(escapeHtml(srKosovoAnswer())), "Serbian Kosovo page: dated first answer");
+  if (["/fuel-prices/kosovo", "/sq/cmimet-e-karburanteve-kosove"].includes(route)) assert.ok(html.includes(`href="${SR_KOSOVO_PATH}"`), `${route}: links to the Serbian page`);
   if (route === FRANCE_TOOL_PATH) {
     assert.match(html, /<h1[^>]*>Prix des carburants en France par station/);
     assert.match(html, /Licence Ouverte 2\.0/);

@@ -6,6 +6,7 @@ import App from "./app/App";
 import { SQ_ALBANIA_PATH } from "./config/localizedAlbania";
 import { normalizeCanonicalPath } from "./utils/canonical";
 import { FRANCE_TOOL_PATH } from "./config/franceTool";
+import { SR_KOSOVO_PATH } from "./config/srKosovo";
 import { SQ_COUNTRY_PREFIX, SQ_EUROPE_PATH, SQ_HOME_PATH, SQ_ROADS_PATH } from "./config/sqPaths";
 import "./styles/global.css";
 import "./styles/growth.css";
@@ -24,6 +25,7 @@ function preloadInitialRoute(path: string): Promise<unknown> {
     case "/":
     case SQ_HOME_PATH: return Promise.resolve();
     case FRANCE_TOOL_PATH: return import("./pages/FranceStationsPage");
+    case SR_KOSOVO_PATH: return import("./pages/KosovoSrPage");
     case SQ_ALBANIA_PATH: return import("./pages/AlbaniaSqPage");
     case SQ_STATIONS:
     case "/stations": return import("./pages/StationsPage");
