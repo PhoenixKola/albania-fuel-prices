@@ -26,10 +26,10 @@
       "detail": "Latest rule XK-MINTI-2026-12-07; no newer announcement."
     },
     "xk-daily-ceilings": {
-      "status": "quarantined",
-      "since": "2026-12-27",
-      "source_date": "2026-12-26",
-      "detail": "Ministry announcement awaiting document review. Automatic extraction rejected: MINTI image date does not match announcement"
+      "status": "ok",
+      "since": "2026-12-29",
+      "source_date": "2026-12-29",
+      "detail": "Latest ministry announcement automatically validated by matching OCR passes."
     },
     "al-notices": {
       "status": "disabled",
