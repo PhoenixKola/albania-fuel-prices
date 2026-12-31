@@ -1,18 +1,18 @@
 {
-  "checkedAt": "2026-12-30T21:29:03.221Z",
+  "checkedAt": "2026-12-31T14:24:08.253Z",
   "manualReviewAt": "2026-12-11T22:29:00+01:00",
   "sources": [
     {
       "id": "arrsh",
       "url": "https://www.arrsh.gov.al/feed",
-      "ok": true,
-      "items": 10
+      "ok": false,
+      "items": 0
     },
     {
       "id": "state-police",
       "url": "https://asp.gov.al/feed/?paged=1",
-      "ok": true,
-      "items": 30
+      "ok": false,
+      "items": 0
     }
   ],
   "pending": []

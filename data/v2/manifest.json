@@ -24,7 +24,7 @@
     "status": {
       "path": "data/v2/status.json",
       "bytes": 1682,
-      "sha256": "44917197019fcb4d44b8031bef023f4413513d18828104ef6a26e252a350020e"
+      "sha256": "587df593f42e15733120fe2c01caf1ff8934c391e3584b0596aaf94cb612c2cd"
     }
   },
   "legacy": [
